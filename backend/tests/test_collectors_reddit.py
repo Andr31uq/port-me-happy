@@ -6,6 +6,7 @@ the orchestrator adds a real saved sample after the first live probe (<= 50 item
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from pydantic import SecretStr
@@ -219,7 +220,7 @@ def test_deleted_authors_get_no_author_id_and_bare_comment_urls_parse():
 
 # Shapes of the live output of automation-lab/reddit-scraper (probe of 2026-12-09): key names and value
 # formats are the real ones; `tests/fixtures/reddit_probe_items.json` holds real items exported from the
-# local database (scrubbed payloads, no author fields).
+# local database (scrubbed payloads, no author fields), with the ids and links stored for them.
 def live_post(**kw):
     link = "https://www.reddit.com/r/Romania/comments/1xtv3ut/cursul_la_orange/"
     item = {"type": "post", "id": "1xtv3ut", "title": "Cursul la Orange", "selfText": "Orange factureaza la un curs mai mare decat BNR.",
@@ -260,3 +261,12 @@ def test_live_shape_nsfw_flag_and_link_posts():
 def test_comment_permalink_without_slug_parses():
     url = "https://www.reddit.com/r/Romania/comments/1xtv3ut/comment/19sktkz72h1l1/"
     assert reddit._url_ids(url) == ("1xtv3ut", "19sktkz72h1l1", "https://www.reddit.com/r/Romania/comments/1xtv3ut/")
+
+
+def test_real_probe_items_map_to_the_ids_and_links_stored_for_them():
+    saved = json.loads((Path(__file__).parent / "fixtures" / "reddit_probe_items.json").read_text(encoding="utf-8"))
+    mentions, _, _ = run([entry["item"] for entry in saved])
+    mapped = sorted((m.external_id, m.url, m.parent_url) for m in mentions)
+    assert mapped == sorted((e["external_id"], e["url"], e["parent_url"]) for e in saved)
+    assert len(saved) == 3 and all(m.text.strip() for m in mentions)
+    assert "author" not in json.dumps(saved)

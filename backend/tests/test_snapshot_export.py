@@ -414,10 +414,16 @@ def test_paused_source_is_left_out_of_the_snapshot(seeded, conn):
     assert conn.execute("SELECT raw_json FROM raw_mentions WHERE id = ?", (mid,)).fetchone()[0]
 
 
-def test_paused_sources_come_from_sources_yaml_by_default(seeded, conn):
+def test_paused_sources_come_from_sources_yaml_by_default(seeded, conn, monkeypatch):
+    from collectors import base as collectors_base
+
+    # own config: the real sources.yaml has no paused source since Softpedia was resumed (2026-12-09)
+    monkeypatch.setattr(
+        collectors_base, "load_sources_config", lambda: {"sources": {"softpedia": {"enabled": True, "paused": "test"}}}
+    )
     db_path, snaps = seeded
     _seed_paused(conn)
-    result = _export(db_path, snaps)  # no exclude_sources: softpedia is paused in config/sources.yaml
+    result = _export(db_path, snaps)  # no exclude_sources: softpedia is paused in the config above
     assert result.excluded == {"softpedia": 1}
     assert PAUSED_TEXT.encode() not in result.path.read_bytes()
 

@@ -1,0 +1,80 @@
+[
+  {
+    "external_id": "t3_1xtv3ut",
+    "url": "https://www.reddit.com/r/Romania/comments/1xtv3ut/cursul_la_orange/",
+    "parent_url": null,
+    "item": {
+      "type": "post",
+      "id": "1xtv3ut",
+      "title": "Cursul € la Orange",
+      "subreddit": "Romania",
+      "score": 534,
+      "upvoteRatio": 0,
+      "numComments": 83,
+      "sourceCommentCount": 83,
+      "createdAt": "2026-11-11T22:04:00.301Z",
+      "url": "https://www.reddit.com/r/Romania/comments/1xtv3ut/cursul_la_orange/",
+      "permalink": "https://www.reddit.com/r/Romania/comments/1xtv3ut/cursul_la_orange/",
+      "selfText": "",
+      "link": "https://www.reddit.com/r/Romania/comments/1xtv3ut/cursul_la_orange/",
+      "domain": "reddit.com",
+      "isSelf": true,
+      "isNSFW": false,
+      "isSpoiler": false,
+      "isStickied": false,
+      "totalAwards": 0,
+      "subredditSubscribers": null,
+      "scrapedAt": "2026-12-09T17:23:11.463Z",
+      "warnings": [
+        "Some fields are limited because Reddit restricts automated access. Score/upvoteRatio are best-effort and may be 0 when Reddit does not expose vote data publicly. subredditSubscribers is null because Reddit post feeds do not expose community size.",
+        "Extracted 2 available distinct comments (output cap 2, depth limit 2); public tree coverage is unverified, not a complete-thread guarantee. numComments is source metadata when available, not the extracted count."
+      ],
+      "extractedCommentCount": 2,
+      "commentCoverage": "unverified"
+    }
+  },
+  {
+    "external_id": "t1_19tcm01qazabo",
+    "url": "https://www.reddit.com/r/Romania/comments/1y495jw/comment/19tcm01qazabo/",
+    "parent_url": "https://www.reddit.com/r/Romania/comments/1y495jw/",
+    "item": {
+      "type": "comment",
+      "id": "19tcm01qazabo",
+      "postId": "1y495jw",
+      "postTitle": "Ce pot face? DIGI ma taraganeaza cu instalarea de mai bine de 2 luni",
+      "body": "Simplu. Ca la Digi.",
+      "score": 1,
+      "createdAt": "2026-11-29T04:20:10.220000+0000",
+      "permalink": "https://www.reddit.com/r/Romania/comments/1y495jw/comment/19tcm01qazabo/",
+      "depth": 0,
+      "parentId": "t3_1y495jw",
+      "replies": 0,
+      "scrapedAt": "2026-12-09T17:53:17.420Z",
+      "warnings": [
+        "Some comment metadata is limited because Reddit restricts automated access. Comment score is best-effort and may be 0 when Reddit does not expose vote data publicly. A depth of -1 and empty parentId mean the relationship is unknown; known depths are not clamped."
+      ]
+    }
+  },
+  {
+    "external_id": "t1_19rhs39hb2uxw",
+    "url": "https://www.reddit.com/r/CasualRO/comments/1xcjail/comment/19rhs39hb2uxw/",
+    "parent_url": "https://www.reddit.com/r/CasualRO/comments/1xcjail/",
+    "item": {
+      "type": "comment",
+      "id": "19rhs39hb2uxw",
+      "postId": "1xcjail",
+      "postTitle": "Experienta cu asigurari telefon Orange?",
+      "body": "Iti multumesc pentru raspuns!",
+      "score": 1,
+      "createdAt": "2026-10-22T17:19:15.031000+0000",
+      "permalink": "https://www.reddit.com/r/CasualRO/comments/1xcjail/comment/19rhs39hb2uxw/",
+      "depth": 1,
+      "parentId": "t1_19rhrvabbt8o5",
+      "replies": 0,
+      "scrapedAt": "2026-12-09T17:53:03.189Z",
+      "warnings": [
+        "Some comment metadata is limited because Reddit restricts automated access. Comment score is best-effort and may be 0 when Reddit does not expose vote data publicly. A depth of -1 and empty parentId mean the relationship is unknown; known depths are not clamped."
+      ]
+    }
+  }
+]

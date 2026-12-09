@@ -25,7 +25,9 @@ from settings import settings
 from .models import GOLD_FIELDS, MentionAnalysis
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
-BUSY_TIMEOUT_MS = 5000
+# How long a writer waits for another writer. Several processes write at once (collections, analysis, the
+# worker), and the bind-mounted volume of Docker Desktop on Windows is slow, so 5 s was not enough.
+BUSY_TIMEOUT_MS = 30000
 
 # Romanian letters exist in two encodings (cedilla vs comma-below); fold both before comparing text.
 _CEDILLA_TO_COMMA = str.maketrans({"ş": "ș", "Ş": "Ș", "ţ": "ț", "Ţ": "Ț"})

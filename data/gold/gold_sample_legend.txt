@@ -1,0 +1,10 @@
+Gold set - one row per mention, describing its MAIN opinion (ARHITECTURE §5).
+is_relevant: 1 | 0   (0 = not about a Romanian telecom operator, or not in Romanian; leave the rest empty)
+brand: orange | yoxo | digi | vodafone | telekom | other
+category: pricing | network_quality | internet_quality | customer_care | loyalty_benefits | trust | contract_flexibility | billing | commercial_offers | roaming | convergence | digital_experience | convenience | family_social | installation_support
+sentiment: neg | neu | pos   (neg < -0.3 < neu < 0.3 < pos)
+driver: PUSH | PULL | STAY | BARRIER | NONE
+migration: from>to (e.g. vodafone>digi) only if the author states it explicitly, else none; write unknown for a side the author does not name (e.g. unknown>digi)
+All six fields are required on a relevant row; a row with all six empty is skipped (not labeled yet).
+labeler: your initials · notes: optional
+Do not label age; segment/life stage are not part of the gold set.
