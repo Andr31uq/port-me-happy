@@ -7,8 +7,11 @@ only at the point where the client is created.
 
 from __future__ import annotations
 
+import logging
+import re
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,6 +19,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BACKEND_DIR.parent
 CONFIG_DIR = BACKEND_DIR / "config"
+
+
+# Secrets shorter than this are not searched for in text (a 3-letter value would blank out ordinary words).
+MIN_REDACT_CHARS = 6
+# Credentials carried in a URL query, whatever their value (e.g. the YouTube client sends `key=<api key>`).
+_URL_CREDENTIAL = re.compile(r"([?&](?:key|api_key|apikey|token|access_token)=)[^&\s\"'<>]+", re.IGNORECASE)
 
 
 class MissingSettingError(RuntimeError):
@@ -85,6 +94,23 @@ class Settings(BaseSettings):
         """Names (upper-case) of the given settings that are not set. Never returns values."""
         return [n.upper() for n in names if getattr(self, n) in (None, "")]
 
+    def redact(self, text: object) -> str:
+        """`text` with every configured secret value, and any credential in a URL query, replaced by `***`.
+
+        Exception messages of HTTP clients can quote the request URL, key included. Everything that is
+        logged, printed or stored from an exception goes through here first (db.py does it for the error
+        columns, `install_log_redaction` for the logs).
+        """
+        out = str(text)
+        for name in type(self).model_fields:
+            value = getattr(self, name)
+            if isinstance(value, SecretStr):
+                secret = value.get_secret_value()
+                if len(secret) >= MIN_REDACT_CHARS:
+                    for form in {secret, quote(secret, safe="")}:
+                        out = out.replace(form, "***")
+        return _URL_CREDENTIAL.sub(r"\1***", out)
+
     def cost_usd(
         self,
         model: str,
@@ -120,3 +146,26 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
+
+
+class RedactSecretsFilter(logging.Filter):
+    """Handler filter: no log line, and no traceback printed with it, carries a secret value."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            message = record.getMessage()
+        except Exception:  # noqa: BLE001 - a badly formatted record is logging's problem, not ours
+            return True
+        record.msg, record.args = settings.redact(message), None
+        if record.exc_info and not record.exc_text:
+            record.exc_text = logging.Formatter().formatException(record.exc_info)
+        if record.exc_text:
+            record.exc_text = settings.redact(record.exc_text)
+        return True
+
+
+def install_log_redaction() -> None:
+    """Attach the filter to every handler of the root logger. Call right after `logging.basicConfig`."""
+    for handler in logging.getLogger().handlers:
+        if not any(isinstance(f, RedactSecretsFilter) for f in handler.filters):
+            handler.addFilter(RedactSecretsFilter())

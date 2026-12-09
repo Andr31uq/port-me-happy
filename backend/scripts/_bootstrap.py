@@ -3,7 +3,7 @@
 Makes `python scripts/<name>.py` work from any folder, natively and in Docker:
 - puts /backend on sys.path so `db`, `settings`, `collectors`, `analysis` are importable;
 - switches stdout/stderr to UTF-8 (the Windows console defaults to cp1250 and crashes on ș/ț);
-- sets up logging.
+- sets up logging, with secret values removed from every line (settings.install_log_redaction).
 """
 
 import logging
@@ -19,3 +19,7 @@ for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+
+from settings import install_log_redaction  # noqa: E402 - needs /backend on sys.path, set above
+
+install_log_redaction()  # API keys never reach the console, even inside a client's error message

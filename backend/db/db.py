@@ -5,6 +5,8 @@ Owned by the orchestrator (Lane 0). Rules (docs/ARHITECTURE.md §5, RISKS R-20):
 - The API reads through `connect(read_only=True)`; it may write only the technical tables
   `collect_requests`, `llm_usage` and `ask_cache`.
 - `raw_json` and `author_hash` never leave this database (not in views, API responses or snapshots).
+- Error text stored in `collection_runs.error` and `collect_requests.error` passes through
+  `settings.redact()`: those columns are served by the API and are part of snapshots.
 """
 
 from __future__ import annotations
@@ -159,6 +161,11 @@ def start_collection_run(conn: sqlite3.Connection, source: str) -> int:
     return int(cur.lastrowid)
 
 
+def _safe_error(error: str | None) -> str | None:
+    """Error text as it may be stored: secrets removed (an HTTP client's message can quote the URL, key included)."""
+    return None if error is None else settings.redact(error)
+
+
 def finish_collection_run(
     conn: sqlite3.Connection,
     run_id: int,
@@ -172,7 +179,7 @@ def finish_collection_run(
         """UPDATE collection_runs
            SET finished_at = ?, items_new = ?, items_total = ?, est_cost_usd = ?, status = ?, error = ?
            WHERE id = ?""",
-        (utc_now(), items_new, items_total, est_cost_usd, "failed" if error else "done", error, run_id),
+        (utc_now(), items_new, items_total, est_cost_usd, "failed" if error else "done", _safe_error(error), run_id),
     )
     conn.commit()
 
@@ -241,7 +248,7 @@ def finish_collect_request(
         """UPDATE collect_requests
            SET status = ?, finished_at = ?, items_new = ?, items_analyzed = ?, error = ?
            WHERE id = ?""",
-        (status, utc_now(), items_new, items_analyzed, error, request_id),
+        (status, utc_now(), items_new, items_analyzed, _safe_error(error), request_id),
     )
     conn.commit()
 
@@ -250,7 +257,7 @@ def fail_interrupted_collect_requests(conn: sqlite3.Connection, error: str) -> i
     """Close requests left 'running' by a worker that stopped; returns how many. Call at worker start. Commits."""
     cur = conn.execute(
         "UPDATE collect_requests SET status = 'failed', finished_at = ?, error = ? WHERE status = 'running'",
-        (utc_now(), error),
+        (utc_now(), _safe_error(error)),
     )
     conn.commit()
     return int(cur.rowcount)

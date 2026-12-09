@@ -240,3 +240,24 @@ def test_gold_labels_and_eval_predictions_are_replaced_per_mention(conn):
         db.save_gold_labels(conn, mid, {"age": "30"})
     with pytest.raises(ValueError):
         db.save_eval_predictions(conn, mid, model="m", prompt_version="v1", values={"segment": "b2c"})
+
+
+def test_error_columns_never_store_secret_values(conn, monkeypatch):
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(settings, "youtube_api_key", SecretStr("AIzaSy-stored-key"))
+    leaky = "HttpError 403 when requesting https://youtube.googleapis.com/youtube/v3/search?key=AIzaSy-stored-key&q=digi"
+
+    run_id = db.start_collection_run(conn, "youtube")
+    db.finish_collection_run(conn, run_id, items_new=0, items_total=0, error=leaky)
+    request_id = db.enqueue_collect_request(conn, "youtube")
+    db.claim_collect_request(conn)
+    db.finish_collect_request(conn, request_id, status="failed", error=leaky)
+    other = db.enqueue_collect_request(conn, "youtube")
+    db.claim_collect_request(conn)
+    db.fail_interrupted_collect_requests(conn, "worker restarted, last call had key AIzaSy-stored-key")
+
+    stored = [r[0] for r in conn.execute("SELECT error FROM collection_runs")]
+    stored += [r[0] for r in conn.execute("SELECT error FROM collect_requests WHERE id IN (?, ?)", (request_id, other))]
+    assert len(stored) == 3 and all("AIzaSy" not in e for e in stored)
+    assert "search?key=***&q=digi" in stored[0]
