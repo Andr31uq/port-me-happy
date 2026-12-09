@@ -128,7 +128,9 @@ Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`), „Lane 2b” (`claude/
 
 **Urmează, în ordinea aceasta:** stack-ul reconstruit pe codul unit și verificat cap-coadă (ecranul Alerte, „Rămân / Pleacă”, comparația între județe, chat, „Refresh live”) → test offline cu `DEMO_MODE=1` pe snapshot-ul nou → Lane 3 importă snapshot-ul și adaptează textele ecranului „Rămân / Pleacă” la noul sens al lui PUSH → indexul vectorial, dacă măsurătoarea iese bine, legat în chat → rularea mare Facebook / Instagram după livrarea colectorilor → analiză, alerte, întrebări, snapshot final → scenariul de demo și prezentarea.
 
-**Ce nu e făcut:** Facebook, Instagram (în lucru) · Softpedia de pe acest PC (blocată) · „Refresh live” apăsat cap-coadă pe date reale · RAG legat în chat · scenariul de demo și prezentarea · frontend-ul nu are teste automate.
+**Verificat mie 21:20–21:30:** „Refresh live” cap-coadă prin API (YouTube, 95 s) și testul offline cu `DEMO_MODE=true` pe snapshot-ul nou (toate rutele 200, 6 alerte, cele patru întrebări din `ask_cache`). Cât se înregistrează aplicația pentru clipurile de prezentare, stack-ul nu se reconstruiește și baza principală nu se rescrie.
+
+**Ce nu e făcut:** Facebook, Instagram (în lucru) · Softpedia de pe acest PC (blocată) · RAG legat în chat · scenariul de demo și prezentarea · frontend-ul nu are teste automate.
 
 **Softpedia e reluată, dar blocată de pe acest PC:** Andrei a decis reluarea (mie 19:30, R-43); sursa e `enabled: true`, fără `paused`. `robots.txt` permite `/forum/…` și `/topic/…` pentru `*`, dar Cloudflare răspunde 403 la toate paginile de forum de pe PC-ul de acasă (R-44); protecția nu se ocolește. Dacă se colectează de pe laptop, postările intră în snapshot și în eșantionul gold. Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
 

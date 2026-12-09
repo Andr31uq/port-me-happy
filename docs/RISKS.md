@@ -230,6 +230,8 @@
 - [mie 21:10] Alertele reale sunt scrise în bază cu backtest-ul săptămânal (fereastră de 7 zile, cel puțin două fire de discuție): 6 alerte cu rezumat, cea mai puternică Orange · calitatea internetului, 16–23.11.2026, z = 6,1 · orchestrator
 - [mie 21:10] Colectorii Facebook și Instagram sunt dați agentului „Lane 1c” (sesiune pornită de Andrei, ramura `claude/lane1-meta`): probe de cel mult 1 $, rularea mare o face orchestratorul · Andrei
 - [mie 21:15] Snapshot nou comis (`voc_20261209T191339Z.db`), după re-punerea celor patru întrebări de demo; cel vechi e scos din folder · orchestrator
+- [mie 21:20] Stack-ul e reconstruit pe codul unit. „Refresh live” verificat cap-coadă prin API pe YouTube: cerere în coadă, executată de worker în 95 s, 4 mențiuni noi. Test offline pe snapshot-ul nou (`DEMO_MODE=true`, fără chei, bază temporară): toate rutele răspund 200, inclusiv `/api/geo/compare` și cele 6 alerte; cele patru întrebări de demo vin din `ask_cache`; o întrebare nouă primește 503, iar colectarea 409 · orchestrator
+- [mie 21:30] Cât se înregistrează aplicația pentru clipurile de prezentare (sesiune separată, pornită de Andrei), stack-ul de pe `:3000` nu se reconstruiește și baza principală nu se rescrie (fără re-analiză, fără alerte noi scrise de mână); colectările noi așteaptă sau merg într-o bază separată · Andrei + orchestrator
 - [mie 20:40] Reddit e sursa cea mai curată (123 relevante din 151 analizate): două treceri în plus, pe subreddituri de orașe și pe interogări noi, în limita plafonului Apify · orchestrator
 
 ## 6. Cereri între lane-uri
