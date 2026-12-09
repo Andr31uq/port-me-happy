@@ -1,0 +1,30 @@
+// Romanian formatting helpers. Dates are shown in Europe/Bucharest (the API sends ISO 8601 UTC).
+const TIME_ZONE = "Europe/Bucharest";
+
+export const MIN_SAMPLE = 10;
+
+/** Values with n below this threshold are shown dimmed ("eșantion mic"). */
+export function isSmallSample(n: number | null | undefined): boolean {
+  return n === null || n === undefined || n < MIN_SAMPLE;
+}
+
+export function formatInteger(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "n/a";
+  return new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 0 }).format(value);
+}
+
+export function formatPercent(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined) return "n/a";
+  return `${new Intl.NumberFormat("ro-RO", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value)}%`;
+}
+
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat("ro-RO", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: TIME_ZONE,
+  }).format(new Date(iso));
+}

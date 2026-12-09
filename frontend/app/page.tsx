@@ -1,10 +1,9 @@
-import { AppShell } from "@/components/app-shell"
-import { Dashboard } from "@/components/dashboard"
+import type { Metadata } from "next";
+
+import { ScreenPage } from "@/components/screen";
+
+export const metadata: Metadata = { title: "Overview" };
 
 export default function Page() {
-  return (
-    <AppShell>
-      <Dashboard />
-    </AppShell>
-  )
+  return <ScreenPage path="/" />;
 }
