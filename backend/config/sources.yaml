@@ -176,6 +176,9 @@ sources:
     tier: 1
     actor: apify/instagram-comment-scraper
     fallback_actor: apify/instagram-scraper
+  # Manual import of a Brand24 export file (no live collection, no cost): not run by collect.py or the worker.
+  #   docker compose run --rm worker python -m collectors.brand24_import --file data/imports/brand24/<export>.xlsx
   brand24:
     enabled: false
     tier: 1
+    import_only: true
