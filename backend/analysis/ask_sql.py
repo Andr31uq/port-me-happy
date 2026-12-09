@@ -12,7 +12,17 @@ Three independent layers; each one alone must stop a hostile query:
    views and CTEs are expanded, so text tricks (quoting, comments, aliasing, CTEs named like a view) cannot
    get around it. See its docstring for exactly what is allowed and why the views are shadowed.
 3. `open_guarded()` - the connection is opened read-only (`mode=ro`) and carries a progress handler that
-   interrupts any statement running longer than the time limit (cross joins, runaway expressions).
+   interrupts any statement running longer than the time limit (cross joins, runaway expressions), plus
+   SQLite limits (`ENGINE_LIMITS`) that bound what ONE function call can cost, because the progress handler
+   only runs between VM instructions: no string/blob/row above MAX_VALUE_BYTES (bounds printf / replace /
+   instr / group_concat and every value a row can carry), short LIKE/GLOB patterns, at most MAX_COLUMNS
+   result columns. `GuardedConnection.query()` also refuses anything that is not a SELECT / WITH statement
+   or that names the secret views, fetches row by row and caps cell and result size.
+
+A value that would exceed MAX_VALUE_BYTES makes the statement fail with `sqlite3.DataError` ("string or
+blob too big"); `printf` returns NULL instead. That includes a stored mention text above the limit (only
+the statements that read that text fail) and `group_concat` over many rows: `ask()` turns it into retry
+feedback for the model, then AskRejected - never a 500.
 """
 
 from __future__ import annotations
@@ -85,7 +95,26 @@ using vacuum values view virtual when where window with without
 
 MAX_SQL_CHARS = 4000
 QUERY_TIMEOUT_S = 5.0
-_PROGRESS_STEPS = 1000  # VM instructions between two time checks
+_PROGRESS_STEPS = 100  # VM instructions between two time checks
+
+# What one statement may build. The progress handler cannot interrupt a single function call, so these bound
+# the worst call (measured in the dev container, SQLite 3.46: instr/replace on 100 KB ~0.04 s; the worst
+# two-argument trim allowed by the limit ~1-2 s, because trim's character set is itself capped by it).
+MAX_VALUE_BYTES = 100_000  # longest string / blob / row record (far above any real mention text)
+MAX_LIKE_PATTERN = 1_000
+MAX_COLUMNS = 100  # result columns (and columns of any table / index / ORDER BY); the schema has <= 27
+MAX_COMPOUND_SELECT = 50
+ENGINE_LIMITS = {
+    sqlite3.SQLITE_LIMIT_LENGTH: MAX_VALUE_BYTES,
+    sqlite3.SQLITE_LIMIT_LIKE_PATTERN_LENGTH: MAX_LIKE_PATTERN,
+    sqlite3.SQLITE_LIMIT_COLUMN: MAX_COLUMNS,
+    sqlite3.SQLITE_LIMIT_COMPOUND_SELECT: MAX_COMPOUND_SELECT,
+}
+# Upper bound of what `GuardedConnection.query()` keeps in memory (sum of the cells' text lengths). Rows past
+# it are not fetched. `ask()` passes tighter values (analysis.ask.ROW_CELL_CHARS / RESULT_CHARS).
+MAX_RESULT_CHARS = 4_000_000
+ELLIPSIS = "…"
+_SQL_SPACE = " \t\n\v\f\r"  # SQLite's whitespace (sqlite3Isspace): ASCII only
 
 _CLAUSE_END_FROM = frozenset({"where", "group", "having", "order", "limit", "window", "union", "intersect", "except"})
 
@@ -108,19 +137,28 @@ _NUMBER = re.compile(r"(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|0[xX][0-9a-fA-F]
 
 
 def _is_word_char(ch: str) -> bool:
-    return ch.isalnum() or ch == "_" or ch == "$" or ord(ch) > 127 and ch.isalpha()
+    return ch.isascii() and (ch.isalnum() or ch == "_" or ch == "$")
 
 
 def tokenize(sql: str) -> list[Token]:
-    """Tokens of one SQLite statement. Comments and bind parameters are rejected (never needed here)."""
+    """Tokens of one SQLite statement. Comments and bind parameters are rejected (never needed here).
+
+    Outside string literals and quoted identifiers only ASCII is accepted: SQLite treats every non-ASCII
+    character (U+00A0, U+3000, ...) as part of an identifier, so reading it as whitespace or punctuation
+    here would make the validator see a different statement (e.g. a different LIMIT) than SQLite runs."""
     tokens: list[Token] = []
     i, n = 0, len(sql)
     closers = {'"': '"', "`": "`", "[": "]"}
     while i < n:
         ch = sql[i]
-        if ch.isspace():
+        if ch in _SQL_SPACE:
             i += 1
             continue
+        if not ch.isascii():
+            raise SqlRejected(
+                "non-ASCII characters are allowed only inside 'string literals'; write names and aliases in "
+                "ASCII, without diacritics"
+            )
         if sql.startswith("--", i) or sql.startswith("/*", i):
             raise SqlRejected("SQL comments are not allowed")
         if ch == "'":
@@ -188,10 +226,11 @@ def _is_name(tok: Token | None) -> bool:
     return tok is not None and (tok.kind == "ident" or (tok.kind == "word" and tok.value not in SQL_KEYWORDS))
 
 
-def _cte_names(tokens: list[Token]) -> tuple[set[str], int]:
-    """Names declared by a leading `WITH` and the index of the main SELECT. Only the plain form is accepted:
-    WITH name [(col, ...)] AS [NOT] [MATERIALIZED] (select ...) [, ...] SELECT ..."""
-    names: set[str] = set()
+def _cte_names(tokens: list[Token]) -> tuple[dict[str, tuple[int, int]], int]:
+    """Names declared by a leading `WITH` (each with the token span of its own body) and the index of the main
+    SELECT. Only the plain form is accepted: WITH name [(col, ...)] AS [NOT] [MATERIALIZED] (select ...) [, ...]
+    SELECT ..."""
+    names: dict[str, tuple[int, int]] = {}
     i = 1
     while True:
         tok = tokens[i] if i < len(tokens) else None
@@ -200,7 +239,7 @@ def _cte_names(tokens: list[Token]) -> tuple[set[str], int]:
         assert tok is not None
         if tok.value in ALLOWED_VIEWS or tok.value in FORBIDDEN_NAMES:
             raise SqlRejected(f"a CTE may not be named {tok.value}")
-        names.add(tok.value)
+        name = tok.value
         i += 1
         if i < len(tokens) and tokens[i].value == "(":  # column list
             i = _skip_parens(tokens, i)
@@ -213,7 +252,9 @@ def _cte_names(tokens: list[Token]) -> tuple[set[str], int]:
             i += 1
         if i >= len(tokens) or tokens[i].value != "(":
             raise SqlRejected("malformed WITH clause")
+        body_start = i
         i = _skip_parens(tokens, i)
+        names[name] = (body_start, i)
         if i < len(tokens) and tokens[i].value == ",":
             i += 1
             continue
@@ -286,25 +327,31 @@ def validate_sql(sql: str, *, max_rows: int = MAX_ROWS) -> str:
     first = tokens[0]
     if first.kind != "word" or first.value not in ("select", "with"):
         raise SqlRejected("the statement must start with SELECT")
-    ctes: set[str] = set()
+    ctes: dict[str, tuple[int, int]] = {}
     if first.value == "with":
         ctes, _ = _cte_names(tokens)
 
-    allowed_sources = ALLOWED_VIEWS | ctes
+    allowed_sources = ALLOWED_VIEWS | set(ctes)
     depth = 0
     in_from: dict[int, bool] = {}
     expect_source = False
+    table_list_paren = False
     for idx, tok in enumerate(tokens):
         nxt = tokens[idx + 1] if idx + 1 < len(tokens) else None
         if expect_source:
             expect_source = False
-            if not (tok.kind == "punct" and tok.value == "(") and not (
+            if tok.kind == "punct" and tok.value == "(":
+                # a subquery, or a parenthesised table list (`JOIN (dbstat) d`): then its first token is a source
+                expect_source = table_list_paren = nxt is not None and nxt.value not in ("select", "with", "values")
+            elif not (
                 (tok.kind == "ident" or tok.kind == "word") and tok.value in allowed_sources
                 and not (nxt is not None and nxt.value in (".", "("))
             ):  # fmt: skip
                 raise SqlRejected(
                     f"only {', '.join(sorted(ALLOWED_VIEWS))} may be used as tables (found {tok.value!r})"
                 )
+            elif tok.value in ctes and ctes[tok.value][0] <= idx < ctes[tok.value][1]:
+                raise SqlRejected("a CTE may not read from itself (recursive CTEs are not allowed)")
         if tok.kind == "word" and tok.value in STATEMENT_DENYLIST:
             raise SqlRejected(f"{tok.value.upper()} is not allowed")
         if tok.kind == "word" and tok.value == "replace" and not (nxt is not None and nxt.value == "("):
@@ -321,7 +368,8 @@ def validate_sql(sql: str, *, max_rows: int = MAX_ROWS) -> str:
                     raise SqlRejected(f"function {name}() is not allowed")
         if tok.kind == "punct" and tok.value == "(":
             depth += 1
-            in_from[depth] = False
+            in_from[depth] = table_list_paren  # inside `FROM (a, b)` a comma introduces another source
+            table_list_paren = False
         elif tok.kind == "punct" and tok.value == ")":
             in_from.pop(depth, None)
             depth -= 1
@@ -422,31 +470,103 @@ class _Deadline:
 
 
 @dataclass
+class QueryResult:
+    columns: list[str]
+    rows: list[list[Any]]
+    cells_cut: int = 0  # string cells shortened to max_cell_chars (they end with ELLIPSIS)
+    rows_cut: bool = False  # the statement had more rows than were kept, because of max_result_chars
+
+
+# Leading whitespace and comments, as SQLite skips them before the first keyword.
+_LEADING_NOISE = re.compile(r"(?:[ \t\n\v\f\r]+|--[^\n]*(?:\n|\Z)|/\*.*?(?:\*/|\Z))*", re.DOTALL)
+_FIRST_KEYWORD = re.compile(r"(select|with)(?![A-Za-z0-9_$]|[^\x00-\x7f])", re.IGNORECASE)
+
+
+@dataclass
 class GuardedConnection:
     conn: sqlite3.Connection
     deadline: _Deadline
     timeout_s: float
     secret_prefix: str = ""
 
+    def __post_init__(self) -> None:
+        self._secret = re.compile(re.escape(self.secret_prefix), re.IGNORECASE) if self.secret_prefix else None
+
+    def _scrub(self, text: str) -> str:
+        return self._secret.sub("", text) if self._secret is not None and self._secret.search(text) else text
+
+    def _check_statement(self, sql: str) -> None:
+        """Only a SELECT / WITH statement that does not name the secret views gets to SQLite. This holds even
+        without the validator: e.g. `EXPLAIN QUERY PLAN ...` would print the secret view names in its rows."""
+        if not isinstance(sql, str):
+            raise sqlite3.ProgrammingError("not authorized: no SQL")
+        try:
+            sql.encode("utf-8")
+        except UnicodeEncodeError:  # a lone surrogate: sqlite3 would raise UnicodeEncodeError, not sqlite3.Error
+            raise sqlite3.ProgrammingError("not authorized: the statement is not valid UTF-8 text") from None
+        if self._secret is not None and self._secret.search(sql):
+            raise sqlite3.OperationalError("not authorized: reserved name in the statement")
+        if _FIRST_KEYWORD.match(sql, _LEADING_NOISE.match(sql).end()) is None:
+            raise sqlite3.OperationalError("not authorized: only a SELECT statement may run here")
+
     def run(self, sql: str, params: tuple[Any, ...] = (), *, max_rows: int = MAX_ROWS) -> tuple[list[str], list[list[Any]]]:
-        """Columns and at most `max_rows` rows (JSON scalars). Raises QueryTimeout or sqlite3.Error; an error
-        message never contains the secret inner view names (it may be sent back to the model)."""
+        """Columns and at most `max_rows` rows (JSON scalars), within MAX_RESULT_CHARS. See `query()`."""
+        result = self.query(sql, params, max_rows=max_rows)
+        return result.columns, result.rows
+
+    def query(
+        self,
+        sql: str,
+        params: tuple[Any, ...] = (),
+        *,
+        max_rows: int = MAX_ROWS,
+        max_cell_chars: int | None = None,
+        max_result_chars: int = MAX_RESULT_CHARS,
+    ) -> QueryResult:
+        """At most `max_rows` rows (JSON scalars), fetched one at a time. A string cell longer than
+        `max_cell_chars` is cut and ends with ELLIPSIS; fetching stops before the row that would take the
+        result past `max_result_chars` characters (`rows_cut`). Raises QueryTimeout or sqlite3.Error; neither
+        an error message nor the result ever contains the secret inner view names (they may reach the model)."""
+        self._check_statement(sql)
         self.deadline.until = time.monotonic() + self.timeout_s
         self.deadline.hit = False
+        cur = None
         try:
             cur = self.conn.execute(sql, params)
-            columns = [d[0] for d in cur.description or []]
-            rows = [[_json_scalar(v) for v in r] for r in cur.fetchmany(max_rows)]
-            cur.close()
+            result = QueryResult([self._scrub(str(d[0])) for d in cur.description or []], [])
+            size = 0
+            while len(result.rows) < max_rows:
+                raw = cur.fetchone()
+                if raw is None:
+                    break
+                row: list[Any] = []
+                row_size = 0
+                for value in raw:
+                    value = _json_scalar(value)
+                    if isinstance(value, str):
+                        value = self._scrub(value)
+                        if max_cell_chars is not None and len(value) > max_cell_chars:
+                            value = value[:max_cell_chars] + ELLIPSIS
+                            result.cells_cut += 1
+                        row_size += len(value)
+                    row_size += 8  # separators / numbers, roughly as in JSON
+                    row.append(value)
+                if size + row_size > max_result_chars:
+                    result.rows_cut = True
+                    break
+                size += row_size
+                result.rows.append(row)
         except sqlite3.Error as exc:
             if self.deadline.hit:
                 raise QueryTimeout(f"query interrupted after {self.timeout_s:g}s") from None
-            if self.secret_prefix and self.secret_prefix in str(exc).lower():
-                raise type(exc)(re.sub(re.escape(self.secret_prefix), "", str(exc), flags=re.IGNORECASE)) from None
+            if self._secret is not None and self._secret.search(str(exc)):
+                raise type(exc)(self._scrub(str(exc))) from None
             raise
         finally:
             self.deadline.until = None
-        return columns, rows
+            if cur is not None:
+                cur.close()
+        return result
 
     def close(self) -> None:
         self.conn.close()
@@ -489,8 +609,8 @@ def open_guarded(
     authorize: Callable[[int, str | None, str | None, str | None, str | None], int] | None = None,
 ) -> GuardedConnection:
     """Read-only connection (`mode=ro`; the DEMO_MODE snapshot when `path` is None) with the shadow views,
-    the authorizer (default: `Authorizer` for this connection's secret names), the time guard and the
-    `norm()` function installed. Rows come back as tuples."""
+    the authorizer (default: `Authorizer` for this connection's secret names), the time guard, ENGINE_LIMITS
+    and the `norm()` function installed. Rows come back as tuples."""
     conn = db.connect(path, read_only=True)
     try:
         conn.row_factory = None
@@ -500,6 +620,8 @@ def open_guarded(
             r[0] for r in conn.execute("SELECT name FROM main.sqlite_master UNION SELECT name FROM temp.sqlite_master")
         )
         conn.create_function("norm", 1, _norm, deterministic=True)
+        for category, limit in ENGINE_LIMITS.items():
+            conn.setlimit(category, limit)
         deadline = _Deadline()
         conn.set_progress_handler(deadline, _PROGRESS_STEPS)
         conn.set_authorizer(authorize if authorize is not None else Authorizer(inner, names))

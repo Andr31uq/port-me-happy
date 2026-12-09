@@ -5,6 +5,8 @@ test_analysis_ask_sql.py; the real SDK request shape in test_analysis_ask_sdk_ro
 import json
 import logging
 import sqlite3
+import threading
+import time
 from types import SimpleNamespace
 
 import anthropic
@@ -624,6 +626,180 @@ def test_sql_system_prompt_lists_the_dictionaries_and_no_raw_tables():
     for forbidden in ("raw_mentions", "raw_json", "author_hash", "llm_usage", "ask_cache", "analyses"):
         assert forbidden not in text
     assert ask_mod.sql_system_prompt() is text  # stable bytes: cached prefix
+
+
+# --- security review fixes -------------------------------------------------------------------------------
+
+
+def test_f1_slow_function_call_is_bounded_through_ask(conn, db_path, ids):
+    from .test_analysis_ask_sql import INSTR_BOMB
+
+    client = FakeClient([sql_reply(INSTR_BOMB), sql_reply()])
+    started = time.monotonic()
+    result = run(QUESTION, client, db_path, query_timeout_s=5.0)
+    assert time.monotonic() - started < 5  # the reviewer measured 23.1 s
+    assert result.rows in ([[None]], [[0]])  # printf over the length limit is NULL: instr(NULL, ...) is NULL
+
+
+def test_f2_values_over_the_limit_become_retry_feedback_then_rejected(conn, db_path, ids):
+    bomb = "SELECT replace(printf('%.*c', 90000, 'a'), 'a', printf('%.*c', 1000, 'b')) AS x FROM v_mentions"
+    group = "SELECT brand, group_concat(printf('%.*c', 60000, 'x')) AS texte FROM v_opinions GROUP BY 1"
+    client = FakeClient([sql_reply(bomb), sql_reply(group)])
+    with pytest.raises(AskRejected):
+        run(QUESTION, client, db_path)
+    retry_msg = [c for c in client.calls if is_sql_call(c)][1]["messages"][0]["content"]
+    assert "too big" in retry_msg and "100000 bytes" in retry_msg and "group_concat" in retry_msg
+    assert cache_rows(conn) == []
+
+
+def test_f2_huge_cells_are_cut_in_the_response_and_the_cache(conn, db_path, ids):
+    sql = "SELECT printf('%.*c', 90000, 'x') AS big, id AS mention_id FROM v_mentions ORDER BY id"
+    result = run(QUESTION, FakeClient([sql_reply(sql)]), db_path)
+    assert len(result.rows) == 3
+    for big, mention_id in result.rows:
+        assert len(big) == ask_mod.ROW_CELL_CHARS + 1 and big.endswith("…")
+        assert len(mention_id) == 40
+    body = result.model_dump_json()
+    assert len(body) < 20_000
+    assert len(cache_rows(conn)[0]["response_json"]) < 20_000
+    # the reviewer's 50 MB cell: printf returns NULL past the limit, nothing large is built or stored
+    huge = "SELECT printf('%.*c', 50000000, 'x') AS big, id AS mention_id FROM v_mentions"
+    result = run("Altă întrebare", FakeClient([sql_reply(huge)]), db_path)
+    assert [r[0] for r in result.rows] == [None, None, None]
+
+
+def test_f2_rows_past_the_result_size_are_dropped_and_the_answer_says_so(conn, db_path, ids, monkeypatch):
+    monkeypatch.setattr(ask_mod, "RESULT_CHARS", 2 * 3008 + 10)  # room for two rows of 3000 characters
+    sql = "SELECT printf('%.*c', 3000, 'x') AS t FROM v_mentions"
+    seen = {}
+
+    def answer(kwargs):
+        seen.update(answer_payload(kwargs))
+        return {"answer": "Trei texte.", "chart": "table", "quote_ids": []}
+
+    result = run(QUESTION, FakeClient([sql_reply(sql)], [answer]), db_path)
+    assert len(result.rows) == 2
+    assert result.answer == "Trei texte. " + ask_mod.MSG_ROWS_CUT.format(n=2)
+    assert seen["row_count"] == 2 and "cut at 2 rows because of its size" in seen["note"]
+
+
+def test_f2_oversized_answer_is_returned_but_never_cached(conn, db_path, ids, monkeypatch):
+    monkeypatch.setattr(ask_mod, "CACHE_MAX_CHARS", 100)  # any real AskResponse JSON is longer
+    result = run(QUESTION, FakeClient([sql_reply("SELECT id, text FROM v_mentions")]), db_path)
+    assert len(result.rows) == 3 and result.cached is False
+    assert cache_rows(conn) == []
+
+
+def test_f5_each_call_reserves_its_max_tokens(conn, db_path, ids, monkeypatch):
+    # room for the old estimate (2,000 output tokens) but not for the SQL call's max_tokens
+    system = ask_mod.sql_system_prompt()
+    user = ask_mod._sql_user_message(QUESTION, "2026-12-09", None, None)
+    real = settings.cost_usd(MODEL, input_tokens=-(-len(user) // 3), output_tokens=ask_mod.SQL_MAX_TOKENS,
+                             cache_write_tokens=-(-len(system) // 3))  # fmt: skip
+    monkeypatch.setattr(settings, "chat_budget_usd", real * 0.9)
+    with pytest.raises(AskUnavailable) as info:
+        ask(QUESTION, client=ExplodingClient(), db_path=db_path)
+    assert info.value.reason == "budget_exhausted"
+    assert ask_mod._reserved_usd == 0
+
+
+def test_f5_concurrent_questions_cannot_pass_the_budget_check_together(conn, db_path, ids, monkeypatch):
+    system = ask_mod.sql_system_prompt()
+    user = ask_mod._sql_user_message("intrebare 0", "2026-12-09", None, None)
+    one_sql_call = settings.cost_usd(MODEL, input_tokens=-(-len(user) // 3), output_tokens=ask_mod.SQL_MAX_TOKENS,
+                                     cache_write_tokens=-(-len(system) // 3))  # fmt: skip
+    monkeypatch.setattr(settings, "chat_budget_usd", one_sql_call * 1.5)  # room for one call in flight, not two
+    others_done = threading.Event()
+    results: list[str] = []
+
+    def slow_sql(kwargs):
+        others_done.wait(10)  # hold the reservation until every other question has been decided
+        return response(sql_reply("SELECT count(*) AS n FROM v_mentions"))
+
+    client = FakeClient([slow_sql], [{"answer": "Trei.", "chart": "table", "quote_ids": []}])
+
+    def one(i):
+        try:
+            results.append(type(ask(f"intrebare {i}", client=client, db_path=db_path)).__name__)
+        except AskUnavailable as exc:
+            results.append(exc.reason)
+
+    threads = [threading.Thread(target=one, args=(i,)) for i in range(6)]
+    for t in threads:
+        t.start()
+    deadline = time.monotonic() + 10
+    while len(results) < 5 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    others_done.set()
+    for t in threads:
+        t.join(15)
+    assert sorted(results) == ["AskResponse"] + ["budget_exhausted"] * 5
+    assert len([c for c in client.calls if is_sql_call(c)]) == 1  # the reviewer saw 6 paid calls
+    assert ask_mod._reserved_usd == 0
+
+
+def test_f6_call_two_never_sees_more_than_its_caps(conn, db_path, ids):
+    cols = ", ".join(f"printf('%.*c', 400, 'x') AS c{i}" for i in range(80))
+    seen = {}
+
+    def answer(kwargs):
+        seen["content"] = kwargs["messages"][0]["content"]
+        seen.update(answer_payload(kwargs))
+        return {"answer": "Lat.", "chart": "table", "quote_ids": []}
+
+    result = run(QUESTION, FakeClient([sql_reply(f"SELECT {cols} FROM v_mentions")], [answer]), db_path)
+    assert len(result.columns) == 80  # the UI still gets every column
+    assert len(seen["columns"]) == ask_mod.ANSWER_COLS_SENT
+    assert all(len(r) == ask_mod.ANSWER_COLS_SENT for r in seen["rows"])
+    assert len(seen["content"]) < ask_mod.ANSWER_ROWS_CHARS + 10_000  # the reviewer saw 624,382 characters
+    assert "first 30 of the 80 columns" in seen["note"]
+
+
+def test_f6_note_is_exact_about_rows_sent_and_rows_shown(conn, db_path, ids):
+    digits = "WITH a(x) AS (VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9)) "
+    sql = digits + "SELECT a.x * 100 + b.x * 10 + c.x AS n FROM a, a AS b, a AS c ORDER BY n LIMIT 127"
+    seen = {}
+
+    def answer(kwargs):
+        seen.update(answer_payload(kwargs))
+        return {"answer": "x", "chart": "table", "quote_ids": []}
+
+    result = run(QUESTION, FakeClient([sql_reply(sql)], [answer]), db_path)
+    assert len(result.rows) == 127
+    assert seen["row_count"] == 127 and seen["rows_sent"] == ask_mod.ANSWER_ROWS_SENT
+    note = seen["note"]
+    assert "returned 127 rows; the user sees all of them" in note
+    assert "only the first 100 of these 127 rows" in note and "covers the first 100 rows" in note
+    assert "never claim that only part of the result is displayed" in ask_mod.ANSWER_SYSTEM_PROMPT
+    run("Altă întrebare", FakeClient([sql_reply("SELECT id FROM v_mentions")], [answer]), db_path)
+    assert seen["note"] == "The query returned 3 rows; the user sees all of them in the table / chart. " \
+                           "You received all of these rows."  # fmt: skip
+
+
+def test_f7_lone_surrogate_question_is_invalid_before_any_call(db_path):
+    with pytest.raises(AskInvalidQuestion) as info:
+        ask("Ce zice lumea \ud800?", client=ExplodingClient(), db_path=db_path)
+    assert info.value.code == "invalid_question" and info.value.message == ask_mod.MSG_BAD_CHARS
+
+
+def test_f7_cache_put_never_raises(conn, caplog):
+    caplog.set_level(logging.WARNING, logger="analysis.ask")
+    bad = AskResponse(question="q", answer="a", sql="SELECT 1", columns=["x"], rows=[["\ud800"]], chart="table",
+                      quotes=[], created_at="2026-12-09T12:00:00Z")  # fmt: skip
+    ask_mod._cache_put(conn, "q", bad)  # model_dump_json fails on the lone surrogate
+    assert cache_rows(conn) == []
+    assert "ask_cache write failed" in caplog.text
+
+
+@pytest.mark.parametrize("blank", ["   ", "\n\t ", " "])
+def test_f9_blank_answer_is_invalid_and_retried(conn, db_path, ids, blank):
+    client = FakeClient([sql_reply()], [{"answer": blank, "chart": "table", "quote_ids": []},
+                                        {"answer": "  Răspuns.  ", "chart": "table", "quote_ids": []}])  # fmt: skip
+    assert run(QUESTION, client, db_path).answer == "Răspuns."
+    client = FakeClient([sql_reply()], [{"answer": blank, "chart": "table", "quote_ids": []}])
+    with pytest.raises(AskRejected):
+        run(QUESTION, client, db_path)
+    assert len(client.calls) == 3
 
 
 def test_public_surface_is_unchanged():
