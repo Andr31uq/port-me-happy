@@ -61,9 +61,22 @@ def health() -> Health:
     return Health(status="ok", demo_mode=settings.demo_mode, mentions=mentions, analyzed=analyzed)
 
 
-from .routes import market, matrix, mentions, overview  # noqa: E402
+from .routes import (  # noqa: E402
+    alerts,
+    collect,
+    geo,
+    market,
+    matrix,
+    mentions,
+    migrations,
+    overview,
+    quality,
+    retention,
+)
 
-for _module in (overview, matrix, market, mentions):
+for _module in (
+    overview, matrix, market, mentions, collect, retention, migrations, geo, alerts, quality,
+):  # fmt: skip
     router.include_router(_module.router)
 
 app.include_router(router)
