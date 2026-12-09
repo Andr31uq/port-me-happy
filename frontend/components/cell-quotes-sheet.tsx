@@ -15,8 +15,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet } from "@/lib/api";
 import { BRAND_OPTIONS, SOURCE_OPTIONS, type GlobalFilters } from "@/lib/filters";
-import { formatDateTime, formatInteger } from "@/lib/format";
+import { formatCount, formatDateTime } from "@/lib/format";
 import { categoryLabel } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 import type { components } from "@/types/api";
 
 type Mention = components["schemas"]["MentionOut"];
@@ -25,6 +26,9 @@ type Opinion = components["schemas"]["OpinionOut"];
 export type QuoteCell = { brand: string; category: string };
 
 const PAGE_SIZE = 10;
+// Texts longer than this are clamped, with a button that shows the rest.
+const LONG_TEXT_CHARS = 360;
+const LONG_TEXT_LINES = 6;
 
 const DRIVER_LABELS: Record<string, string> = {
   PUSH: "PUSH",
@@ -84,9 +88,25 @@ function MentionItem({ mention, cell }: { mention: Mention; cell: QuoteCell }) {
   const matching = mention.opinions.filter(
     (o) => o.brand === cell.brand && o.category === cell.category
   );
+  const [expanded, setExpanded] = useState(false);
+  const long =
+    mention.text.length > LONG_TEXT_CHARS ||
+    mention.text.split("\n").length > LONG_TEXT_LINES;
   return (
     <li className="flex flex-col gap-2 rounded-lg border p-3">
-      <p className="line-clamp-6 text-sm whitespace-pre-line">{mention.text}</p>
+      <p className={cn("text-sm whitespace-pre-line", long && !expanded && "line-clamp-6")}>
+        {mention.text}
+      </p>
+      {long ? (
+        <button
+          aria-expanded={expanded}
+          className="self-start text-xs text-primary underline-offset-2 hover:underline focus-visible:underline"
+          onClick={() => setExpanded((value) => !value)}
+          type="button"
+        >
+          {expanded ? "Arată mai puțin" : "Arată tot textul"}
+        </button>
+      ) : null}
       {matching.map((opinion, index) => (
         <MatchingOpinion
           key={`${opinion.service ?? "-"}-${index}`}
@@ -230,7 +250,9 @@ export function CellQuotesSheet({
           </SheetTitle>
           <SheetDescription>
             {state.status === "ready" || state.items.length > 0
-              ? `${formatInteger(state.total)} ${state.total === 1 ? "mențiune" : "mențiuni"}, cele mai recente întâi. Se aplică filtrele globale.`
+              ? state.total > 0
+                ? `${formatCount(state.total, "mențiune", "mențiuni")}, cele mai recente întâi. Se aplică filtrele globale.`
+                : "Se aplică filtrele globale."
               : "Mențiuni reale cu o opinie despre acest brand și această categorie."}
           </SheetDescription>
         </SheetHeader>

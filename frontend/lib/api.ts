@@ -1,13 +1,22 @@
 import type { paths } from "@/types/api";
 import { filtersToSearch, type GlobalFilters } from "@/lib/filters";
 
-/** Base URL including the `/api` prefix; see `.env.example`. */
+/** Base URL including the `/api` prefix, as the browser reaches it; see `.env.example`. */
 export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"
 ).replace(/\/+$/, "");
 
-// Path keys in the generated contract already start with `/api`, so requests use the API origin.
-const API_ORIGIN = API_URL.replace(/\/api$/, "");
+/**
+ * Origin of one request. Path keys in the generated contract already start with `/api`.
+ * The browser always uses the public URL. Server rendering inside a container cannot reach the API
+ * there (localhost is the web container itself), so docker-compose.yml sets API_INTERNAL_URL.
+ * It is read per request: a server-only variable is a runtime value, never inlined at build.
+ */
+function apiOrigin(): string {
+  const internal =
+    typeof window === "undefined" ? process.env.API_INTERNAL_URL : undefined;
+  return (internal || API_URL).replace(/\/+$/, "").replace(/\/api$/, "");
+}
 
 type JsonGet<P extends keyof paths> = paths[P] extends {
   get: { responses: { 200: { content: { "application/json": infer R } } } };
@@ -53,7 +62,7 @@ function buildUrl(path: string, options: RequestOptions): string {
     }
   }
   const qs = params.toString();
-  return `${API_ORIGIN}${path}${qs ? `?${qs}` : ""}`;
+  return `${apiOrigin()}${path}${qs ? `?${qs}` : ""}`;
 }
 
 /** Typed GET: the response type comes from `types/api.ts`. Never throws. */

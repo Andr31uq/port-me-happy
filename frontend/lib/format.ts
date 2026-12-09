@@ -43,3 +43,11 @@ export function formatCalendarDate(value: string): string {
 export function formatMillions(value: number): string {
   return `${new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 3 }).format(value)} mil.`;
 }
+
+/** Count with its noun, e.g. "1 mențiune", "5 mențiuni", "25 de mențiuni" (Romanian uses "de" from 20 up). */
+export function formatCount(n: number, singular: string, plural: string): string {
+  if (n === 1) return `1 ${singular}`;
+  const lastTwo = Math.abs(n) % 100;
+  const needsDe = Math.abs(n) >= 20 && (lastTwo === 0 || lastTwo >= 20);
+  return `${formatInteger(n)} ${needsDe ? "de " : ""}${plural}`;
+}
