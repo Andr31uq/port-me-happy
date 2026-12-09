@@ -186,16 +186,66 @@ sources:
       # author details +$0.0005 each, count-all-reviews +$0.08 per place.
       memo23/google-maps-reviews-scraper: {start_usd: 0.005, per_review_usd: 0.0005}   # real probe: $0.0090 for 8 reviews
       compass/Google-Maps-Reviews-Scraper: {start_usd: 0.00005, per_review_usd: 0.0006}   # real probe: $0.0270 for 45 reviews
+  # Comments on the operators' official pages (collectors/meta.py). Two stages: ONE run lists the recent posts
+  # of every page, then ONE run per brand reads the comments of the posts worth paying for (in the window,
+  # with comments, not a contest). `--limit N` = comments, split between brands; the posts are paid on top.
+  # The pages are the ones linked from orange.ro, yoxo.ro, digi.ro and vodafone.ro (checked on 2026-12-09).
   facebook:
     enabled: false
     tier: 1
-    actor: apify/facebook-comments-scraper
-    fallback_actor: thedoor/facebook-comment-scraper
+    since_days: 365
+    refresh_limit: 50
+    posts_actor: apify/facebook-posts-scraper
+    posts_fallback_actor: alfalfa/facebook-posts-scraper
+    # thedoor is the main actor: the same comments cost 10 times less than with the official one.
+    actor: thedoor/facebook-comment-scraper
+    fallback_actor: apify/facebook-comments-scraper
+    max_items_cap: 3000        # comments per collection
+    posts_per_page: 30         # posts listed per page (fewer when --limit is small)
+    comments_per_post: 200
+    skip_contest_posts: true   # docs/RISKS.md R-04: "particip" comments and tags
+    wait_seconds: 900
+    pages:
+      - {name: Orange Romania, url: "https://www.facebook.com/orangeromania", brand_hint: orange}
+      - {name: YOXO, url: "https://www.facebook.com/yoxomobile", brand_hint: yoxo}
+      - {name: Digi Romania, url: "https://www.facebook.com/digipunctro", brand_hint: digi}
+      - {name: Vodafone Romania, url: "https://www.facebook.com/vodafonero", brand_hint: vodafone}
+    pricing:                   # USD, one price per post or per comment
+      verified_at: "2026-12-09"
+      tier: FREE
+      source: Apify Store
+      apify/facebook-posts-scraper: {start_usd: 0.001, per_result_usd: 0.005}
+      alfalfa/facebook-posts-scraper: {start_usd: 0, per_result_usd: 0.002}
+      thedoor/facebook-comment-scraper: {start_usd: 0.0002, per_result_usd: 0.00025}   # start: $0.00005 per GB
+      apify/facebook-comments-scraper: {start_usd: 0.001, per_result_usd: 0.0025}
   instagram:
     enabled: false
     tier: 1
-    actor: apify/instagram-comment-scraper
-    fallback_actor: apify/instagram-scraper
+    since_days: 365
+    refresh_limit: 50
+    posts_actor: apify/instagram-post-scraper
+    posts_fallback_actor: apify/instagram-scraper
+    # The official comment actors give a free account one page (about 15 comments) per post: fallback only.
+    actor: automly/instagram-comments-scraper
+    fallback_actor: apify/instagram-comment-scraper
+    max_items_cap: 2000
+    posts_per_page: 30
+    comments_per_post: 200
+    skip_contest_posts: true
+    wait_seconds: 900
+    pages:
+      - {name: Orange Romania, url: "https://www.instagram.com/orangeromania", brand_hint: orange}
+      - {name: YOXO, url: "https://www.instagram.com/yoxomobile", brand_hint: yoxo}
+      - {name: Digi Romania, url: "https://www.instagram.com/digi.romania", brand_hint: digi}
+      - {name: Vodafone Romania, url: "https://www.instagram.com/vodafone.romania", brand_hint: vodafone}
+    pricing:                   # USD, one price per post or per comment
+      verified_at: "2026-12-09"
+      tier: FREE
+      source: Apify Store
+      apify/instagram-post-scraper: {start_usd: 0, per_result_usd: 0.0027}   # basic data may cost 0.0017
+      apify/instagram-scraper: {start_usd: 0, per_result_usd: 0.0027}
+      automly/instagram-comments-scraper: {start_usd: 0.0002, per_result_usd: 0.0004}
+      apify/instagram-comment-scraper: {start_usd: 0, per_result_usd: 0.0026}
   # Manual import of a Brand24 export file (no live collection, no cost): not run by collect.py or the worker.
   #   docker compose run --rm worker python -m collectors.brand24_import --file data/imports/brand24/<export>.xlsx
   brand24:
