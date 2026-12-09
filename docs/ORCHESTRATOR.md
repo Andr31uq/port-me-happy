@@ -62,6 +62,16 @@ Adăugat în sesiune: serviciul `dev` din `docker-compose.yml` (profilul `dev`, 
 
 Contractul public al `analysis/ask.py` e comis (`9db6b59`): `ask(question) -> AskResponse`, cu `AskInvalidQuestion`, `AskRejected`, `AskUnavailable(reason)`. Paginile Trustpilot au fost deschise: `orange.ro`, `digi.ro` și `vodafone.ro` există și sunt `verified: true`; `yoxo.ro` dă 404 și rămâne `false` (`6c46b4f`, R-50).
 
+**Livrat și unit (mie 19:10):**
+
+| Cine | Ce | Stare |
+|---|---|---|
+| collector | colectarea programată din worker (`worker/schedule.py`): opțională pe sursă, YouTube din oră în oră cu 2 interogări prin rotație, plafon de cotă, fără analiză automată (R-53), un singur lacăt cu coada „Refresh live”; heartbeat fără traceback în `DEMO_MODE` fără snapshot | acceptat, `e6a9165`; nerulat live (fără cheie) |
+| agentul de Lane 3 (ramura `claude/lane3-screens`, `3e755a9`) | rutele `POST /collect/{source}`, `GET /collect/requests/{id}`, `GET /collect/sources`, `/retention`, `/migrations`, `/geo`, `/alerts`, `/quality`, `POST /ask`; ecranele Rămân / Pleacă, Migrare, Geografie, Alerte, Explorer, Calitatea datelor, Întreabă datele; butonul „Refresh live”; repararea erorilor 500 la cereri simultane | unit în `afc9cc1`; verificat de el în browser pe rânduri `[TEST]`; pe rezultat: suita de backend în Docker, `typecheck` și `lint` |
+| analyst | `analysis/ask.py` (text-to-SQL) | în lucru |
+
+**De făcut când apar cheile, la cererea agentului de Lane 3:** după prima analiză, cele patru întrebări de demo se pun o dată prin `ask()` („Care sunt principalele motive pentru care clienții Vodafone trec la Digi?”, „Care operator are cel mai bun sentiment la calitatea rețelei mobile?”, „În ce județe sunt cele mai multe opinii negative despre Orange?”, „Cum a evoluat, pe săptămâni, numărul de mențiuni despre fiecare operator?”), apoi se exportă și se comite snapshot-ul, ca răspunsurile să fie în `ask_cache` la demo.
+
 **Pasul 1 (cu chei) nu a pornit nici pe PC-ul de acasă:** `.env` nu exista în clonă; a fost creat din `.env.example`, cu toate cheile goale. `check_env.py` arată lipsă `YOUTUBE_API_KEY`, `AUTHOR_HASH_SALT`, `APIFY_TOKEN` și `ANTHROPIC_API_KEY`. Andrei le completează în editor (nu în chat); sarea de pe laptop se poate refolosi, dar nu e obligatoriu (baza pornește goală).
 
 **Pasul 2 din sesiunea din cloud (cu chei) nu a pornit:** mediul din cloud în care a rulat sesiunea („Default”) nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua lui nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.

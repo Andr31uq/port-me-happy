@@ -97,12 +97,12 @@ Un radar care colectează **automat** mențiuni reale din 8 surse și extrage di
 ### Faza 2 — Volum + ecranele principale (miercuri 19:00–24:00)
 - [ ] **L1:** Google Maps (magazine din toate județele), Facebook, Instagram, Softpedia; colectare mare; dedup
 - [ ] **L2:** prompt v2 pe erorile găsite; analiză pe tot volumul cu bugetul monitorizat; `anomalies.py` + backtest
-- [ ] **L3:** Rămân/Pleacă, Migrare (Sankey), Geografie (hartă), Alerte, Explorer
+- [x] **L3:** Rămân/Pleacă, Migrare (Sankey), Geografie (hartă), Alerte, Explorer *(mie 19:10, agentul de Lane 3, ramura `claude/lane3-screens`, unită în `afc9cc1`: rutele `/retention`, `/migrations`, `/geo`, `/alerts` și ecranele lor; verificate în browser pe rânduri `[TEST]` într-o bază temporară, **neverificate pe date reale** — nu există încă nicio mențiune colectată. `/alerts` citește tabelul `alerts`, pe care îl va umple `anomalies.py`)*
 
 ### Faza 3 — AI avansat + calitate (joi 08:00–12:00)
 - [ ] **L2:** `ask.py` (text-to-SQL) + `POST /ask`
-- [ ] **L3:** Întreabă datele + Calitatea datelor
-- [ ] **L1:** import Brand24 + scheduler orar + `POST /collect/{source}` *(mie 17:31: worker-ul execută deja coada `collect_requests` și pornește analiza; lipsesc ruta din API, butonul și colectarea orară)*
+- [x] **L3:** Întreabă datele + Calitatea datelor *(mie 19:10: ecranele, `/quality`, `POST /ask` și butonul „Refresh live” sunt livrate și unite în `afc9cc1`; un răspuns real de la `/ask` așteaptă implementarea `analysis/ask.py` și cheia Claude)*
+- [ ] **L1:** import Brand24 + scheduler orar + `POST /collect/{source}` *(mie 17:31: worker-ul execută deja coada `collect_requests` și pornește analiza. Mie 19:10: ruta `POST /collect/{source}`, starea cererii și butonul „Refresh live” sunt livrate de agentul de Lane 3; colectarea programată din worker e livrată (`e6a9165`: opțională pe sursă, YouTube din oră în oră, fără analiză automată), nerulată live — lipsește cheia. Rămâne importul Brand24)*
 - [ ] Toți: tratarea stărilor goale și verificarea bugurilor din RISKS.md §4
 
 ### Faza 4 — Îngheț și pitch (joi 12:00–17:00)
