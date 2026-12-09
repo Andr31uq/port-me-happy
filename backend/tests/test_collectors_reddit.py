@@ -215,3 +215,48 @@ def test_deleted_authors_get_no_author_id_and_bare_comment_urls_parse():
     assert reddit._url_ids("https://www.reddit.com/r/x/comments/abc123/")[2] == "https://www.reddit.com/r/x/comments/abc123/"
     assert reddit._url_ids("https://www.reddit.com/r/x/comments/abc123")[0] == "abc123"
     assert reddit._url_ids(POST_URL + "k9z8y7/") == ("abc123", "k9z8y7", POST_URL)
+
+
+# Shapes of the live output of automation-lab/reddit-scraper (probe of 2026-12-09): key names and value
+# formats are the real ones; `tests/fixtures/reddit_probe_items.json` holds real items exported from the
+# local database (scrubbed payloads, no author fields).
+def live_post(**kw):
+    link = "https://www.reddit.com/r/Romania/comments/1xtv3ut/cursul_la_orange/"
+    item = {"type": "post", "id": "1xtv3ut", "title": "Cursul la Orange", "selfText": "Orange factureaza la un curs mai mare decat BNR.",
+            "author": "someone", "subreddit": "Romania", "score": 534, "numComments": 83, "isNSFW": False, "isSelf": True,
+            "createdAt": "2026-11-11T22:04:00.301Z", "url": link, "permalink": link, "link": link, "linkFlairText": "x"}
+    item.update(kw)
+    return item
+
+
+def live_comment(**kw):
+    item = {"type": "comment", "id": "19sktkz72h1l1", "body": "La Digi e la fel, am patit-o luna trecuta la factura.",
+            "author": "someone_else", "score": 4, "depth": 1, "postId": "1xtv3ut", "postTitle": "Cursul la Orange",
+            "parentId": "t1_19sii69omcchs", "isSubmitter": False, "createdAt": "2026-11-13T14:30:37.053000+0000",
+            "permalink": "https://www.reddit.com/r/Romania/comments/1xtv3ut/comment/19sktkz72h1l1/", "replies": []}
+    item.update(kw)
+    return item
+
+
+def test_live_shape_post_body_is_selftext_and_comment_has_only_a_permalink():
+    mentions, _, _ = run([live_post(), live_comment()])
+    post, comment = mentions
+    assert post.external_id == "t3_1xtv3ut" and "curs mai mare decat BNR" in post.text and post.text.startswith("Cursul la Orange")
+    assert post.likes == 534 and post.replies == 83
+    assert comment.external_id == "t1_19sktkz72h1l1" and comment.url.endswith("/comment/19sktkz72h1l1/")
+    assert comment.parent_url == "https://www.reddit.com/r/Romania/comments/1xtv3ut/"
+    assert comment.parent_title == "Cursul la Orange" and comment.brand_hint == "orange"
+    assert comment.created_at == datetime(2026, 11, 13, 14, 30, 37, 53000, tzinfo=timezone.utc)
+    for mention in mentions:
+        assert "author" not in mention.raw and "someone" not in json.dumps(mention.raw)
+
+
+def test_live_shape_nsfw_flag_and_link_posts():
+    assert run([live_post(isNSFW=True)])[0] == []
+    linked = run([live_post(url="https://example.com/article", isSelf=False, selfText="")])[0][0]
+    assert linked.url == "https://www.reddit.com/r/Romania/comments/1xtv3ut/cursul_la_orange/"
+
+
+def test_comment_permalink_without_slug_parses():
+    url = "https://www.reddit.com/r/Romania/comments/1xtv3ut/comment/19sktkz72h1l1/"
+    assert reddit._url_ids(url) == ("1xtv3ut", "19sktkz72h1l1", "https://www.reddit.com/r/Romania/comments/1xtv3ut/")

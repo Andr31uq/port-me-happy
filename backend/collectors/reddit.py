@@ -172,7 +172,8 @@ def _url_ids(url: str | None) -> tuple[str | None, str | None, str | None]:
     if not match or not url:
         return None, None, None
     base = url[: match.end("post")]
-    if match["slug"]:
+    # `/comments/<post>/comment/<id>/` is the permalink form without a title slug: "comment" is not a slug
+    if match["slug"] and not (match["slug"].lower() == "comment" and match["comment"]):
         base = url[: match.end("slug")]
     return match["post"], match["comment"], base.rstrip("/") + "/"
 
@@ -206,15 +207,20 @@ class RedditCollector(ApifyCollector):
         kind = data.get("type")
         if kind not in ("post", "comment"):  # target-status, community, user ...
             return None
-        if _flag(data, "over18", "isNsfw", "nsfw", "over_18"):
+        if _flag(data, "over18", "isNsfw", "isNSFW", "nsfw", "over_18"):
             return None
         author_id = private.get("author_id")
         if isinstance(author_id, str) and author_id.lower() in _BOTS:
             return None
-        url = data.get("url")
+        # Live output (probe of 2026-12-09): posts carry `permalink` = `url` = `link` and the body in
+        # `selfText`; comments carry only `permalink` (no `url`), plus their own `id` and `postId`.
+        # For a link post `url` can be the linked page, so the permalink is read first.
+        url = data.get("permalink") or data.get("url") or data.get("link")
         post_id, comment_id, post_url = _url_ids(url)
+        own_id = str(data.get("id") or "").strip()
         if kind == "post":
-            body = _clean_body(data.get("body") or data.get("selftext") or data.get("text"))
+            post_id = post_id or own_id.removeprefix("t3_") or None
+            body = _clean_body(data.get("body") or data.get("selfText") or data.get("selftext") or data.get("text"))
             title = (data.get("title") or "").strip()
             text = "\n\n".join(part for part in (title, body) if part)
             stable = f"t3_{post_id}" if post_id else None
@@ -222,6 +228,7 @@ class RedditCollector(ApifyCollector):
             likes, replies = as_int(data.get("score")), as_int(data.get("numComments"))
         else:
             text = _clean_body(data.get("body") or data.get("text"))
+            comment_id = own_id.removeprefix("t1_") or comment_id
             stable = f"t1_{comment_id}" if comment_id else None
             parent_url, parent_title = post_url, data.get("postTitle") or None
             hint = _hint(parent_title)

@@ -184,10 +184,15 @@ class ApifyRunner:
             self.cost_usd += self._real_cost(run) or spec.start_fee_usd
             raise ApifyError(f"{spec.actor}: reading the dataset failed: {self._redact(f'{type(exc).__name__}: {exc}')}") from exc
 
-        real = self._real_cost(run)
-        cost = real if real else spec.estimate(raw_items)
+        # The platform's figure can still be growing when the run returns (first live probe: $0.0242 read
+        # here, $0.0295 a minute later, exactly the estimate), so the higher of the two is logged.
+        real, estimated = self._real_cost(run), spec.estimate(raw_items)
+        cost = max(real, estimated)
         self.cost_usd += cost
-        logger.info("[apify] %s: %d items, cost $%.4f (%s)", spec.actor, len(raw_items), cost, "real" if real else "estimated")
+        logger.info(
+            "[apify] %s: %d items, cost $%.4f (%s; platform reported $%.4f, estimate $%.4f)",
+            spec.actor, len(raw_items), cost, "real" if real >= estimated else "estimated", real, estimated,
+        )
         return [ScrubbedItem(data=scrub(item), private=spec.private_fields(item)) for item in raw_items]
 
     def _real_cost(self, run: Any) -> float:
