@@ -6,7 +6,7 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 17:50 (sesiunea din cloud) · **Faza:** 1, grupul 1A și runda 2 acceptate; tot ce cere chei (colectarea reală, prima analiză, probele Apify) e **neînceput** · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 17:40 (sesiunea din cloud) · **Faza:** 1, grupul 1A și runda 2 acceptate; tot ce cere chei (colectarea reală, prima analiză, probele Apify) e **neînceput** · **Planul:** aprobat de Andrei (mie 09.12)
 
 **Ramura de unit în `main`:** `claude/eloquent-archimedes-icm3yd` (sesiunea din cloud nu face push direct pe `main`).
 
@@ -33,7 +33,7 @@
 
 Capturi de ecran pe baza reală (51 de mențiuni, 0 analizate): `docs/screenshots/1a-overview.png`, `docs/screenshots/1a-matrice.png`.
 
-**Runda 2 (sesiunea din cloud, Linux, fără chei; lansată mie 16:50, acceptată mie 17:31, reviewul final la 17:50 — toate cele 374 de teste de backend trec, nativ și în imaginea Docker; `typecheck`, `lint` și `build` de frontend trec):**
+**Runda 2 (sesiunea din cloud, Linux, fără chei; lansată mie 16:50, acceptată mie 17:31, reviewul final la 17:40 — toate cele 374 de teste de backend trec, nativ și în imaginea Docker; `typecheck`, `lint` și `build` de frontend trec):**
 
 | Agent | Ce a livrat | Stare |
 |---|---|---|
