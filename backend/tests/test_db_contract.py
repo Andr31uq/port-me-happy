@@ -212,3 +212,31 @@ def test_interrupted_requests_are_closed_at_worker_start(conn):
     rows = {r["id"]: r for r in conn.execute("SELECT id, status, error FROM collect_requests")}
     assert (rows[stuck]["status"], rows[stuck]["error"]) == ("failed", "worker restarted")
     assert rows[waiting]["status"] == "queued"
+
+
+def test_gold_labels_and_eval_predictions_are_replaced_per_mention(conn):
+    mid = db.mention_id("youtube", "c1")
+    db.save_gold_labels(conn, mid, {"is_relevant": "1", "brand": "digi", "sentiment": "neg"}, labeler="AB")
+    db.save_gold_labels(conn, mid, {"is_relevant": "1", "brand": "orange"}, labeler="CD")
+    labels = {r["field"]: (r["value"], r["labeler"]) for r in conn.execute("SELECT * FROM gold_labels")}
+    assert labels == {"is_relevant": ("1", "CD"), "brand": ("orange", "CD")}
+
+    for model, brand in (("model-a", "orange"), ("model-b", "digi"), ("model-a", "yoxo")):
+        db.save_eval_predictions(
+            conn, mid, model=model, prompt_version="v1", values={"is_relevant": "1", "brand": brand}
+        )
+    db.save_eval_predictions(conn, mid, model="model-a", prompt_version="v2", values={"brand": "digi"})
+    rows = conn.execute(
+        "SELECT model, prompt_version, field, value FROM eval_predictions ORDER BY model, prompt_version, field"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("model-a", "v1", "brand", "yoxo"),
+        ("model-a", "v1", "is_relevant", "1"),
+        ("model-a", "v2", "brand", "digi"),
+        ("model-b", "v1", "brand", "digi"),
+        ("model-b", "v1", "is_relevant", "1"),
+    ]
+    with pytest.raises(ValueError):
+        db.save_gold_labels(conn, mid, {"age": "30"})
+    with pytest.raises(ValueError):
+        db.save_eval_predictions(conn, mid, model="m", prompt_version="v1", values={"segment": "b2c"})

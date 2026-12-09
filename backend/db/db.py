@@ -20,7 +20,7 @@ from pathlib import Path
 
 from settings import settings
 
-from .models import MentionAnalysis
+from .models import GOLD_FIELDS, MentionAnalysis
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 BUSY_TIMEOUT_MS = 5000
@@ -300,6 +300,44 @@ def save_analysis(
 def mark_analysis_failed(conn: sqlite3.Connection, mention_ids: Iterable[str]) -> None:
     conn.executemany(
         "UPDATE raw_mentions SET analysis_status = 'failed' WHERE id = ?", [(i,) for i in mention_ids]
+    )
+
+
+# --- gold set (Lane 2, scripts/gold_eval.py) ---------------------------------
+
+
+def _check_gold_fields(values: dict[str, str]) -> None:
+    unknown = sorted(set(values) - set(GOLD_FIELDS))
+    if unknown:
+        raise ValueError(f"not a gold field: {', '.join(unknown)} (allowed: {', '.join(GOLD_FIELDS)})")
+
+
+def save_gold_labels(
+    conn: sqlite3.Connection, mention_id: str, labels: dict[str, str], *, labeler: str | None = None
+) -> None:
+    """Replace the gold labels of one mention: one row per field of GOLD_FIELDS. The caller commits."""
+    _check_gold_fields(labels)
+    conn.execute("DELETE FROM gold_labels WHERE mention_id = ?", (mention_id,))
+    conn.executemany(
+        "INSERT INTO gold_labels (mention_id, field, value, labeler) VALUES (?, ?, ?, ?)",
+        [(mention_id, field, value, labeler) for field, value in labels.items()],
+    )
+
+
+def save_eval_predictions(
+    conn: sqlite3.Connection, mention_id: str, *, model: str, prompt_version: str, values: dict[str, str]
+) -> None:
+    """Replace one model's predictions for one gold mention (same fields as the labels). The caller commits."""
+    _check_gold_fields(values)
+    conn.execute(
+        "DELETE FROM eval_predictions WHERE mention_id = ? AND model = ? AND prompt_version = ?",
+        (mention_id, model, prompt_version),
+    )
+    now = utc_now()
+    conn.executemany(
+        """INSERT INTO eval_predictions (mention_id, model, prompt_version, field, value, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        [(mention_id, model, prompt_version, field, value, now) for field, value in values.items()],
     )
 
 
