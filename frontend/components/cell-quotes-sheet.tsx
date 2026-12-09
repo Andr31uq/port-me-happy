@@ -26,9 +26,6 @@ type Opinion = components["schemas"]["OpinionOut"];
 export type QuoteCell = { brand: string; category: string };
 
 const PAGE_SIZE = 10;
-// Texts longer than this are clamped, with a button that shows the rest.
-const LONG_TEXT_CHARS = 360;
-const LONG_TEXT_LINES = 6;
 
 const DRIVER_LABELS: Record<string, string> = {
   PUSH: "PUSH",
@@ -89,15 +86,28 @@ function MentionItem({ mention, cell }: { mention: Mention; cell: QuoteCell }) {
     (o) => o.brand === cell.brand && o.category === cell.category
   );
   const [expanded, setExpanded] = useState(false);
-  const long =
-    mention.text.length > LONG_TEXT_CHARS ||
-    mention.text.split("\n").length > LONG_TEXT_LINES;
+  // The text is clamped to six lines; the button appears only when something is really cut off,
+  // which depends on the panel width, so it is measured instead of guessed from the length.
+  const [clipped, setClipped] = useState(false);
+  const textRef = useRef<HTMLParagraphElement | null>(null);
+  useEffect(() => {
+    const element = textRef.current;
+    if (!element || expanded) return;
+    const observer = new ResizeObserver(() => {
+      setClipped(element.scrollHeight > element.clientHeight + 1);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [expanded, mention.text]);
   return (
     <li className="flex flex-col gap-2 rounded-lg border p-3">
-      <p className={cn("text-sm whitespace-pre-line", long && !expanded && "line-clamp-6")}>
+      <p
+        className={cn("text-sm whitespace-pre-line", !expanded && "line-clamp-6")}
+        ref={textRef}
+      >
         {mention.text}
       </p>
-      {long ? (
+      {clipped || expanded ? (
         <button
           aria-expanded={expanded}
           className="self-start text-xs text-primary underline-offset-2 hover:underline focus-visible:underline"
@@ -238,7 +248,7 @@ export function CellQuotesSheet({
       open={cell !== null}
     >
       <SheetContent
-        className="sm:max-w-lg"
+        className="data-[side=right]:sm:max-w-lg"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           returnFocusTo.current?.focus();
