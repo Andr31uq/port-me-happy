@@ -4,6 +4,21 @@ from pathlib import Path
 import pytest
 
 from db import db
+from settings import settings
+
+SECRET_SETTINGS = ("anthropic_api_key", "apify_token", "youtube_api_key", "brand24_api_key", "author_hash_salt")
+
+
+@pytest.fixture(autouse=True)
+def _no_machine_secrets(monkeypatch):
+    """Tests never see the keys of the machine they run on.
+
+    Under `docker compose run`, `env_file: .env` puts the real keys into the environment. Without this, a
+    result could depend on which keys happen to be set, and a test that forgets to fake a client could make
+    a paid call. A test that needs a key sets a fake one itself (`monkeypatch.setattr(settings, ...)`).
+    """
+    for name in SECRET_SETTINGS:
+        monkeypatch.setattr(settings, name, None)
 
 
 @pytest.fixture

@@ -81,14 +81,14 @@ Un radar care colectează **automat** mențiuni reale din 8 surse și extrage di
 > Deadline **joi 10.12, 17:00** · snapshot final la 13:00 · code freeze la 15:00. Lane-urile sunt descrise în CLAUDE.md.
 
 ### Faza 0 — Fundație (miercuri 13:15–14:45) · Orchestrator
-- [x] Monorepo + `.gitignore` + `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile` *(rulate prima dată mie 17:14, în sesiunea din cloud: imaginile se construiesc și `docker compose up` pornește cele trei servicii; de repetat pe o mașină fără proxy: RISKS R-28)*
+- [x] Monorepo + `.gitignore` + `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile` *(mie 18:45, PC-ul de acasă: `docker compose up --build` pe clona curată, fără proxy — `api`, `worker` și `web` pornesc, testele trec în imagine, SQLite WAL merge pe volumul montat: RISKS R-28 închis)*
 - [x] Template-ul Efferd `dashboard-3` în `/frontend` (TypeScript), pornește nativ *(pornește și în container, verificat în sesiunea din cloud: RISKS R-28)*
 - [x] `backend/db/schema.sql` + `models.py` + `db.py`; `config/brands.yaml`, `taxonomy.yaml`, `market.yaml`, `geo_ro.yaml`
-- [ ] `.env` cu cheile Anthropic, Apify și YouTube *(fișierul există pe laptop, cheile lipsesc; în mediul din cloud lipsesc toate variabilele: RISKS R-31, R-47)*; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone *(pornit)*
+- [ ] `.env` cu cheile Anthropic, Apify și YouTube *(fișierul există pe laptop, cheile lipsesc; în mediul din cloud lipsesc toate variabilele; pe PC-ul de acasă `.env` a fost creat din `.env.example` și are toate cheile goale: RISKS R-31, R-47)*; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone *(pornit)*
 - [x] Agenții sunt porniți cu: „Citește CLAUDE.md și docs/, lucrează doar în lane-ul tău, începe cu Faza 1” *(mie 15:50, cu brief complet pe agent)*
 
 ### Faza 1 — Primul flux cap-coadă (miercuri 14:45–19:00)
-- [ ] **L1:** interfața Collector + runner; YouTube; Reddit (Apify); Trustpilot (Apify) *(mie 16:17: interfața, runner-ul, pre-filtrul, `collect.py` și Softpedia sunt gata și testate; YouTube e doar cod + teste, nerulat live — lipsește cheia. Mie 17:31: clientul Apify comun, Reddit și Trustpilot sunt scrise și testate cu client fals, tot nerulate live; ambele surse rămân `enabled: false` până la proba ≤ 50 de rezultate, iar paginile Trustpilot sunt neconfirmate)*
+- [ ] **L1:** interfața Collector + runner; YouTube; Reddit (Apify); Trustpilot (Apify) *(mie 16:17: interfața, runner-ul, pre-filtrul, `collect.py` și Softpedia sunt gata și testate; YouTube e doar cod + teste, nerulat live — lipsește cheia. Mie 17:31: clientul Apify comun, Reddit și Trustpilot sunt scrise și testate cu client fals, tot nerulate live; ambele surse rămân `enabled: false` până la proba ≤ 50 de rezultate, iar paginile Trustpilot sunt neconfirmate. Mie 18:25: paginile `orange.ro`, `digi.ro` și `vodafone.ro` sunt confirmate și `verified: true`; `yoxo.ro` nu are profil Trustpilot)*
 - [ ] **L1 🚩 16:00:** ~300 de mențiuni reale în DB, anunțate în RISKS.md §6 *(ratat la 16:00: în DB-ul de pe laptop sunt 51 de postări Softpedia de probă; colectarea reală așteaptă cheile și decizia R-43; în sesiunea din cloud nu există nicio cheie, deci nici acolo nu s-a colectat nimic)*
 - [ ] **L2:** prompt v1 + `extract.py` + `analyze.py` pe primele 300 de mențiuni *(mie 16:17: codul și testele sunt gata, `--estimate` merge pe baza reală; niciun apel live la Claude — lipsește cheia)*
 - [ ] **L2 + echipa:** etichetarea gold set-ului de 150 de mențiuni (~45 min) → `gold_eval.py` Haiku vs Sonnet → decizia `EXTRACT_MODEL` *(mie 17:31: `gold_eval.py` e gata și testat cu client fals — `--import-labels`, `--models`, `--estimate`, `--report`; etichetarea și rularea live rămân)*
@@ -116,4 +116,4 @@ Un radar care colectează **automat** mențiuni reale din 8 surse și extrage di
 - [ ] O alertă reală pregătită pentru prezentare
 - [ ] 3 întrebări de chat testate + una lăsată pentru juriu
 - [ ] „Refresh live” testat pe rețeaua de la eveniment
-- [ ] `docker compose up` pornește curat după un restart al laptopului
+- [ ] `docker compose up` pornește curat după un restart al laptopului *(verificat mie 18:45 pe PC-ul de acasă, pe o clonă curată; laptopul de la eveniment nu are Docker — demo-ul rulează acolo nativ sau pe PC-ul cu Docker)*
