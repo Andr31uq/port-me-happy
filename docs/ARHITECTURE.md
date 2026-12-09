@@ -390,7 +390,7 @@ Filtrele globale (perioadă, branduri, surse, județ) stau în header și se pă
 ## 12. Snapshot și demo offline
 `scripts/snapshot.py --export [--keep 2]` (logica e în `worker/snapshot.py`):
 1. copiază `voc.db` prin API-ul de backup al SQLite într-un fișier temporar din `data/` (în afara folderului comis); merge și cât worker-ul scrie;
-2. în copie, scoate sursele oprite (`paused` în `sources.yaml`) cu analizele, opiniile, etichetele, alertele și rulările lor, golește `raw_json` și `author_hash` și rulează `VACUUM`;
+2. în copie, scoate sursele oprite (`paused` în `sources.yaml`) cu analizele, opiniile, etichetele, alertele și rulările lor, plus răspunsurile din `ask_cache` care citează o mențiune scoasă și pointerii `duplicate_of` spre ea; golește `raw_json` și `author_hash` și rulează `VACUUM`;
 3. trece copia în `journal_mode=DELETE`, ca să fie un singur fișier care se poate deschide read-only;
 4. verifică copia: numărătorile pe tabele, `integrity_check`, niciun rând cu `raw_json` sau `author_hash`, nicio valoare scoasă care să se mai poată citi în octeții fișierului;
 5. abia apoi mută fișierul în `data/snapshots/voc_<timestamp UTC>.db` și scrie `data/snapshots/latest.json` = `{"file", "created_at", "counts", "excluded_sources"}`; păstrează ultimele `--keep` snapshot-uri.
@@ -423,7 +423,7 @@ Scripturile din `backend/scripts/` încep cu `import _bootstrap`, care pune `bac
 ## 14. Variabile de mediu (`.env.example`)
 Sursa de adevăr e `.env.example` din rădăcină. Se citesc prin `backend/settings.py`; o valoare goală înseamnă „nesetat”.
 ```
-ANTHROPIC_API_KEY=                    # se acceptă și sub numele PMH_ANTHROPIC_API_KEY
+ANTHROPIC_API_KEY=                    # se acceptă și sub numele PMH_ANTHROPIC_API_KEY, care are prioritate
 CLAUDE_API_BASE_URL=                  # implicit https://api.anthropic.com; dat explicit clientului (RISKS R-46)
 APIFY_TOKEN=
 YOUTUBE_API_KEY=

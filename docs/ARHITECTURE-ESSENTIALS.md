@@ -9,7 +9,7 @@ Pre-filtrul: (alias de brand în text **sau** `brand_hint`) + limba română + c
 
 ## Surse (§3)
 - **Tier 1:** YouTube (API oficial), Reddit (Apify), Trustpilot (Apify), Google Maps magazine (Apify), Facebook (Apify), Instagram (Apify), Brand24 (import export).
-- **Tier 2:** Forum Softpedia (scraper propriu, cu robots.txt și 1 req/2 s).
+- **Tier 2:** Forum Softpedia (scraper propriu, cu robots.txt și 1 req/2 s). **Oprită** până la decizia din RISKS R-43: nu se colectează și nu intră în snapshot.
 - Doar România, doar limba română. Reddit **nu** prin API oficial.
 
 ## Branduri (§3)

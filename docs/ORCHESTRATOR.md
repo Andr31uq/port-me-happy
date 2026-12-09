@@ -6,7 +6,7 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 17:35 (sesiunea din cloud) · **Faza:** 1, grupul 1A și runda 2 acceptate; tot ce cere chei (colectarea reală, prima analiză, probele Apify) e **neînceput** · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 17:50 (sesiunea din cloud) · **Faza:** 1, grupul 1A și runda 2 acceptate; tot ce cere chei (colectarea reală, prima analiză, probele Apify) e **neînceput** · **Planul:** aprobat de Andrei (mie 09.12)
 
 **Ramura de unit în `main`:** `claude/eloquent-archimedes-icm3yd` (sesiunea din cloud nu face push direct pe `main`).
 
@@ -33,7 +33,7 @@
 
 Capturi de ecran pe baza reală (51 de mențiuni, 0 analizate): `docs/screenshots/1a-overview.png`, `docs/screenshots/1a-matrice.png`.
 
-**Runda 2 (sesiunea din cloud, Linux, fără chei; lansată mie 16:50, acceptată mie 17:31 — toate cele 371 de teste de backend trec; `typecheck`, `lint` și `build` de frontend trec):**
+**Runda 2 (sesiunea din cloud, Linux, fără chei; lansată mie 16:50, acceptată mie 17:31, reviewul final la 17:50 — toate cele 374 de teste de backend trec, nativ și în imaginea Docker; `typecheck`, `lint` și `build` de frontend trec):**
 
 | Agent | Ce a livrat | Stare |
 |---|---|---|
@@ -42,16 +42,16 @@ Capturi de ecran pe baza reală (51 de mențiuni, 0 analizate): `docs/screenshot
 | analyst | 1.8: `gold_eval.py` — `--import-labels`, `--models`, `--estimate`, `--report`; teste cu client fals, niciun apel live | acceptat, `cef3b9f` |
 | api-builder | `/market` întoarce și `segments_meta` (data, unitatea și sursa segmentelor) | acceptat, `34dd0a8` |
 | ui-builder | citate la click pe celulă în Matrice, cardul cu datele de piață în Overview (sursă și dată), eticheta „Toate județele” | acceptat, `9bc5375` + `c29b3e0` |
-| orchestrator | cheile nu mai pot ajunge în loguri sau în coloanele de eroare (`a50f72a`); `API_INTERNAL_URL` pentru paginile randate pe server în container (`c29b3e0`, `9c9e7cd`); `PMH_ANTHROPIC_API_KEY` și `CLAUDE_API_BASE_URL` (`6355fce`); bugete validate (`bd00b7b`); sursele oprite nu intră în eșantionul gold (`4424662`) | comis |
+| orchestrator | cheile nu mai pot ajunge în loguri sau în coloanele de eroare (`a50f72a`); `API_INTERNAL_URL` pentru paginile randate pe server în container (`c29b3e0`, `9c9e7cd`); `PMH_ANTHROPIC_API_KEY` și `CLAUDE_API_BASE_URL` (`6355fce`); bugete validate (`bd00b7b`); sursele oprite nu intră în eșantionul gold (`4424662`); reparațiile din reviewul final (`48f1711`, `0a14c9f`, `4c37a1a`, `a4a2df1`) | comis |
 
-Fiecare livrare a trecut prin `reviewer` (una sau două runde de reparații) și prin verificarea orchestratorului înainte de commit. Verificările s-au făcut pe baze temporare din afara repo-ului, cu rânduri marcate `[TEST]`; în `data/` nu s-a scris nimic.
+Fiecare livrare a trecut prin `reviewer` (una sau două runde de reparații) și prin verificarea orchestratorului înainte de commit; retușurile orchestratorului au avut propriul `reviewer`. Verificările s-au făcut pe baze temporare din afara repo-ului, cu rânduri marcate `[TEST]`; în `data/` nu s-a scris nimic.
 
 **Pasul 2 (cu chei) nu a pornit:** mediul din cloud nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua mediului nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
 
 **Urmează (cu chei), în ordinea aceasta:** probă live YouTube ≤ 50 de comentarii → 🚩 prima colectare reală de ≥ 300 de mențiuni (1.4) → snapshot comis → prima analiză live pe 5 mențiuni (`analyze.py --pending --limit 5 --concurrency 1`: schema acceptată, `stop_reason`, tokeni reali pe mențiune, cache) → primele 300 și costul la 1.000 (1.6), **oprire înainte de tot volumul** → probe Apify ≤ 50 de rezultate pentru Reddit și Trustpilot (după confirmarea paginilor Trustpilot) → export + etichetare gold (1.7) → `gold_eval.py --models` live (1.8) → raportul Fazei 1 (1.12).
 **Urmează (fără chei):** rutele `POST /collect/{source}` și `GET /collect/requests/{id}` (worker-ul le execută deja) · ecranele din Faza 2 · `/quality` peste `analysis.gold_eval.accuracy_report`.
 
-**Ce nu e făcut:** niciun apel live la YouTube, Apify sau Claude (formatul cererii către Claude e testat doar cu transport fals, R-25; actorii Apify nu au rulat niciodată, R-49) · poarta de 300 de mențiuni e ratată · paginile Trustpilot ale operatorilor sunt neconfirmate (`verified: false`, colectorul refuză să pornească) · colectarea orară programată din worker (există doar coada „Refresh live”) · `docker compose up --build` pe o mașină fără proxy și `docker compose run --rm worker pytest` (R-28) · frontend-ul nu are teste automate.
+**Ce nu e făcut:** niciun apel live la YouTube, Apify sau Claude (formatul cererii către Claude e testat doar cu transport fals, R-25; actorii Apify nu au rulat niciodată, R-49) · poarta de 300 de mențiuni e ratată · paginile Trustpilot ale operatorilor sunt neconfirmate (`verified: false`, colectorul refuză să pornească) · colectarea orară programată din worker (există doar coada „Refresh live”) · `docker compose up --build` pe o mașină fără proxy (R-28; în cloud imaginile se construiesc, serviciile pornesc și testele trec în imagine) · frontend-ul nu are teste automate.
 
 **Softpedia e oprită:** `robots.txt` interzice crawlerele AI numite, dar permite `*`; colectorul intră la `*`. Până decide Andrei (R-43), sursa are `enabled: false` și `paused` în `sources.yaml`: `collect.py --source softpedia`, `--all` și worker-ul o refuză. Postările ei rămân doar în `data/voc.db` local: nu intră în snapshot și nici în eșantionul gold. Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
 
