@@ -143,7 +143,8 @@ def _gold(conn: Conn) -> GoldReport:
                 ],
                 calls=m["cost"]["calls"],
                 cost_usd=m["cost"]["usd"],
-                cost_per_1000_usd=m["cost"]["per_1000_mentions_usd"],
+                # 0 calls logged = the cost is not known, not zero
+                cost_per_1000_usd=m["cost"]["per_1000_mentions_usd"] if m["cost"]["calls"] else None,
             )
             for m in models
         ],
