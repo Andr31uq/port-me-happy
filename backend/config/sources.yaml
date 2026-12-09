@@ -99,14 +99,16 @@ sources:
     fallback_actor: blackfalcondata/trustpilot-reviews-scraper
     max_items_cap: 400
     wait_seconds: 900
-    # One actor run per company page, so each review gets the brand of its page. Pages were NOT
-    # confirmed (trustpilot.com was not reachable from the build session on 2026-12-09): the collector
-    # skips every page with `verified: false`. Set it to true only after opening the URL.
+    # One actor run per company page, so each review gets the brand of its page. The collector skips
+    # every page with `verified: false`. Pages opened on trustpilot.com on 2026-12-09 (home PC):
+    # orange.ro (278 reviews), digi.ro (165) and vodafone.ro (280) exist and are the Romanian operators;
+    # yoxo.ro returns 404 (no Trustpilot profile), so it stays false. The visible reviews are mostly in
+    # English: expect the Romanian-only pre-filter to keep a small share (docs/RISKS.md R-50).
     companies:
-      - {name: Orange Romania, domain: orange.ro, url: "https://www.trustpilot.com/review/orange.ro", brand_hint: orange, verified: false}
+      - {name: Orange Romania, domain: orange.ro, url: "https://www.trustpilot.com/review/orange.ro", brand_hint: orange, verified: true}
       - {name: YOXO, domain: yoxo.ro, url: "https://www.trustpilot.com/review/yoxo.ro", brand_hint: yoxo, verified: false}
-      - {name: Digi Romania, domain: digi.ro, url: "https://www.trustpilot.com/review/digi.ro", brand_hint: digi, verified: false}
-      - {name: Vodafone Romania, domain: vodafone.ro, url: "https://www.trustpilot.com/review/vodafone.ro", brand_hint: vodafone, verified: false}
+      - {name: Digi Romania, domain: digi.ro, url: "https://www.trustpilot.com/review/digi.ro", brand_hint: digi, verified: true}
+      - {name: Vodafone Romania, domain: vodafone.ro, url: "https://www.trustpilot.com/review/vodafone.ro", brand_hint: vodafone, verified: true}
     pricing:                   # USD
       verified_at: "2026-12-09"
       tier: FREE
