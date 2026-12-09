@@ -15,3 +15,8 @@ segments_end_2025:         # SIM cards, estimate from ANCOM shares
   orange: {b2c: 3877000, b2b: 1281000, prepay_active: 2499000}
   vodafone: {b2c: 2441000, b2b: 1078000, prepay_active: 1836000}
   digi: {b2c: 6893000, b2b: 404000, prepay_active: 408000}
+# Reference date, unit and source of the segment figures above (docs/PRD.md §1, docs/ARHITECTURE.md §3).
+segments_end_2025_meta:
+  as_of: "2025-12-31"
+  unit: "cartele SIM"
+  source: "estimare din cotele de piață ANCOM, final 2025"

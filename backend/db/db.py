@@ -177,6 +177,85 @@ def finish_collection_run(
     conn.commit()
 
 
+def collection_spend_usd(conn: sqlite3.Connection, sources: Iterable[str] | None = None) -> float:
+    """Total estimated collection cost logged in `collection_runs`, optionally limited to some sources.
+
+    Used for the Apify cap (`APIFY_BUDGET_USD`). Runs that are still 'running' have no cost logged yet.
+    """
+    sql = "SELECT COALESCE(SUM(est_cost_usd), 0) FROM collection_runs"
+    params: list[str] = []
+    if sources is not None:
+        params = list(sources)
+        if not params:
+            return 0.0
+        sql += f" WHERE source IN ({', '.join('?' for _ in params)})"
+    return float(conn.execute(sql, params).fetchone()[0])
+
+
+# --- "Refresh live" queue (API inserts, worker executes) ---------------------
+
+
+def enqueue_collect_request(conn: sqlite3.Connection, source: str) -> int:
+    """Queue a collection for `source` and return the request id. Commits."""
+    cur = conn.execute(
+        "INSERT INTO collect_requests (source, status, requested_at) VALUES (?, 'queued', ?)",
+        (source, utc_now()),
+    )
+    conn.commit()
+    return int(cur.lastrowid)
+
+
+def claim_collect_request(conn: sqlite3.Connection) -> sqlite3.Row | None:
+    """Mark the oldest queued request as running and return it; None when the queue is empty. Commits.
+
+    One UPDATE statement, so two workers can never claim the same request.
+    """
+    row = conn.execute(
+        """UPDATE collect_requests SET status = 'running', started_at = ?
+           WHERE status = 'queued'
+             AND id = (SELECT id FROM collect_requests WHERE status = 'queued' ORDER BY requested_at, id LIMIT 1)
+           RETURNING id, source, status, requested_at, started_at""",
+        (utc_now(),),
+    ).fetchone()
+    conn.commit()
+    return row
+
+
+def finish_collect_request(
+    conn: sqlite3.Connection,
+    request_id: int,
+    *,
+    status: str,
+    items_new: int | None = None,
+    items_analyzed: int | None = None,
+    error: str | None = None,
+) -> None:
+    """Close a request as 'done' or 'failed'. Commits.
+
+    'failed' means the collection itself did not run or broke. A request whose collection worked is
+    'done' even when the analysis did not finish; `error` then holds a short note (e.g. the budget stop).
+    """
+    if status not in ("done", "failed"):
+        raise ValueError(f"a collect request finishes as 'done' or 'failed', not {status!r}")
+    conn.execute(
+        """UPDATE collect_requests
+           SET status = ?, finished_at = ?, items_new = ?, items_analyzed = ?, error = ?
+           WHERE id = ?""",
+        (status, utc_now(), items_new, items_analyzed, error, request_id),
+    )
+    conn.commit()
+
+
+def fail_interrupted_collect_requests(conn: sqlite3.Connection, error: str) -> int:
+    """Close requests left 'running' by a worker that stopped; returns how many. Call at worker start. Commits."""
+    cur = conn.execute(
+        "UPDATE collect_requests SET status = 'failed', finished_at = ?, error = ? WHERE status = 'running'",
+        (utc_now(), error),
+    )
+    conn.commit()
+    return int(cur.rowcount)
+
+
 # --- analysis (Lane 2) ------------------------------------------------------
 
 

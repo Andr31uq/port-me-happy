@@ -156,3 +156,59 @@ def test_collection_run_lifecycle(conn):
     db.finish_collection_run(conn, run_id, items_new=3, items_total=5, est_cost_usd=0.0)
     row = conn.execute("SELECT * FROM collection_runs WHERE id = ?", (run_id,)).fetchone()
     assert (row["status"], row["items_new"], row["items_total"]) == ("done", 3, 5)
+
+
+def test_collection_spend_sums_finished_runs_per_source(conn):
+    assert db.collection_spend_usd(conn) == 0.0
+    for source, cost in (("reddit", 0.40), ("reddit", 0.10), ("trustpilot", 0.25), ("youtube", 0.0)):
+        run_id = db.start_collection_run(conn, source)
+        db.finish_collection_run(conn, run_id, items_new=1, items_total=1, est_cost_usd=cost)
+    db.start_collection_run(conn, "reddit")  # still running: no cost logged yet
+    assert db.collection_spend_usd(conn) == pytest.approx(0.75)
+    assert db.collection_spend_usd(conn, ["reddit"]) == pytest.approx(0.50)
+    assert db.collection_spend_usd(conn, ["reddit", "trustpilot"]) == pytest.approx(0.75)
+    assert db.collection_spend_usd(conn, []) == 0.0
+
+
+def test_collect_request_queue_lifecycle(conn):
+    assert db.claim_collect_request(conn) is None
+    first = db.enqueue_collect_request(conn, "youtube")
+    second = db.enqueue_collect_request(conn, "reddit")
+
+    claimed = db.claim_collect_request(conn)
+    assert (claimed["id"], claimed["source"], claimed["status"]) == (first, "youtube", "running")
+    assert claimed["started_at"].endswith("Z")
+    db.finish_collect_request(conn, first, status="done", items_new=7, items_analyzed=5, error="analysis: budget reached")
+
+    claimed = db.claim_collect_request(conn)
+    assert claimed["id"] == second
+    db.finish_collect_request(conn, second, status="failed", error="APIFY_TOKEN is not set")
+    assert db.claim_collect_request(conn) is None
+
+    rows = {r["id"]: r for r in conn.execute("SELECT * FROM collect_requests")}
+    assert (rows[first]["status"], rows[first]["items_new"], rows[first]["items_analyzed"]) == ("done", 7, 5)
+    assert rows[first]["error"] == "analysis: budget reached" and rows[first]["finished_at"]
+    assert (rows[second]["status"], rows[second]["items_new"]) == ("failed", None)
+    with pytest.raises(ValueError):
+        db.finish_collect_request(conn, first, status="running")
+
+
+def test_a_request_is_claimed_only_once(db_path):
+    a, b = db.connect(db_path), db.connect(db_path)
+    try:
+        db.enqueue_collect_request(a, "youtube")
+        assert db.claim_collect_request(a) is not None
+        assert db.claim_collect_request(b) is None
+    finally:
+        a.close()
+        b.close()
+
+
+def test_interrupted_requests_are_closed_at_worker_start(conn):
+    stuck = db.enqueue_collect_request(conn, "youtube")
+    waiting = db.enqueue_collect_request(conn, "reddit")
+    db.claim_collect_request(conn)
+    assert db.fail_interrupted_collect_requests(conn, "worker restarted") == 1
+    rows = {r["id"]: r for r in conn.execute("SELECT id, status, error FROM collect_requests")}
+    assert (rows[stuck]["status"], rows[stuck]["error"]) == ("failed", "worker restarted")
+    assert rows[waiting]["status"] == "queued"

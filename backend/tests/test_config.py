@@ -30,6 +30,8 @@ def test_market_has_the_three_operators():
     market = load("market.yaml")
     assert set(market["mobile_customers_total"]) == {"orange", "digi", "vodafone"}
     assert all("as_of" in v and "source" in v for v in market["mobile_customers_total"].values())
+    assert set(market["segments_end_2025"]) == {"orange", "digi", "vodafone"}
+    assert set(market["segments_end_2025_meta"]) == {"as_of", "unit", "source"}
 
 
 def test_geography_is_complete_and_consistent():
