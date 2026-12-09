@@ -100,6 +100,36 @@ def test_run_without_api_key_exits_cleanly(analyze, capsys, monkeypatch):
     assert "ANTHROPIC_API_KEY is not set" in err
 
 
+@pytest.mark.parametrize("argv, flag, line", [
+    ((), True, "search index: 4 vectors written"),
+    (("--no-index",), False, None),
+])  # fmt: skip
+def test_run_updates_the_search_index_unless_told_not_to(analyze, capsys, monkeypatch, argv, flag, line):
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(settings, "anthropic_api_key", SecretStr("sk-ant-test-0123456789"))
+    seen: list[dict] = []
+
+    def fake_run_pending(**kwargs):
+        seen.append(kwargs)
+        return extract.ExtractionReport(model="m", selected=4, done=4, indexed=4 if kwargs["update_index"] else None)
+
+    monkeypatch.setattr(extract, "run_pending", fake_run_pending)
+    assert analyze("--pending", "--limit", "4", *argv) == 0
+    assert seen[0]["update_index"] is flag
+    out = capsys.readouterr().out
+    assert (line in out) if line else ("search index" not in out)
+
+
+def test_run_says_when_the_index_was_not_updated(analyze, capsys, monkeypatch):
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(settings, "anthropic_api_key", SecretStr("sk-ant-test-0123456789"))
+    monkeypatch.setattr(extract, "run_pending", lambda **kw: extract.ExtractionReport(model="m", done=1))
+    assert analyze("--pending") == 0
+    assert "search index: not updated" in capsys.readouterr().out
+
+
 def test_estimate_without_model_names_the_setting(analyze, capsys, monkeypatch):
     monkeypatch.setattr(settings, "extract_model", None)
     assert analyze("--pending", "--estimate") == 1
