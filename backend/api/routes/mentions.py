@@ -17,6 +17,7 @@ from ..deps import Conn, FiltersDep, check_choice, iso_z
 router = APIRouter()
 
 MAX_PAGE_SIZE = 100
+MAX_PAGE = 1_000_000  # keeps the OFFSET inside SQLite's integers
 
 
 class OpinionOut(BaseModel):
@@ -83,7 +84,7 @@ def mentions(
     migration_to: Annotated[str | None, Query(description="operator chosen; 'unknown' = not named")] = None,
     migration_status: Annotated[str | None, Query(description="declared|considering")] = None,
     q: Annotated[str | None, Query(description="text search in text and summary, diacritics ignored")] = None,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = 20,
 ) -> MentionsPage:
     """Relevant, analysed mentions, newest first, each with all of its opinions.
