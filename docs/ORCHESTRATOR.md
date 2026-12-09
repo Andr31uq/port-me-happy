@@ -6,7 +6,7 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 20:05 (sesiunea de pe PC-ul de acasă, Docker) · **Faza:** 1 încheiată în afară de gold set, Faza 2 în lucru. Cheile sunt în `.env`; colectarea și analiza au rulat live; **primul snapshot real e comis**. Volumul relevant e mult sub țintă (459 față de ≥ 5.000: R-59) · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 20:50 (sesiunea de pe PC-ul de acasă, Docker) · **Faza:** 1 încheiată în afară de gold set, Faza 2 în lucru. Cheile sunt în `.env`; colectarea și analiza au rulat live; **primul snapshot real e comis**. Volumul relevant e mult sub țintă (459 față de ≥ 5.000: R-59) · **Planul:** aprobat de Andrei (mie 09.12)
 
 **Ramura de unit în `main`:** `claude/eloquent-archimedes-icm3yd` (sesiunea din cloud nu face push direct pe `main`).
 
@@ -85,14 +85,28 @@ Contractul public al `analysis/ask.py` e comis (`9db6b59`): `ask(question) -> As
 | Gold | `data/gold/gold_sample.csv` (150 de mențiuni: YouTube, Reddit, Trustpilot) + legenda; așteaptă etichetarea echipei |
 | Apify, total | 0,38 $ din plafonul de 10 $ |
 
-**Agenți în lucru (mie 20:00), fiecare în clona și pe ramura lui:**
+**Seara, mie 20:00 → 20:50:**
+
+| Ce | Rezultat |
+|---|---|
+| Stack complet pe date reale | `api`, `worker`, `web` pornite pe codul unit; toate rutele și paginile răspund 200; prima colectare programată live din worker; test offline cu `DEMO_MODE=true` pe snapshot-ul comis: trece |
+| Gold set | etichetat de echipă (150 de mențiuni, etichetator „CL”), importat, comis. Evaluare pe promptul v1: niciun model nu trece pragurile; driver 28,2% la Sonnet și 47,6% la Haiku, din cauza definiției PUSH / PULL (R-61). Cost 0,43 $ |
+| Google Maps | colector livrat de agentul „Lane 1b” și unit; actorul inițial e limitat pe contul gratuit (R-63), se folosește actorul oficial; rularea pe toate județele e în curs |
+| Anomalii | `analysis/anomalies.py` + `scripts/anomalies.py` livrate de agentul „Lane 2b” și unite (60 de teste). Backtest pe snapshot-ul real: 9 alerte cu fereastră de 7 zile, 4 dacă se cer cel puțin două fire de discuție; niciuna pe județ. Worker-ul rulează detecția din oră în oră (`worker/alerts.py`). Alertele nu sunt încă scrise în baza principală: se scriu după re-analiza cu promptul v2 |
+| Review text-to-SQL | confidențialitatea ține; două probleme de disponibilitate și câteva mai mici (R-62); reparațiile sunt în lucru |
+| A doua trecere de colectare | YouTube cu interogări noi (majoritatea au adus clipuri fără legătură și au fost scoase) și trei rulări Reddit. În bază: 1.813 mențiuni analizate, 581 relevante, 710 opinii, înainte de Google Maps și de ultimele două rulări Reddit |
+| Cheltuit | Claude: ~4,5 $ analiză + 0,43 $ evaluare + 0,09 $ chat, din plafonul de 70 $; Apify: ~1,5 $ din 10 $, înainte de Google Maps |
+
+**Agenți în lucru (mie 20:50), fiecare în clona și pe ramura lui:**
 
 | Agent | Clonă · ramură | Ce face |
 |---|---|---|
-| „Lane 1b”, collector | `port-me-happy-lane1b` · `claude/lane1-gmaps` | colectorul Google Maps (recenzii ale magazinelor, cu județ) + importul Brand24; o singură probă Apify ≤ 50 de rezultate |
-| „Lane 2b”, analyst | `port-me-happy-lane2b` · `claude/lane2-anomalies` | `analysis/anomalies.py` + `scripts/anomalies.py` cu backtest; rulează backtest-ul pe snapshot-ul real |
-| Lane 3 (sesiunea lui Andrei) | `port-me-happy-lane3` · `claude/lane3-screens` | comparația între județe pe ecranul „Geografie” (`GET /api/geo/compare`) |
-| reviewer | clona principală, doar citire | siguranța text-to-SQL din `d5ce0f1` |
+| analyst | clona principală, fără commit | reparațiile din reviewul text-to-SQL (`ask.py`, `ask_sql.py` și testele lor) |
+| analyst | `port-me-happy-lane2c` · `claude/lane2-prompt-v2` | promptul v2 din erorile de pe gold set, măsurat pe Haiku și Sonnet |
+| analyst | `port-me-happy-lane2d` · `claude/lane2-rag` | index vectorial + căutare semantică peste mențiunile relevante (RAG) |
+| Lane 3 (sesiunea lui Andrei) | `port-me-happy-lane3` · `claude/lane3-screens` | comparația între județe pe ecranul „Geografie” |
+
+Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`) și „Lane 2b” (`claude/lane2-anomalies`). Softpedia: agentul s-a oprit la blocajul Cloudflare (R-44).
 
 **Făcut mie 19:57, la cererea agentului de Lane 3 (se repetă înaintea fiecărui snapshot nou):** după prima analiză, cele patru întrebări de demo se pun o dată prin `ask()` („Care sunt principalele motive pentru care clienții Vodafone trec la Digi?”, „Care operator are cel mai bun sentiment la calitatea rețelei mobile?”, „În ce județe sunt cele mai multe opinii negative despre Orange?”, „Cum a evoluat, pe săptămâni, numărul de mențiuni despre fiecare operator?”), apoi se exportă și se comite snapshot-ul, ca răspunsurile să fie în `ask_cache` la demo.
 
@@ -100,9 +114,9 @@ Contractul public al `analysis/ask.py` e comis (`9db6b59`): `ask(question) -> As
 
 **Pasul 2 din sesiunea din cloud (cu chei) nu a pornit:** mediul din cloud în care a rulat sesiunea („Default”) nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua lui nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
 
-**Urmează, în ordinea aceasta:** verificarea și unirea ramurilor `claude/lane1-gmaps`, `claude/lane2-anomalies` și `claude/lane3-screens` → rularea mare Google Maps (~2.000 de recenzii, în plafonul Apify) și analiza ei → `detect()` legat în worker + backtest pe date reale, cu o alertă reală pentru demo → reparațiile din reviewul text-to-SQL → etichetarea gold (echipa) → `gold_eval.py --models` live → snapshot nou (după re-punerea celor patru întrebări) → test offline cu `DEMO_MODE=1` → pornirea worker-ului și „Refresh live” verificat cap-coadă.
+**Urmează, în ordinea aceasta:** analiza recenziilor Google Maps și a ultimelor rulări Reddit → verificarea și unirea reparațiilor text-to-SQL → verificarea și unirea promptului v2, decizia `EXTRACT_MODEL`, re-analiza tuturor mențiunilor cu v2 → backtest-ul de anomalii scris în bază (`--write --summarize`), cu o alertă reală pentru demo → indexul vectorial, dacă măsurătoarea iese bine → unirea ramurii de Lane 3 → snapshot nou (după re-punerea celor patru întrebări) → test offline cu `DEMO_MODE=1` → pornirea worker-ului și „Refresh live” verificat cap-coadă.
 
-**Ce nu e făcut:** Google Maps, Facebook, Instagram · Softpedia de pe acest PC (blocată) · `anomalies.py` (în lucru) · gold set-ul etichetat și comparația Haiku vs Sonnet · colectarea programată și „Refresh live” rulate live (worker-ul e oprit pe acest PC) · testul offline cu `DEMO_MODE=1` pe snapshot-ul real · frontend-ul nu are teste automate.
+**Ce nu e făcut:** Facebook, Instagram · Softpedia de pe acest PC (blocată) · promptul v2 și re-analiza · alertele reale scrise în bază · „Refresh live” apăsat cap-coadă pe date reale · RAG legat în chat · frontend-ul nu are teste automate.
 
 **Softpedia e reluată, dar blocată de pe acest PC:** Andrei a decis reluarea (mie 19:30, R-43); sursa e `enabled: true`, fără `paused`. `robots.txt` permite `/forum/…` și `/topic/…` pentru `*`, dar Cloudflare răspunde 403 la toate paginile de forum de pe PC-ul de acasă (R-44); protecția nu se ocolește. Dacă se colectează de pe laptop, postările intră în snapshot și în eșantionul gold. Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
 
@@ -110,7 +124,7 @@ Contractul public al `analysis/ask.py` e comis (`9db6b59`): `ask(question) -> As
 
 **Stare în cloud:** container Linux fără `.env`; setările vin din variabilele mediului. Baza pornește goală și dispare odată cu sesiunea. Mie 17:45, cu aprobarea lui Andrei, a fost creat mediul personal **`port-me-happy`**, legat de acest repo: rețeaua permite `api.apify.com` (verificat: YouTube, Apify și API-ul Claude răspund), are setate modelele și cele opt prețuri din `.env.example` și un script de pornire care face `.venv`, instalează `backend/requirements.txt` și rulează `npm ci` (scriptul a fost rulat de mână pe o clonă curată; într-o sesiune nouă nu a fost încă văzut rulând). **Lipsesc din el doar secretele**, pe care le adaugă Andrei ca variabile de mediu: `YOUTUBE_API_KEY`, `AUTHOR_HASH_SALT`, `APIFY_TOKEN` și cheia Claude (`PMH_ANTHROPIC_API_KEY` sau `ANTHROPIC_API_KEY`, R-46). Variabilele ajung doar în sesiunile pornite după aceea, deci Pasul 2 se face într-o sesiune nouă, pornită pe mediul `port-me-happy`.
 
-**Aștept de la Andrei:** etichetarea gold set-ului de către echipă (`data/gold/gold_sample.csv`, ~45 min, două persoane) · dacă rulăm Softpedia de pe laptop (R-44) · dacă vrem căutarea full-text (FTS5) în „Întreabă datele”, joi dimineață · un export Brand24 complet (cel primit are 51 de articole de presă) · unirea ramurii `claude/eloquent-archimedes-icm3yd` în `main`.
+**Aștept de la Andrei:** o a doua persoană care reverifică 30–40 de rânduri din gold set (R-61) · dacă rulăm Softpedia de pe laptop (R-44) · un export Brand24 complet (cel primit are 51 de articole de presă) · unirea ramurii `claude/eloquent-archimedes-icm3yd` în `main`.
 
 ## 2. Cum continui pe altă mașină (PC acasă / cloud)
 1. `git clone https://github.com/Andr31uq/port-me-happy` (repo **privat**) sau `git pull`.
