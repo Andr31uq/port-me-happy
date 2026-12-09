@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import { MarketCard, MarketCardSkeleton } from "@/components/market-card";
 import { KpiCards } from "@/components/kpi-cards";
 import { EmptyState, ErrorNotice, ScreenPage } from "@/components/screen";
 import { TrendChart } from "@/components/trend-chart";
@@ -123,6 +125,9 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
     return (
       <ScreenPage path="/">
         <ErrorNotice message={result.error.message} />
+        <Suspense fallback={<MarketCardSkeleton />}>
+          <MarketCard />
+        </Suspense>
       </ScreenPage>
     );
   }
@@ -146,6 +151,9 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
         </CardContent>
       </Card>
       <RisingTopics topics={data.rising_topics} window={data.rising_window} />
+      <Suspense fallback={<MarketCardSkeleton />}>
+        <MarketCard />
+      </Suspense>
     </ScreenPage>
   );
 }

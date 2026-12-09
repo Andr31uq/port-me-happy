@@ -29,6 +29,7 @@ import {
 import { useGlobalFilters } from "@/lib/use-filters";
 
 const ALL_COUNTIES = "all";
+const ALL_COUNTIES_LABEL = "Toate județele";
 
 function MultiSelect({
   label,
@@ -109,6 +110,9 @@ function MultiSelect({
 /** Global filters (period, brands, sources, county). State lives in the URL. */
 export function FilterBar() {
   const { filters, update, reset } = useGlobalFilters();
+  const selectedCountyLabel =
+    COUNTY_OPTIONS.find((county) => county.id === filters.county)?.label ??
+    ALL_COUNTIES_LABEL;
 
   return (
     <div
@@ -160,10 +164,11 @@ export function FilterBar() {
       >
         <SelectTrigger aria-label="Județ" size="sm">
           <span className="text-muted-foreground">Județ:</span>
-          <SelectValue />
+          {/* Explicit children: Radix only knows item labels after the list mounts, so SSR rendered an empty value. */}
+          <SelectValue>{selectedCountyLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_COUNTIES}>toată țara</SelectItem>
+          <SelectItem value={ALL_COUNTIES}>{ALL_COUNTIES_LABEL}</SelectItem>
           {COUNTY_OPTIONS.map((county) => (
             <SelectItem key={county.id} value={county.id}>
               {county.label}

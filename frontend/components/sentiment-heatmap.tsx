@@ -1,3 +1,9 @@
+"use client";
+
+import { useRef } from "react";
+
+import { CellQuotesSheet, useCellQuotes } from "@/components/cell-quotes-sheet";
+import { useGlobalFilters } from "@/lib/use-filters";
 import { BRAND_OPTIONS } from "@/lib/filters";
 import { formatInteger, isSmallSample } from "@/lib/format";
 import { CATEGORY_LABELS } from "@/lib/labels";
@@ -26,6 +32,10 @@ function formatSentiment(value: number): string {
 }
 
 export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
+  const { filters } = useGlobalFilters();
+  const quotes = useCellQuotes(filters);
+  // Remembers the clicked cell so focus can return to it when the panel closes.
+  const lastTrigger = useRef<HTMLElement | null>(null);
   const find = (brand: string, category: string) =>
     cells.find((c) => c.brand === brand && c.category === category);
 
@@ -68,23 +78,34 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
                     );
                   }
                   const small = isSmallSample(cell.n);
+                  const brandName = brand.label;
                   return (
-                    <td
-                      className={cn("rounded-md p-2 text-center", small && "opacity-45")}
-                      key={brand.id}
-                      style={{ background: cellColor(cell.avg_sentiment) }}
-                      title={
-                        small
-                          ? `Eșantion mic (n = ${cell.n}, sub 10)`
-                          : `n = ${cell.n}`
-                      }
-                    >
-                      <span className="font-semibold tabular-nums">
-                        {formatSentiment(cell.avg_sentiment)}
-                      </span>
-                      <span className="block text-xs text-white/80">
-                        n = {formatInteger(cell.n)}
-                      </span>
+                    <td className="p-0" key={brand.id}>
+                      <button
+                        aria-label={`${brandName}, ${label}: sentiment mediu ${formatSentiment(cell.avg_sentiment)}, ${formatInteger(cell.n)} opinii${small ? ", eșantion mic" : ""}. Deschide citatele.`}
+                        className={cn(
+                          "w-full cursor-pointer rounded-md p-2 text-center outline-none transition-opacity hover:ring-2 hover:ring-white/40 focus-visible:ring-2 focus-visible:ring-ring",
+                          small && "opacity-45"
+                        )}
+                        onClick={(event) => {
+                          lastTrigger.current = event.currentTarget;
+                          quotes.open({ brand: brand.id, category: key });
+                        }}
+                        style={{ background: cellColor(cell.avg_sentiment) }}
+                        title={
+                          small
+                            ? `Eșantion mic (n = ${cell.n}, sub 10)`
+                            : `n = ${cell.n}`
+                        }
+                        type="button"
+                      >
+                        <span className="font-semibold tabular-nums">
+                          {formatSentiment(cell.avg_sentiment)}
+                        </span>
+                        <span className="block text-xs text-white/80">
+                          n = {formatInteger(cell.n)}
+                        </span>
+                      </button>
                     </td>
                   );
                 })}
@@ -101,8 +122,16 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
           style={{ background: `linear-gradient(to right, ${NEG}, ${MID}, ${POS})` }}
         />
         <span>Pozitiv</span>
-        <span className="ml-2">Estompat: eșantion mic (n sub 10). n/a: fără date.</span>
+        <span className="ml-2">Estompat: eșantion mic (n sub 10). n/a: fără date. Click pe o celulă: citatele.</span>
       </div>
+      <CellQuotesSheet
+        cell={quotes.cell}
+        onClose={quotes.close}
+        onMore={quotes.more}
+        onRetry={quotes.retry}
+        state={quotes.state}
+        returnFocusTo={lastTrigger}
+      />
     </div>
   );
 }

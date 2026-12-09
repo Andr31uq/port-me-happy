@@ -197,6 +197,7 @@ export interface components {
             segments_end_2025: {
                 [key: string]: components["schemas"]["SegmentCounts"];
             };
+            segments_meta?: components["schemas"]["SegmentsMeta"] | null;
         };
         /** MatrixCell */
         MatrixCell: {
@@ -337,6 +338,15 @@ export interface components {
             b2c: number;
             /** Prepay Active */
             prepay_active: number;
+        };
+        /** SegmentsMeta */
+        SegmentsMeta: {
+            /** As Of */
+            as_of: string;
+            /** Source */
+            source: string;
+            /** Unit */
+            unit: string;
         };
         /** Totals */
         Totals: {
