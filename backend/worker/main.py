@@ -2,17 +2,20 @@
 
 Creates the database, closes requests interrupted by a restart and polls `collect_requests`
 (the "Refresh live" button) every few seconds. Sources that opted in with `schedule_minutes` in
-`config/sources.yaml` are also collected on a timer (`worker/schedule.py`). With DEMO_MODE=true nothing is collected or analysed.
+`config/sources.yaml` are also collected on a timer (`worker/schedule.py`), and anomaly detection runs
+every hour (`worker/alerts.py`). With DEMO_MODE=true nothing is collected, analysed or detected.
 """
 
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timedelta, timezone
 
 from apscheduler.schedulers.blocking import BlockingScheduler
 
 from db import db
 from settings import install_log_redaction, settings
+from worker import alerts
 from worker import requests as collect_requests
 from worker import schedule
 
@@ -66,6 +69,15 @@ def main() -> None:
             schedule.register_jobs(scheduler)
         except Exception:  # noqa: BLE001 - a bad schedule config must not stop the queue
             logger.exception("could not register scheduled collection jobs")
+        scheduler.add_job(
+            alerts.run,
+            "interval",
+            minutes=alerts.DETECT_EVERY_MINUTES,
+            id="anomalies",
+            max_instances=1,
+            coalesce=True,
+            next_run_time=datetime.now(timezone.utc) + timedelta(minutes=3),
+        )
     try:
         heartbeat()
     except Exception:  # noqa: BLE001 - e.g. DEMO_MODE without a snapshot yet; the worker must still start
