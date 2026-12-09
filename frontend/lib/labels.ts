@@ -46,13 +46,14 @@ export function countyLabel(code: string): string {
   return COUNTY_OPTIONS.find((county) => county.id === code)?.label ?? code;
 }
 
-// Drivers (docs/ARHITECTURE.md §6), in plain Romanian.
+// Drivers (docs/ARHITECTURE.md §6, the convention of prompt v2), in plain Romanian. PUSH is any complaint;
+// the intention to leave is `churn_intent` and `migration_*`, never a driver.
 export const DRIVER_LABELS: ReadonlyArray<readonly [key: string, label: string]> = [
-  ["PUSH", "Îl împinge să plece"],
-  ["PULL", "Îl atrage"],
-  ["STAY", "Îl face să rămână"],
-  ["BARRIER", "Îl ține pe loc"],
-  ["NONE", "Fără legătură cu decizia"],
+  ["PUSH", "Plângere"],
+  ["PULL", "Motiv de alegere"],
+  ["STAY", "Client mulțumit"],
+  ["BARRIER", "Obstacol la schimbare"],
+  ["NONE", "Fără legătură cu alegerea"],
 ];
 
 export function driverLabel(key: string): string {

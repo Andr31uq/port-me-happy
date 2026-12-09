@@ -22,6 +22,8 @@ export type MentionsQuery = {
   brand?: string;
   category?: string;
   driver?: string;
+  /** Operator whose declared leavers to show. */
+  leaving?: string;
   migration_from?: string;
   migration_to?: string;
   migration_status?: string;

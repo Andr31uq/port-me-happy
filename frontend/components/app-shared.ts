@@ -45,7 +45,7 @@ export const routeGroups: AppRouteGroup[] = [
         title: "Rămân / Pleacă",
         icon: ScaleIcon,
         description:
-          "Pentru fiecare operator: de ce rămân clienții, de ce pleacă, ce îi atrage și ce îi ține, cu procente și citate reale.",
+          "Pentru fiecare operator: cine spune că pleacă, ce reclamă oamenii, ce îi mulțumește, ce îi atrage și ce îi împiedică să schimbe, cu procente și citate reale.",
       },
       {
         path: "/migrare",
@@ -71,7 +71,7 @@ export const routeGroups: AppRouteGroup[] = [
         title: "Alerte",
         icon: BellIcon,
         description:
-          "Anomalii pe brand × categorie și brand × județ, cu z-score, rezumat și citate.",
+          "Creșteri neobișnuite ale plângerilor, pe operator și subiect sau pe operator și județ, cu z-score, rezumat și citate.",
       },
     ],
   },
