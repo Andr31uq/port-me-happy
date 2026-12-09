@@ -242,6 +242,28 @@ def test_market_matches_yaml(client):
         "value": 9.0, "as_of": "2026-06-30", "source": "raportare financiară operator"
     }  # fmt: skip
     assert body["segments_end_2025"]["digi"] == {"b2c": 6893000, "b2b": 404000, "prepay_active": 408000}
+    assert body["segments_meta"] == {
+        "as_of": "2025-12-31",
+        "unit": "cartele SIM",
+        "source": "estimare din cotele de piață ANCOM, final 2025",
+    }
+
+
+def test_market_segments_meta_null_when_block_missing_or_incomplete(client, monkeypatch):
+    from api import config
+
+    full = config.market()
+    base = get(client, "/market").json()
+    for variant in (
+        {k: v for k, v in full.items() if k != "segments_end_2025_meta"},
+        {**full, "segments_end_2025_meta": {"as_of": "2025-12-31", "unit": "cartele SIM"}},
+    ):
+        monkeypatch.setattr(config, "market", lambda v=variant: v)
+        body = get(client, "/market").json()
+        assert body["segments_meta"] is None
+        assert {k: body[k] for k in base if k != "segments_meta"} == {
+            k: base[k] for k in base if k != "segments_meta"
+        }
 
 
 # --- filters -----------------------------------------------------------------

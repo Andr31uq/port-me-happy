@@ -207,6 +207,16 @@
             },
             "title": "Segments End 2025",
             "type": "object"
+          },
+          "segments_meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentsMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -749,6 +759,29 @@
           "prepay_active"
         ],
         "title": "SegmentCounts",
+        "type": "object"
+      },
+      "SegmentsMeta": {
+        "properties": {
+          "as_of": {
+            "title": "As Of",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "unit",
+          "source"
+        ],
+        "title": "SegmentsMeta",
         "type": "object"
       },
       "Totals": {

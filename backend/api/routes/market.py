@@ -22,9 +22,25 @@ class SegmentCounts(BaseModel):
     prepay_active: int
 
 
+class SegmentsMeta(BaseModel):
+    as_of: str  # YYYY-MM-DD
+    unit: str
+    source: str
+
+
 class Market(BaseModel):
     mobile_customers_total: dict[str, CustomerCount]
     segments_end_2025: dict[str, SegmentCounts]
+    segments_meta: SegmentsMeta | None = None  # null when the config block is missing or incomplete
+
+
+def _segments_meta(data: dict) -> SegmentsMeta | None:
+    block = data.get("segments_end_2025_meta")
+    if not isinstance(block, dict):
+        return None
+    if any(block.get(k) in (None, "") for k in ("as_of", "unit", "source")):
+        return None
+    return SegmentsMeta(as_of=str(block["as_of"]), unit=str(block["unit"]), source=str(block["source"]))
 
 
 @router.get("/market", response_model=Market)
@@ -39,4 +55,5 @@ def market() -> Market:
         segments_end_2025={
             brand: SegmentCounts(**v) for brand, v in data.get("segments_end_2025", {}).items()
         },
+        segments_meta=_segments_meta(data),
     )
