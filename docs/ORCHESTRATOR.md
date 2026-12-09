@@ -59,15 +59,59 @@ Fiecare livrare a trecut prin `reviewer` (una sau două runde de reparații) și
 
 **Stare în cloud:** container Linux fără `.env`; setările vin din variabilele mediului. Baza pornește goală și dispare odată cu sesiunea. Mie 17:45, cu aprobarea lui Andrei, a fost creat mediul personal **`port-me-happy`**, legat de acest repo: rețeaua permite `api.apify.com` (verificat: YouTube, Apify și API-ul Claude răspund), are setate modelele și cele opt prețuri din `.env.example` și un script de pornire care face `.venv`, instalează `backend/requirements.txt` și rulează `npm ci` (scriptul a fost rulat de mână pe o clonă curată; într-o sesiune nouă nu a fost încă văzut rulând). **Lipsesc din el doar secretele**, pe care le adaugă Andrei ca variabile de mediu: `YOUTUBE_API_KEY`, `AUTHOR_HASH_SALT`, `APIFY_TOKEN` și cheia Claude (`PMH_ANTHROPIC_API_KEY` sau `ANTHROPIC_API_KEY`, R-46). Variabilele ajung doar în sesiunile pornite după aceea, deci Pasul 2 se face într-o sesiune nouă, pornită pe mediul `port-me-happy`.
 
-**Aștept de la Andrei:** cheile, pe laptop în `.env` sau în cloud ca variabile ale mediului `port-me-happy`: `YOUTUBE_API_KEY` și `AUTHOR_HASH_SALT` (primele necesare), cheia Claude, `APIFY_TOKEN`; apoi o sesiune nouă pe acel mediu · unirea ramurii `claude/eloquent-archimedes-icm3yd` în `main` · decizia pe Softpedia (R-43: continuăm la volum mic sau renunțăm la sursă) și dacă punem o adresă de contact în User-Agent (R-45) · confirmarea paginilor Trustpilot pentru Orange, YOXO, Digi și Vodafone (adresele din `sources.yaml`) · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane).
+**Aștept de la Andrei:** cheile, pe laptop în `.env` sau în cloud ca variabile ale mediului `port-me-happy`: `YOUTUBE_API_KEY` și `AUTHOR_HASH_SALT` (primele necesare), cheia Claude, `APIFY_TOKEN`; apoi o sesiune nouă pe acel mediu, sau o sesiune pe PC-ul de acasă, cu Docker (§2.1) · unirea ramurii `claude/eloquent-archimedes-icm3yd` în `main` · decizia pe Softpedia (R-43: continuăm la volum mic sau renunțăm la sursă) și dacă punem o adresă de contact în User-Agent (R-45) · confirmarea paginilor Trustpilot pentru Orange, YOXO, Digi și Vodafone (adresele din `sources.yaml`) · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane).
 
 ## 2. Cum continui pe altă mașină (PC acasă / cloud)
 1. `git clone https://github.com/Andr31uq/port-me-happy` (repo **privat**) sau `git pull`.
 2. `.env` **nu circulă prin git**: se creează local din `.env.example`. În cloud, cheile se dau ca secrete de mediu.
 3. `data/voc.db` **nu circulă prin git** (conține `raw_json`). Între mașini circulă doar `data/snapshots/` (fără `raw_json`); pe mașina nouă se importă snapshot-ul sau se recolectează.
 4. Template-ul de frontend e deja despachetat în `/frontend`; arhiva `dashboard-3-v1.zip` nu e în repo.
-5. Laptopul de la eveniment **nu are Docker/WSL** și are C: plin → acolo rulăm nativ (venv pe D:). `docker compose up --build` se verifică pe PC-ul de acasă (task 3.6).
+5. Laptopul de la eveniment **nu are Docker/WSL** și are C: plin → acolo rulăm nativ (venv pe D:). `docker compose up --build` se verifică pe PC-ul de acasă (task 3.6; prompt de pornire în §2.1).
 6. Rulările lungi (colectarea mare, analiza pe tot volumul) **nu se fac pe laptop peste noapte**: PC acasă sau cloud.
+
+### 2.1 Prompt de pornire — PC-ul de acasă (Docker + WSL)
+Pași pentru Andrei, înainte să lipească prompt-ul într-o sesiune Claude Code deschisă în rădăcina repo-ului:
+1. Runda 2 din cloud e doar pe ramura `claude/eloquent-archimedes-icm3yd`: `git fetch origin`, `git checkout claude/eloquent-archimedes-icm3yd`, `git pull`. (`main` rămâne la `282023e` până o unești; ramura pornește din el, deci `git merge --ff-only` merge.)
+2. `.env` se creează din `.env.example` (`cp .env.example .env`) și se completează în editor, nu în chat: `YOUTUBE_API_KEY`, `AUTHOR_HASH_SALT` (un șir lung aleator), cheia Claude, `APIFY_TOKEN`. Modelele, prețurile și bugetele din `.env.example` rămân cum sunt.
+3. Docker pornit; de preferat clona în sistemul de fișiere WSL, nu pe discul Windows (SQLite WAL pe volume montate, R-28).
+
+Prompt (adaptat din mesajul de predare al sesiunii din cloud, pentru mediul cu Docker):
+
+````text
+Ești orchestratorul (Lane 0) al proiectului „Port Me Happy!” (deadline joi 10.12.2026, 17:00; code freeze 15:00). Continui din repo o muncă începută pe laptop și continuată într-o sesiune din cloud. Acum lucrezi pe PC-ul de acasă al lui Andrei, care are Docker și WSL: aici se verifică Docker pe bune și se pot face rulările lungi.
+
+Citește, în ordine: `CLAUDE.md` → `docs/ORCHESTRATOR.md` în întregime → `docs/ARHITECTURE-ESSENTIALS.md` → `docs/PRD.md` §9 → `docs/RISKS.md`. Regulile de acolo rămân toate în vigoare.
+
+MEDIUL ACESTA
+- Ramura: `claude/eloquent-archimedes-icm3yd` (are runda 2 din cloud; `main` nu o are încă). Verifică cu `git log --oneline -3` că ești pe ea. Faci push pe ramura asta; pe `main` doar dacă Andrei a unit-o deja.
+- Docker e calea principală: comenzile din CLAUDE.md „Comenzi” cu `docker compose`, din rădăcina repo-ului. Dacă clona e pe discul Windows (nu în sistemul de fișiere WSL), urmărește SQLite WAL pe volumul montat (`database is locked`, erori de I/O): notează în RISKS R-28 și spune-mi dacă trebuie mutată clona în WSL.
+- `.env` există local, completat de mine. Nu-l citi, nu-l afișa, nu loga valori de chei. Verifici doar cu `docker compose run --rm worker python scripts/check_env.py` (afișează nume, nu valori; cod de ieșire 1 = lipsește ceva, nu e o eroare a ta). Dacă lipsește o cheie, treci în raport ce a rămas nefăcut; nu cere chei în chat.
+- Baza pornește goală: `data/voc.db` nu circulă prin git, iar `data/snapshots/` nu are încă niciun snapshot. Nu genera date de probă (rânduri sintetice doar în baze temporare din afara repo-ului, pentru teste). Datele colectate ajung în repo doar prin snapshot (`snapshot.py --export`: fără `raw_json`, fără `author_hash`, fără sursele oprite).
+- `.claude/agents/` se încarcă acum: lansează agenții cu numele lor (`collector`, `analyst`, `api-builder`, `ui-builder`, `viz-builder`, `reviewer`), fiecare cu brief complet. Maximum 4 simultan, niciodată doi pe același folder, fără worktree-uri (ORCHESTRATOR §3). Verifici fiecare livrare înainte de commit, cu `reviewer` la cele importante.
+
+PASUL 0 — Docker (ce a rămas din R-28)
+1. `docker compose up --build` pe clona curată, fără proxy și fără Dockerfile-uri modificate: `/api/health` răspunde, worker-ul face heartbeat, dashboard-ul de pe :3000 nu arată „API-ul nu răspunde” (randarea pe server folosește `API_INTERNAL_URL`).
+2. `docker compose run --rm worker pytest`: toate trec (374 în cloud).
+3. SQLite WAL pe volumul `./data:/app/data`, cu api și worker pornite deodată.
+4. Ce nu merge pe Windows/WSL (sfârșituri de linie, căi etc.) se repară; Dockerfile-urile și `docker-compose.yml` sunt ale tale. Notezi în RISKS §4, bifezi în PRD §9 și în R-28.
+
+PASUL 1 — cu chei, în ordinea asta, doar pentru cheile care există
+a) `YOUTUBE_API_KEY` + `AUTHOR_HASH_SALT`: probă live ≤ 50 de comentarii; apoi prima colectare reală ≥ 300 de mențiuni: `docker compose run --rm worker python scripts/collect.py --source youtube --limit 500` (task 1.4). Verifică în log că nu apare nicio cheie. Apoi `snapshot.py --export`, citești snapshot-ul (fără `raw_json`, fără `author_hash`, fără Softpedia) și îl comiți.
+b) Cheia Claude (`ANTHROPIC_API_KEY` sau `PMH_ANTHROPIC_API_KEY`): prima analiză live pe 5 mențiuni, `analyze.py --pending --limit 5 --concurrency 1`. Verifici: schema acceptată, `stop_reason`, tokenii reali pe mențiune, cache (`cache_creation_input_tokens` > 0 la primul apel, citire din cache la următorul), față de estimare. Apoi primele 300 și costul la 1.000 de mențiuni, extrapolat la volumul țintă (task 1.6). Te oprești înainte de analiza pe tot volumul: îmi arăți costul estimat față de `ANALYSIS_BUDGET_USD` și aștepți decizia mea.
+c) `APIFY_TOKEN`: doar probe ≤ 50 de rezultate, întâi Reddit, apoi Trustpilot. Sursele sunt `enabled: false`: pentru probă folosește `collect.py --source <sursa> --limit 50` dacă CLI-ul o permite; altfel pornești sursa temporar în `sources.yaml` și o pui la loc. Compari costul real cu estimarea, citești un rezultat brut ca să vezi că nu are câmpuri personale și salvezi un rezultat real ca fixture de test (exportat din DB-ul real, nu generat). De pe PC ai internet fără restricții: confirmă paginile Trustpilot ale operatorilor (orange.ro, yoxo.ro, digi.ro, vodafone.ro) pe trustpilot.com și pune `verified: true` doar la cele confirmate. Rulările Apify mai mari: oprire și întrebare peste 2.000 de rezultate sau 3 $ per rulare; plafon total 10 $ (ORCHESTRATOR §4).
+Dacă o cheie lipsește, nu te bloca: treci în raport ce a rămas nefăcut și mergi mai departe.
+
+PASUL 2 — fără chei, în paralel cu pasul 1 cât ai agenți liberi
+Din ORCHESTRATOR §1 „Urmează (fără chei)”: rutele `POST /collect/{source}` și `GET /collect/requests/{id}` (worker-ul le execută deja), ruta `/quality` peste `analysis.gold_eval.accuracy_report`, ecranele din Faza 2 (Rămân/Pleacă, Migrare cu Sankey, Geografie cu hartă, Alerte, Explorer) după PRD §6, colectarea orară în worker. Ecranele merg doar pe date reale din DB; fără date, afișează stări goale, nu cifre inventate. După orice schimbare de rută: `export_openapi.py`, apoi `npm run gen:types`.
+
+INTERDICȚII ÎN VIGOARE
+- Softpedia rămâne oprită (R-43): nu rula `collect.py --source softpedia` și nici `collect.py --all` până nu decid eu.
+- Nu porni worker-ul cu cheia Claude setată și cu cereri în coadă înainte de decizia pe volum (R-53: „Refresh live” analizează tot ce e în așteptare).
+- Colectarea mare (2.5) și analiza completă, inclusiv rulările de peste noapte din §9, doar după ce aprob costul.
+- Nu comite `.env`, `data/voc.db`, `data/imports/`.
+
+LA FIECARE PAS MARE: actualizezi `docs/ORCHESTRATOR.md` §1 (inclusiv ce ai verificat în Docker), bifezi în PRD §9, treci bugurile în RISKS §4 și riscurile și deciziile în §3 și §5, faci push. Îmi scrii în română; codul, comentariile și commit-urile sunt în engleză, cu prefixul lane-ului (`[collect]`, `[analysis]`, `[api]`, `[ui]`, `[infra]`). Ora pentru RISKS o iei la fusul Europe/Bucharest. La final: raport scurt cu ce e gata, ce nu e, ce riscuri au apărut, ce urmează.
+````
 
 ## 3. Reguli de orchestrare
 1. Faza 0 o face orchestratorul, secvențial. Lane-urile pornesc în paralel doar după ce stack-ul pornește curat (**nativ**; Docker e pe o pistă separată).
