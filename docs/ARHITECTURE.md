@@ -273,12 +273,22 @@ WHERE a.is_relevant = 1;
 | `BARRIER` | ce îl împiedică să plece (contract, rate la telefon, lipsa alternativelor, inerție) |
 | `NONE` | opinie fără legătură cu decizia |
 
+**Cum se aplică, de la promptul v2 (mie 09.12):** driverul spune ce înseamnă opinia pentru alegerea unui operator și nu cere ca autorul să declare că pleacă. Modelul decide în ordinea aceasta, iar ordinea are prioritate față de definițiile scurte de mai sus:
+
+1. `NONE`: întrebări, cereri de ajutor, depanare, sfaturi, știri, glume, comentarii despre companie ca afacere (chiar negative).
+2. `BARRIER`: ce îl oprește pe autor să schimbe operatorul, fie să plece de la unul (contract, taxă de reziliere, rate), fie să treacă la altul (nu are acoperire sau fibră la adresă, ofertă prea scumpă). Brandul e al operatorului de care ține obstacolul.
+3. `PUSH`: orice plângere sau experiență proastă cu un operator, inclusiv sfatul de a-l evita. **Nu înseamnă intenție de plecare**: aceasta rămâne în `churn_intent` și `migration_*`.
+4. `PULL`: ceva pozitiv prezentat ca motiv de a alege un operator: recomandare, ofertă lăudată, comparație câștigată.
+5. `STAY`: mulțumirea față de operatorul propriu, fără recomandare sau comparație.
+
+Convenția vine din gold set (RISKS R-61). Textele din `taxonomy.yaml` au rămas cele cu care a fost măsurat promptul v2; nu se schimbă fără o nouă evaluare, fiindcă intră în prompt.
+
 ## 7. Analiza LLM (Lane 2)
 
 ### 7.1 Apelul
 - Batch de 20 de mențiuni `{id, source, parent_title, brand_hint, place_city, text}`.
 - Output structurat, validat cu schema Pydantic `BatchAnalysis` din `models.py`, prin SDK-ul oficial `anthropic`: `client.messages.create()` cu schema în `output_config.format` (aceeași cerere pe care o construiește `messages.parse()`), apoi `BatchAnalysis.model_validate_json`. Nu folosim `parse()` direct, fiindcă validează în SDK și aruncă eroarea înainte să întoarcă răspunsul, iar consumul unui răspuns invalid nu s-ar mai putea loga. În schema trimisă, toate câmpurile sunt obligatorii, ca valorile implicite din contract să nu treacă drept analiză. Pe Sonnet 5.5 **nu** se trimit `temperature`, `tool_choice` forțat, `budget_tokens` sau prefill: API-ul le respinge cu eroarea 400. Efort scăzut (`output_config.effort`) pentru extracție, `max_tokens` dimensionat generos, iar `stop_reason` se verifică la fiecare răspuns (`refusal`, `max_tokens`). Lane 2 citește documentația din skill-ul `claude-api` înainte să scrie apelul (RISKS R-25).
-- System prompt-ul conține: taxonomia, driverele, `brands.yaml` (inclusiv contextul Telekom) și 10–12 exemple few-shot românești (fără diacritice, argou, sarcasm, comparații între operatori, localități). E marcat pentru **prompt caching**.
+- System prompt-ul conține: taxonomia, driverele, `brands.yaml` (inclusiv contextul Telekom) și 19 exemple few-shot românești inventate, niciunul din gold set (fără diacritice, argou, sarcasm, comparații între operatori, localități, operatori din afara României, conținut TV). Versiunea curentă e `PROMPT_VERSION = "v2"`, ~13.000 de tokeni. E marcat pentru **prompt caching**.
 - Concurență: 5–8 request-uri paralele (asyncio), retry exponențial la 429/529.
 
 ### 7.2 Output per mențiune
@@ -309,6 +319,8 @@ WHERE a.is_relevant = 1;
 
 ### 7.4 Alegerea modelului (Faza 1)
 **Decizia echipei (09.12):** extracția pornește direct pe `EXTRACT_MODEL=claude-sonnet-5-5`. `scripts/gold_eval.py --models claude-haiku-5-5,claude-sonnet-5-5` rulează în continuare ambele modele pe gold set și compară acuratețea pe brand, categorie, sentiment, driver și migrare, plus costul per 1.000 de mențiuni. Pașii: `--import-labels <csv>` (validează tot fișierul și salvează totul sau nimic), `--models <id-uri> --estimate` (costul, fără apel), `--models <id-uri>` (aceeași cerere ca în producție, scrie doar în `eval_predictions`, apelurile se loghează cu `purpose=eval` și intră în `ANALYSIS_BUDGET_USD`), `--report [--json]` (acuratețe pe câmp față de pragurile din PRD §7, cost la 1.000 de mențiuni, matrice de confuzie, recomandare). Rezultatul apare pe ecranul „Calitatea datelor” și pe slide-ul „Utilizare AI”. Dacă Sonnet nu încape în buget pentru volumul țintă, orchestratorul propune trecerea pe Haiku (RISKS R-26).
+
+**Măsurat pe gold set (150 de mențiuni, 103 relevante), mie 09.12:** cu promptul v1 niciun model nu trecea pragurile; cu v2 trec amândouă. Sonnet 5.5: relevanță 96,7%, brand 96,1%, categorie 83,5%, sentiment 87,4%, driver 89,3%, ~2,78 $ la 1.000 de mențiuni. Haiku 5.5: 88,0% / 93,2% / 75,7% / 87,4% / 83,5%, ~0,15 $ la 1.000. Rămânem pe Sonnet: Haiku marchează ca relevante 12 din 47 de mențiuni nerelevante, iar la categorie e la doar 5,7 puncte peste prag. Cifrele sunt optimiste, fiindcă regulile v2 au fost scrise pe același set (RISKS R-61).
 
 ### 7.5 Buget
 Fiecare apel scrie în `llm_usage` prin `db.log_llm_usage()`, cu tokenii din `response.usage`. `input_tokens` nu include tokenii din cache; aceștia se trec separat în `cache_read_tokens` și `cache_write_tokens`. Prețurile stau în `.env`, în USD per milion de tokeni, verificate pe pagina de prețuri Anthropic la 09.12.2026:
@@ -351,6 +363,7 @@ Costul fiecărui apel intră în `llm_usage` cu `purpose='chat'`, iar ruta refuz
 | GET | `/retention?brand` | `brand` e obligatoriu. `{brand, label, n, stay[], push[], pull[], barrier[]}` + `stay_n`, `push_n`, `pull_n`, `barrier_n`; fiecare motiv are `{category, pct, n, quote, url}` |
 | GET | `/migrations?from&to` | `{nodes[], links[{source, target, value, top_reason, top_reason_n}], flows[], declared_n, considering_n, in_chart_n}`. Graficul (`nodes`, `links`) conține doar migrările **declarate** între doi operatori numiți și diferiți; `flows[]` are toate perechile, inclusiv cele „în considerare”, cu latura necunoscută sau cu aceeași origine și destinație, fiecare cu `status` și `in_chart` (pentru tabel) |
 | GET | `/geo?brand` | `{coverage, counties[{county, n, avg_sentiment, churn_pct, top_negative_category}], problems[]}`: `coverage` = câte mențiuni au județ cunoscut, `problems` = județele cu probleme per brand. Nu are parametrul `metric`: interfața alege ce colorează |
+| GET | `/geo/compare?counties=B,CJ,IS&brand` | `{counties[{county, operators[]}], national{county: null, operators[]}}`: aceleași cifre ca `/geo`, pe operator, pentru 2–4 județe (coduri din `geo_ro.yaml`, în ordinea cerută), alături de toată țara. `national` numără toate mențiunile operatorului, cu sau fără județ cunoscut |
 | GET | `/alerts?hours=24` | `{hours, since, as_of, items[], older_n}`: alertele a căror fereastră s-a încheiat (`window_end`) în ultimele `hours` ore; `older_n` = câte alerte mai vechi există |
 | GET | `/mentions?brand&category&driver&source&county&q&page&page_size` | `{items[], total, page, page_size, pages}`: mențiuni relevante și analizate, cele mai noi întâi, fiecare cu toate opiniile ei. Acceptă și `migration_from`, `migration_to`, `migration_status` (comentariile din spatele unui flux de migrare). `brand`, `category` și `driver` trebuie să se potrivească pe aceeași opinie; `q` caută fără diacritice în text și în rezumat; `page_size` implicit 20, maximum 100 |
 | POST | `/ask` `{question}` | `AskResponse` din `analysis/ask.py`: `{question, answer, sql, columns[], rows[][], chart, quotes[{mention_id, text, url, source, created_at}], cached, model, created_at}`. Erorile vin ca `detail = {code, message, reason}`: 422 = întrebare invalidă sau respinsă, 503 = indisponibil (`reason`: `demo_mode`, `no_api_key`, `budget_exhausted`, `network_error`) |
