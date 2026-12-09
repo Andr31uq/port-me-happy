@@ -33,6 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--z", type=float, default=anomalies.DEFAULT_Z_THRESHOLD, help="z-score threshold")
     parser.add_argument("--min-count", type=int, default=anomalies.DEFAULT_MIN_COUNT,
                         help="minimum negative mentions in the window")  # fmt: skip
+    parser.add_argument("--min-threads", type=int, default=1,
+                        help="minimum distinct threads (videos / posts / review pages) behind an alert")  # fmt: skip
     parser.add_argument("--now", help="detect: ISO time the window ends at or before (default: now, UTC)")
     parser.add_argument("--no-summary", action="store_true", help="detect: write alerts without a Claude summary")
     parser.add_argument("--from", dest="date_from", help="backtest: first day, YYYY-MM-DD (UTC)")
@@ -53,7 +55,7 @@ def _print_alerts(items: list[anomalies.Anomaly], show: int) -> None:
     for a in items[:show]:
         mark = {"written": " [written]", "already_present": " [already in alerts]"}.get(a.status, "")
         print(f"    z={a.z:6.2f}  x={a.neg_count:3d}  mu={a.baseline_mean:5.2f}  sigma={a.baseline_std:4.2f}  "
-              f"{a.window_start[:16]}..{a.window_end[:16]}  {_key(a)}{mark}")  # fmt: skip
+              f"threads={a.threads:2d}  {a.window_start[:16]}..{a.window_end[:16]}  {_key(a)}{mark}")  # fmt: skip
         if a.summary:
             print(f"        rezumat: {a.summary}")
     if len(items) > show:
@@ -79,6 +81,7 @@ def run_detect(args: argparse.Namespace, path: Path) -> int:
         window_hours=args.window_hours[0] if args.window_hours else anomalies.DEFAULT_WINDOW_HOURS,
         baseline_days=args.baseline_days or anomalies.DEFAULT_BASELINE_DAYS,
         z_threshold=args.z, min_count=args.min_count, summarize=not args.no_summary, db_path=path,
+        min_threads=args.min_threads,
     )  # fmt: skip
     print(f"window {report.window_start} .. {report.window_end} ({report.window_hours} h), reference "
           f"{report.baseline_days} days = {report.baseline_windows} windows; thresholds z >= {report.z_threshold}, "
@@ -114,10 +117,10 @@ def run_backtest(args: argparse.Namespace, path: Path) -> int:
         report = anomalies.backtest(
             date_from=args.date_from, date_to=args.date_to, window_hours=size, baseline_days=baseline_days,
             z_threshold=args.z, min_count=args.min_count, write=args.write, summarize=args.summarize,
-            max_summaries=args.max_summaries, db_path=path,
+            max_summaries=args.max_summaries, db_path=path, min_threads=args.min_threads,
         )  # fmt: skip
         print(f"\n== window {size} h, reference {baseline_days} days ({report.baseline_windows} windows), "
-              f"z >= {report.z_threshold}, x >= {report.min_count}")  # fmt: skip
+              f"z >= {report.z_threshold}, x >= {report.min_count}, threads >= {args.min_threads}")  # fmt: skip
         print(f"  data: first dated relevant mention {report.first_observation or '-'}; "
               f"{report.negative_mentions} mentions with a negative opinion; "
               f"{report.estimated_excluded} negative opinions left out (estimated date)")  # fmt: skip

@@ -291,6 +291,21 @@ def test_mention_ids_are_the_window_mentions(conn, db_path):
     assert row["window_end"] == "2026-12-09T00:00:00Z" and row["summary"] is None and row["created_at"]
 
 
+def test_threads_and_min_threads(conn, db_path):
+    history(conn)
+    for i in range(5):  # four comments under one video + one post without a parent
+        mid = add(conn, WINDOW_DAY.format(i + 1))
+        if i < 4:
+            conn.execute("UPDATE raw_mentions SET parent_url = 'https://example.test/video' WHERE id = ?", (mid,))
+    conn.commit()
+    (alert,) = run_detect(db_path).alerts
+    assert alert.threads == 2
+    assert run_detect(db_path, min_threads=3).alerts == []
+    assert len(run_detect(db_path, min_threads=2).alerts) == 1
+    with pytest.raises(ValueError):
+        run_detect(db_path, min_threads=0)
+
+
 # --- the time grid --------------------------------------------------------------------------------------------
 
 

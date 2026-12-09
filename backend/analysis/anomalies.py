@@ -28,6 +28,10 @@ Method (per key, two kinds of keys):
 - No history, no alert: a window is evaluated only if its reference period starts at or after the grid
   window holding the first dated relevant mention. Otherwise "zero complaints before" would only mean
   "nothing collected before" and every first burst would be an anomaly.
+- Threads: every evaluation also counts the distinct threads its mentions come from (YouTube video, Reddit
+  post, review page: `parent_url`, else `parent_title`, else the mention itself). On real data most bursts are
+  the comments under one video; `min_threads` (default 1 = off) can demand several threads. The backtest's
+  `threshold_grid` ignores `min_threads`.
 - Idempotent: an alert is identified by (brand, category, county, window_start, window_end). One already in
   `alerts` is not written again (a missing summary is filled in, if summaries are on).
 
@@ -116,6 +120,7 @@ class Anomaly:
     baseline_std: float  # sigma used in z (floored at MIN_SIGMA)
     z: float
     mention_ids: list[str]
+    threads: int = 0  # distinct threads (video, post, review page) the window's mentions come from
     alert_id: int | None = None  # row in `alerts` (written now or already there)
     status: str = "found"  # found | written | already_present
     summary: str | None = None
@@ -254,6 +259,7 @@ class _Neg:
     evidence: str | None
     text: str | None
     ts: datetime
+    thread: str  # parent URL / parent title, or the mention itself (a post without parent)
 
 
 @dataclass
@@ -292,7 +298,8 @@ def _load(conn: sqlite3.Connection, exclude_sources: Sequence[str]) -> _Data:
 
     rows = conn.execute(
         f"""SELECT o.mention_id, o.brand, o.category, a.county, o.sentiment, o.evidence, m.text, m.created_at,
-                   COALESCE(m.created_at_estimated, 0) AS estimated
+                   COALESCE(m.created_at_estimated, 0) AS estimated,
+                   m.source || ':' || COALESCE(NULLIF(m.parent_url, ''), NULLIF(m.parent_title, ''), m.id) AS thread
             FROM opinions o
             JOIN raw_mentions m ON m.id = o.mention_id
             JOIN analyses a ON a.mention_id = o.mention_id
@@ -311,7 +318,7 @@ def _load(conn: sqlite3.Connection, exclude_sources: Sequence[str]) -> _Data:
             continue
         negatives.append(
             _Neg(mention_id=r["mention_id"], brand=r["brand"], category=r["category"], county=r["county"] or None,
-                 sentiment=float(r["sentiment"]), evidence=r["evidence"], text=r["text"], ts=ts)
+                 sentiment=float(r["sentiment"]), evidence=r["evidence"], text=r["text"], ts=ts, thread=r["thread"])
         )  # fmt: skip
     if unparsable:
         logger.warning("%d negative opinions have an unreadable created_at and were left out", unparsable)
@@ -356,6 +363,7 @@ class _Counts:
             window_end=db.to_utc_iso(_bin_start(index + 1, self.window)),
             neg_count=x, baseline_mean=round(mean, 4), baseline_std=round(sigma, 4), z=round(z, 4),
             mention_ids=sorted(ids),
+            threads=len({n.thread for n in self.opinions.get((key, index), [])}),
         )  # fmt: skip
 
     def quotes(self, anomaly: Anomaly, index: int) -> list[dict[str, str]]:
@@ -377,10 +385,12 @@ class _Counts:
         return out
 
 
-def _alerts_of(counts: _Counts, index: int, n_baseline: int, z_threshold: float, min_count: int) -> tuple[list[Anomaly], list[Anomaly]]:
+def _alerts_of(
+    counts: _Counts, index: int, n_baseline: int, z_threshold: float, min_count: int, min_threads: int
+) -> tuple[list[Anomaly], list[Anomaly]]:
     """(alerts, every evaluation) for one window."""
     evaluated = [counts.evaluate(key, index, n_baseline) for key in counts.keys_in(index)]
-    fired = [a for a in evaluated if a.z >= z_threshold and a.neg_count >= min_count]
+    fired = [a for a in evaluated if a.z >= z_threshold and a.neg_count >= min_count and a.threads >= min_threads]
     return fired, evaluated
 
 
@@ -671,13 +681,18 @@ def detect(
     client: Any | None = None,
     exclude_sources: Iterable[str] | None = None,
     max_summaries: int | None = None,
+    min_threads: int = 1,
 ) -> AnomalyReport:
     """Evaluate the last complete grid window ending at or before `now` (default: the current time, UTC) and
     write its alerts. Blocking; opens and closes its own read-write connection on `db_path` (default
     `settings.db_path`). `client` replaces the Anthropic client (tests); `exclude_sources` defaults to the
-    sources paused in sources.yaml; `max_summaries` caps the Claude calls of this run. Raises ValueError on
-    invalid parameters; database errors propagate (the caller logs them)."""
+    sources paused in sources.yaml; `max_summaries` caps the Claude calls of this run; `min_threads` asks
+    for mentions from at least that many threads (videos / posts / review pages), so the comments under a
+    single video cannot make an alert on their own. Raises ValueError on invalid parameters; database
+    errors propagate (the caller logs them)."""
     n_baseline = _check_params(window_hours, baseline_days, z_threshold, min_count)
+    if min_threads < 1:
+        raise ValueError("min_threads must be >= 1")
     window = timedelta(hours=window_hours)
     moment = _as_utc(now) if now is not None else datetime.now(timezone.utc)
     index = _bin(moment, window) - 1
@@ -697,7 +712,7 @@ def detect(
             )  # fmt: skip
             return report
         counts = _Counts(data.negatives, window)
-        fired, evaluated = _alerts_of(counts, index, n_baseline, z_threshold, min_count)
+        fired, evaluated = _alerts_of(counts, index, n_baseline, z_threshold, min_count, min_threads)
         report.keys_checked = len(evaluated)
         fired = _strongest_first(fired)
         writing = _write(
@@ -731,12 +746,15 @@ def backtest(
     db_path: Path | str | None = None,
     client: Any | None = None,
     exclude_sources: Iterable[str] | None = None,
+    min_threads: int = 1,
 ) -> BacktestReport:
     """Every complete grid window inside [date_from, date_to] (dates are whole UTC days, `date_to` inclusive),
     each against its own reference period. Read-only unless `write=True`, which writes the alerts found
     (idempotent) and, with `summarize=True`, at most `max_summaries` summaries. The report also says how many
     alerts other thresholds would give (`threshold_grid`) and the strongest evaluations (`top`)."""
     n_baseline = _check_params(window_hours, baseline_days, z_threshold, min_count)
+    if min_threads < 1:
+        raise ValueError("min_threads must be >= 1")
     if summarize and not write:
         raise ValueError("summarize=True needs write=True (a summary is stored on the alert row)")
     start, end = _day_start(date_from, end=False), _day_start(date_to, end=True)
@@ -766,7 +784,7 @@ def backtest(
                 report.windows_no_history += 1
                 continue
             report.windows_evaluated += 1
-            fired, evaluated = _alerts_of(counts, index, n_baseline, z_threshold, min_count)
+            fired, evaluated = _alerts_of(counts, index, n_baseline, z_threshold, min_count, min_threads)
             everything.extend(evaluated)
             fired_with_quotes.extend((a, counts.quotes(a, index)) for a in fired)
         fired_with_quotes.sort(key=lambda pair: _strength(pair[0]))
