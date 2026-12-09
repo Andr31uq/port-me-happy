@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { sampleSize, type CountyStats, type Metric } from "@/components/viz/county-map";
+import { isSmall, sampleSize, type CountyStats, type Metric } from "@/components/viz/county-map";
 import { CountyPicker } from "@/components/viz/county-picker";
 import type { ApiResult } from "@/lib/api";
 import { COMPARE_MAX, COMPARE_MIN } from "@/lib/filters";
@@ -21,7 +21,6 @@ import {
   formatInteger,
   formatPercent,
   formatSentiment,
-  isSmallSample,
   MIN_SAMPLE,
 } from "@/lib/format";
 import { brandColor, categoryLabel, countyLabel } from "@/lib/labels";
@@ -41,11 +40,6 @@ function areaLabel(area: Area): string {
 
 function hasData(area: Area): boolean {
   return area.operators.some((o) => o.n > 0);
-}
-
-/** The map's own rule; "nothing negative" is worth as much as the mentions it was read in. */
-function isSmall(o: OperatorStats, metric: Metric): boolean {
-  return isSmallSample(o.top_negative_category ? sampleSize(o, metric) : o.n);
 }
 
 /** Marks a figure read from a small sample: a star, explained by the note under the chart. */
@@ -340,6 +334,7 @@ export function CountyCompare({
   metric,
   counties,
   countyFilter,
+  shopReviews,
   pending,
   onToggle,
   onClear,
@@ -351,6 +346,8 @@ export function CountyCompare({
   counties: CountyStats[];
   /** County chosen in the global filter, which the comparison cannot follow. */
   countyFilter: string | null;
+  /** Most mentions with a county are shop reviews, which the whole country is not made of. */
+  shopReviews: boolean;
   /** A new choice is on its way; the figures on screen are still the previous ones. */
   pending: boolean;
   onToggle: (county: string) => void;
@@ -411,6 +408,13 @@ export function CountyCompare({
               reclamă problema). România: toate mențiunile despre operator din filtrul ales, inclusiv
               cele fără județ cunoscut.
             </p>
+            {shopReviews ? (
+              <p className="rounded-lg border px-3 py-2 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">Atenție la comparația cu România:</span>{" "}
+                cifrele județelor vin mai ales din recenzii de magazine (Google Maps), iar cele pe țară
+                din toate sursele. Pentru aceeași bază, alege doar Google Maps la „Surse”.
+              </p>
+            ) : null}
           </div>
         ) : null}
       </CardContent>

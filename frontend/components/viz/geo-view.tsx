@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 
 import { MentionsSheet, useMentionsSheet } from "@/components/mentions-sheet";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -17,7 +18,13 @@ import { CountyCompare, type Comparison } from "@/components/viz/county-compare"
 import { CountyMap, type CountyStats, type Metric } from "@/components/viz/county-map";
 import type { CountyShape } from "@/components/viz/county-shapes";
 import { BRAND_OPTIONS, COMPARE_MAX } from "@/lib/filters";
-import { formatInteger, formatPercent, formatSentiment, isSmallSample } from "@/lib/format";
+import {
+  formatInteger,
+  formatPercent,
+  formatSentiment,
+  isSmallSample,
+  MIN_SAMPLE,
+} from "@/lib/format";
 import { brandColor, brandLabel, categoryLabel, countyLabel } from "@/lib/labels";
 import { useGlobalFilters } from "@/lib/use-filters";
 import { cn } from "@/lib/utils";
@@ -25,6 +32,15 @@ import type { components } from "@/types/api";
 
 type Geo = components["schemas"]["Geo"];
 type BrandProblems = components["schemas"]["BrandProblems"];
+
+/** Says in words that a row rests on too few mentions; the grey text alone is easy to miss. */
+function SmallSample() {
+  return (
+    <Badge title={`Sub ${MIN_SAMPLE} mențiuni: cifrele sunt orientative`} variant="outline">
+      eșantion mic
+    </Badge>
+  );
+}
 
 function ProblemsCard({
   brand,
@@ -61,13 +77,15 @@ function ProblemsCard({
                   type="button"
                 >
                   <span className="flex w-full items-baseline justify-between gap-2">
-                    <span className="font-medium">{countyLabel(county.county)}</span>
+                    <span className="inline-flex flex-wrap items-baseline gap-2 font-medium">
+                      {countyLabel(county.county)}
+                      {isSmallSample(county.n) ? <SmallSample /> : null}
+                    </span>
                     <span
                       className={cn(
-                        "text-xs tabular-nums",
+                        "shrink-0 text-xs tabular-nums",
                         isSmallSample(county.n) && "text-muted-foreground"
                       )}
-                      title={isSmallSample(county.n) ? "Eșantion mic (n sub 10)" : undefined}
                     >
                       {formatInteger(county.negative_n)}{" "}
                       {county.negative_n === 1 ? "negativă" : "negative"} din {formatInteger(county.n)}
@@ -113,9 +131,13 @@ function CountyTable({ counties }: { counties: CountyStats[] }) {
               <TableRow
                 className={cn(isSmallSample(c.n) && "text-muted-foreground")}
                 key={c.county}
-                title={isSmallSample(c.n) ? "Eșantion mic (n sub 10)" : undefined}
               >
-                <TableCell>{countyLabel(c.county)}</TableCell>
+                <TableCell>
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    {countyLabel(c.county)}
+                    {isSmallSample(c.n) ? <SmallSample /> : null}
+                  </span>
+                </TableCell>
                 <TableCell className="text-right tabular-nums">{formatInteger(c.n)}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatSentiment(c.avg_sentiment)}
@@ -235,6 +257,9 @@ export function GeoView({
           pending={pending}
           picked={picked}
           result={comparison}
+          shopReviews={
+            filters.sources.length === 0 && data.coverage.by_source.at(0)?.source === "google_maps"
+          }
         />
       ) : null}
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
