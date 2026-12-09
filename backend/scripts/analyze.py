@@ -99,9 +99,9 @@ def main() -> int:
     print(f"opinions saved {report.opinions_saved} · dropped for missing evidence {report.opinions_dropped} · "
           f"locations not found in text {report.locations_dropped} · mentions with county {report.with_county}")
     if report.stopped:
-        print(f"STOPPED: {report.stopped}")
+        print(settings.redact(f"STOPPED: {report.stopped}"))
     for err in report.errors[:10]:
-        print(f"  error: {err}", file=sys.stderr)
+        print(settings.redact(f"  error: {err}"), file=sys.stderr)
     return 1 if report.stopped and report.stopped.startswith("fatal") else 0
 
 

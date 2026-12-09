@@ -200,10 +200,10 @@ def run_models(args: argparse.Namespace) -> int:
                   f"not reached {r.still_pending} · calls {r.calls} · invalid responses {r.invalid_responses} · "
                   f"cost ${r.cost_usd:.4f}")
             if r.stopped:
-                print(f"  STOPPED: {r.stopped} ({r.still_pending} mentions left for this model; rerun to resume)")
+                print(settings.redact(f"  STOPPED: {r.stopped}") + f" ({r.still_pending} mentions left for this model; rerun to resume)")
                 fatal = fatal or r.stopped.startswith("fatal")
             for err in r.errors[:10]:
-                print(f"  error: {err}", file=sys.stderr)
+                print(settings.redact(f"  error: {err}"), file=sys.stderr)
         print()
         print_report(conn, args)
         return 1 if fatal else 0
