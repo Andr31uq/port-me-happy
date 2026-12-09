@@ -1,17 +1,17 @@
 {
-  "file": "voc_20261209T175829Z.db",
-  "created_at": "2026-12-09T17:58:29Z",
+  "file": "voc_20261209T191339Z.db",
+  "created_at": "2026-12-09T19:13:39Z",
   "counts": {
-    "alerts": 0,
-    "analyses": 706,
+    "alerts": 6,
+    "analyses": 2431,
     "ask_cache": 4,
     "collect_requests": 0,
-    "collection_runs": 12,
-    "eval_predictions": 0,
-    "gold_labels": 0,
-    "llm_usage": 61,
-    "opinions": 593,
-    "raw_mentions": 6441
+    "collection_runs": 22,
+    "eval_predictions": 3600,
+    "gold_labels": 665,
+    "llm_usage": 244,
+    "opinions": 1512,
+    "raw_mentions": 15150
   },
   "excluded_sources": []
 }

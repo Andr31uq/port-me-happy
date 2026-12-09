@@ -76,14 +76,14 @@
         }
       },
       "cost": {
-        "calls": 9,
-        "input_tokens": 23991,
-        "output_tokens": 41319,
-        "cache_read_tokens": 70040,
-        "cache_write_tokens": 8755,
-        "usd": 0.024853375,
-        "mentions_predicted": 150,
-        "per_1000_mentions_usd": 0.16568916666666667
+        "calls": 17,
+        "input_tokens": 47952,
+        "output_tokens": 80699,
+        "cache_read_tokens": 161453,
+        "cache_write_tokens": 21814,
+        "usd": 0.04948598,
+        "mentions_predicted": 300,
+        "per_1000_mentions_usd": 0.16495326666666665
       },
       "confusion": {
         "driver": {
@@ -130,6 +130,117 @@
             "neg": 4,
             "neu": 5,
             "<none>": 16
+          }
+        }
+      }
+    },
+    {
+      "model": "claude-haiku-5-5",
+      "prompt_version": "v2",
+      "with_prediction": 150,
+      "without_prediction": 0,
+      "fields": {
+        "is_relevant": {
+          "n": 150,
+          "correct": 131,
+          "accuracy": 0.8733333333333333,
+          "threshold": null,
+          "passes": null,
+          "denominator": "all gold mentions"
+        },
+        "brand": {
+          "n": 103,
+          "correct": 93,
+          "accuracy": 0.9029126213592233,
+          "threshold": 0.9,
+          "passes": true,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        },
+        "category": {
+          "n": 103,
+          "correct": 78,
+          "accuracy": 0.7572815533980582,
+          "threshold": 0.7,
+          "passes": true,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        },
+        "sentiment": {
+          "n": 103,
+          "correct": 89,
+          "accuracy": 0.8640776699029126,
+          "threshold": 0.8,
+          "passes": true,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        },
+        "driver": {
+          "n": 103,
+          "correct": 86,
+          "accuracy": 0.8349514563106796,
+          "threshold": 0.7,
+          "passes": true,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        },
+        "migration": {
+          "n": 103,
+          "correct": 91,
+          "accuracy": 0.883495145631068,
+          "threshold": null,
+          "passes": null,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        }
+      },
+      "cost": {
+        "calls": 17,
+        "input_tokens": 47952,
+        "output_tokens": 80699,
+        "cache_read_tokens": 161453,
+        "cache_write_tokens": 21814,
+        "usd": 0.04948598,
+        "mentions_predicted": 300,
+        "per_1000_mentions_usd": 0.16495326666666665
+      },
+      "confusion": {
+        "driver": {
+          "PUSH": {
+            "PUSH": 38,
+            "BARRIER": 1,
+            "NONE": 1,
+            "<none>": 1,
+            "PULL": 1
+          },
+          "STAY": {
+            "STAY": 5
+          },
+          "PULL": {
+            "PULL": 10
+          },
+          "NONE": {
+            "NONE": 28,
+            "PUSH": 2,
+            "<none>": 6,
+            "BARRIER": 1,
+            "PULL": 1
+          },
+          "BARRIER": {
+            "BARRIER": 5,
+            "NONE": 2,
+            "PUSH": 1
+          }
+        },
+        "sentiment": {
+          "neg": {
+            "neg": 54,
+            "<none>": 4,
+            "neu": 3
+          },
+          "pos": {
+            "pos": 15,
+            "neu": 2
+          },
+          "neu": {
+            "neg": 2,
+            "neu": 20,
+            "<none>": 3
           }
         }
       }
@@ -190,14 +301,14 @@
         }
       },
       "cost": {
-        "calls": 10,
-        "input_tokens": 26621,
-        "output_tokens": 32102,
-        "cache_read_tokens": 78795,
+        "calls": 18,
+        "input_tokens": 50582,
+        "output_tokens": 64834,
+        "cache_read_tokens": 183267,
         "cache_write_tokens": 8755,
-        "usd": 0.404029,
-        "mentions_predicted": 150,
-        "per_1000_mentions_usd": 2.6935266666666666
+        "usd": 0.7897182,
+        "mentions_predicted": 300,
+        "per_1000_mentions_usd": 2.632394
       },
       "confusion": {
         "driver": {
@@ -243,7 +354,113 @@
           }
         }
       }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "prompt_version": "v2",
+      "with_prediction": 150,
+      "without_prediction": 0,
+      "fields": {
+        "is_relevant": {
+          "n": 150,
+          "correct": 141,
+          "accuracy": 0.94,
+          "threshold": null,
+          "passes": null,
+          "denominator": "all gold mentions"
+        },
+        "brand": {
+          "n": 103,
+          "correct": 99,
+          "accuracy": 0.9611650485436893,
+          "threshold": 0.9,
+          "passes": true,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        },
+        "category": {
+          "n": 103,
+          "correct": 83,
+          "accuracy": 0.8058252427184466,
+          "threshold": 0.7,
+          "passes": true,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        },
+        "sentiment": {
+          "n": 103,
+          "correct": 90,
+          "accuracy": 0.8737864077669902,
+          "threshold": 0.8,
+          "passes": true,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        },
+        "driver": {
+          "n": 103,
+          "correct": 95,
+          "accuracy": 0.9223300970873787,
+          "threshold": 0.7,
+          "passes": true,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        },
+        "migration": {
+          "n": 103,
+          "correct": 95,
+          "accuracy": 0.9223300970873787,
+          "threshold": null,
+          "passes": null,
+          "denominator": "gold mentions labeled relevant (is_relevant=1)"
+        }
+      },
+      "cost": {
+        "calls": 18,
+        "input_tokens": 50582,
+        "output_tokens": 64834,
+        "cache_read_tokens": 183267,
+        "cache_write_tokens": 8755,
+        "usd": 0.7897182,
+        "mentions_predicted": 300,
+        "per_1000_mentions_usd": 2.632394
+      },
+      "confusion": {
+        "driver": {
+          "PUSH": {
+            "PUSH": 40,
+            "NONE": 1,
+            "BARRIER": 1
+          },
+          "STAY": {
+            "STAY": 5
+          },
+          "PULL": {
+            "PULL": 9,
+            "NONE": 1
+          },
+          "NONE": {
+            "NONE": 34,
+            "PUSH": 1,
+            "<none>": 3
+          },
+          "BARRIER": {
+            "BARRIER": 7,
+            "PUSH": 1
+          }
+        },
+        "sentiment": {
+          "neg": {
+            "neg": 55,
+            "neu": 6
+          },
+          "pos": {
+            "pos": 14,
+            "neu": 3
+          },
+          "neu": {
+            "neu": 21,
+            "neg": 1,
+            "<none>": 3
+          }
+        }
+      }
     }
   ],
-  "recommendation": "Niciun model nu trece toate pragurile PRD §7; cel mai aproape e claude-haiku-5-5 (prompt v1) (brand 77,7%, sentiment 71,8%, categorie 55,3%, driver 47,6%; sub prag: brand, sentiment, category, driver) la 0,1657 $ la 1.000 de mențiuni."
+  "recommendation": "Recomandare: claude-haiku-5-5 (prompt v2) trece toate pragurile PRD §7 (brand 90,3%, sentiment 86,4%, categorie 75,7%, driver 83,5%) la 0,1650 $ la 1.000 de mențiuni, cel mai ieftin dintre cele 2 care trec."
 }
