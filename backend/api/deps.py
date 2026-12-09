@@ -56,7 +56,7 @@ def _parse_day(name: str, value: str | None) -> str | None:
     return value
 
 
-def _parse_list(name: str, value: str | None, allowed: set[str] | frozenset[str] | tuple[str, ...]) -> list[str] | None:
+def parse_list(name: str, value: str | None, allowed: set[str] | frozenset[str] | tuple[str, ...]) -> list[str] | None:
     if value is None:
         return None
     items = [part.strip() for part in value.split(",")]
@@ -123,8 +123,8 @@ def get_filters(
     return Filters(
         date_from=start,
         date_to=end,
-        brands=_parse_list("brands", brands, set(config.brands())),
-        sources=_parse_list("sources", sources, SOURCES),
+        brands=parse_list("brands", brands, set(config.brands())),
+        sources=parse_list("sources", sources, SOURCES),
         county=check_choice("county", county, config.county_codes()),
     )
 
