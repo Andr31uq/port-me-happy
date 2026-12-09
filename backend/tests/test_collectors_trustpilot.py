@@ -142,14 +142,13 @@ def test_full_pass_through_run_collector(conn):
     assert "Ion Popescu" not in row["raw_json"] and row["rating"] == 2 and row["brand_hint"] == "orange" and row["author_hash"]
 
 
-def test_paused_source_is_refused_by_get_collector_and_softpedia_is_paused():
+def test_paused_source_is_refused_by_get_collector_and_softpedia_is_resumed():
     with pytest.raises(CollectorUnavailable, match="paused: because"):
         base.get_collector("softpedia", {"paused": "because"})
-    cfg = base.source_config("softpedia")
-    assert cfg["enabled"] is False and "R-43" in cfg["paused"]
-    assert "softpedia" not in base.enabled_sources()
-    with pytest.raises(CollectorUnavailable, match="R-43"):
-        base.get_collector("softpedia")
+    cfg = base.source_config("softpedia")  # resumed by Andrei on 2026-12-09 (R-43)
+    assert cfg["enabled"] is True and not cfg.get("paused")
+    assert "softpedia" in base.enabled_sources()
+    assert base.get_collector("softpedia").source == "softpedia"
 
 
 def test_country_names_and_naive_since_are_accepted():

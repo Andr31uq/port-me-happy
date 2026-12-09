@@ -178,3 +178,34 @@ def test_build_without_key_raises_a_clear_error(monkeypatch):
     monkeypatch.setattr(settings, "youtube_api_key", None)
     with pytest.raises(CollectorUnavailable, match="YOUTUBE_API_KEY is not set"):
         yt.build({})
+
+
+# Found on the first live run (2026-12-09): "yoxo orange" returned Orange Morocco videos with Arabic comments,
+# and replies start with the @handle of the person they answer.
+def test_videos_titled_in_a_non_latin_script_are_skipped_without_reading_their_comments():
+    arabic = "\u0643\u064a\u0641\u0627\u0634 Yoxo"
+    client = FakeYouTube(
+        [{"items": [search_item("vAR", arabic), search_item("vRO", "Oferta Orange &quot;PrePay&quot;")]}, {"items": []}],
+        {"vRO": {"items": [thread("c1", "Orange are semnal bun la mine", "2026-11-01T10:00:00Z")]}},
+    )
+    _, mentions = run(client)
+    assert [m.external_id for m in mentions] == ["c1"]
+    assert mentions[0].parent_title == 'Oferta Orange "PrePay"'  # search titles arrive HTML-escaped
+    assert not any(call.get("videoId") == "vAR" for call in client.calls)
+    assert yt.is_foreign_title(arabic) and not yt.is_foreign_title("Orange TVC Xmas 2026")
+
+
+def test_leading_reply_handles_are_removed_from_the_text():
+    zw = "\u200b"
+    assert yt.clean_comment_text(zw + "@SomeUser26 la mine merge bine") == "la mine merge bine"
+    assert yt.clean_comment_text("@a.b-c @second salut") == "salut"
+    assert yt.clean_comment_text("@user5235Eu nordul tarii") == "nordul tarii"  # glued handle: the first word goes too
+    assert yt.clean_comment_text("scrieti la contact@exemplu.ro") == "scrieti la contact@exemplu.ro"
+    client = FakeYouTube(
+        [{"items": [search_item("v1", "Digi mobil pareri")]}, {"items": []}],
+        {"v1": {"items": [thread("c1", "Digi merge bine", "2026-11-01T10:00:00Z",
+                                 replies=[("c1.r1", zw + "@RealHandle77 la mine Digi nu are semnal", "2026-11-02T10:00:00Z"),
+                                          ("c1.r2", "@OnlyHandle", "2026-11-02T11:00:00Z")])]}},
+    )
+    _, mentions = run(client)
+    assert [m.text for m in mentions] == ["Digi merge bine", "la mine Digi nu are semnal"]  # a bare handle is dropped
