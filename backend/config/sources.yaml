@@ -25,7 +25,7 @@ sources:
     since_days: 365
     region_code: RO
     relevance_language: ro
-    # Each query costs 100 quota units per page of results. 24 queries = 2,400 units of the 10,000/day
+    # Each query costs 100 quota units per page of results. 38 queries = 3,800 units of the 10,000/day
     # if a run goes through all of them (a run stops at its `--limit`, so small runs search only the first).
     # "yoxo orange" was replaced after the first live run: it returned Orange Morocco videos (Arabic comments).
     queries:
@@ -53,10 +53,25 @@ sources:
       - vodafone 5g romania
       - orange 5g romania
       - telekom romania mobile clienti vodafone
+      # Added after the first full run (09.12, 20:10): complaint, comparison and switching queries.
+      - digi mobil probleme semnal
+      - orange reclamatie clienti
+      - vodafone reclamatie clienti
+      - am plecat de la orange
+      - am plecat de la vodafone
+      - portare la digi mobil experienta
+      - digi vs orange
+      - orange vs vodafone
+      - digi fiberlink pareri
+      - orange love pareri
+      - vodafone supernet fibra pareri
+      - factura orange marita
+      - digi tv probleme
+      - roaming orange vodafone digi
     max_search_pages: 1        # pages of 50 results per query (100 units each)
     results_per_page: 25       # videos per query page
     max_comment_pages_per_video: 3   # 100 threads per page, 1 unit each
-    max_videos: 400            # hard cap on videos opened per run; worst case of a full run: 24 x 100 + 400 x 3 = 3,600 units
+    max_videos: 400            # hard cap on videos opened per run; worst case of a full run: 38 x 100 + 400 x 3 = 5,000 units
     refresh_limit: 100         # items brought by one "Refresh live"
     daily_quota_units: 10000
     quota_reserve_units: 500   # never spend the last units of the day
@@ -103,11 +118,11 @@ sources:
   reddit:
     enabled: false
     tier: 1
-    since_days: 180
+    since_days: 365
     refresh_limit: 50
     actor: automation-lab/reddit-scraper
     fallback_actor: harshmaur/reddit-scraper
-    max_items_cap: 500
+    max_items_cap: 2000        # rows per run (posts + comments); 16 search URLs share it
     wait_seconds: 900
     # ONE actor run per collection (the start fee is paid per run). The main actor takes a single
     # `searchSubreddit`, but accepts search URLs in `urls`, so every (query, subreddit) pair is a URL
