@@ -98,6 +98,24 @@ export function toTable({ columns, rows }: Pick<Answer, "columns" | "rows">): Re
   return { columns, rows, numeric, text: indexes.filter((i) => !numeric.includes(i)) };
 }
 
+/** The engine cuts a text cell after this many characters and ends it with "…" (analysis/ask.py, ROW_CELL_CHARS). */
+const CUT_CELL_CHARS = 4000;
+
+/** True for a text the engine cut; a comment that merely ends with "…" is shorter than the limit. */
+export function isCutCell(value: unknown): boolean {
+  return typeof value === "string" && value.length > CUT_CELL_CHARS && value.endsWith("…");
+}
+
+/** The sentence the engine adds at the end of the answer when it cut the result (analysis/ask.py, MSG_ROWS_CUT). */
+const ROWS_CUT = /\s*Notă: rezultatul a fost limitat la primele (\d+) (?:de )?rânduri[^.]*\.\s*$/;
+
+/** The answer without that sentence, and how many rows were kept; `cutAt` is null when nothing was cut. */
+export function splitAnswer(answer: string): { text: string; cutAt: number | null } {
+  const note = ROWS_CUT.exec(answer);
+  if (!note) return { text: answer, cutAt: null };
+  return { text: answer.slice(0, note.index), cutAt: Number(note[1]) };
+}
+
 export function columnLabel(name: string): string {
   const key = name.toLowerCase();
   const text =
