@@ -1,0 +1,22 @@
+categories:
+  - {key: pricing, label: "Preț", includes: "preț, raport calitate-preț, majorări"}
+  - {key: network_quality, label: "Calitatea rețelei mobile", includes: "semnal, acoperire, 4G, 5G, apeluri picate"}
+  - {key: internet_quality, label: "Calitatea internetului", includes: "viteză, stabilitate, latență (fix și date mobile)"}
+  - {key: customer_care, label: "Customer care", includes: "atitudine, disponibilitate, rezolvarea problemelor, call center"}
+  - {key: loyalty_benefits, label: "Beneficii de loialitate", includes: "beneficii pentru clienții existenți, telefon nou la prelungire, oferte de retenție"}
+  - {key: trust, label: "Încredere", includes: "transparență, promisiuni respectate"}
+  - {key: contract_flexibility, label: "Flexibilitate contractuală", includes: "perioadă contractuală, reziliere, penalități, amânare de plată"}
+  - {key: billing, label: "Facturare", includes: "facturi, costuri ascunse, erori, taxări"}
+  - {key: commercial_offers, label: "Oferte comerciale", includes: "promoții, discounturi, telefoane în rate"}
+  - {key: roaming, label: "Roaming", includes: "costuri, acoperire internațională, activare"}
+  - {key: convergence, label: "Pachete convergente", includes: "mobil + internet fix + TV"}
+  - {key: digital_experience, label: "Experiență digitală", includes: "aplicație, cont online, plăți, eSIM, portare online"}
+  - {key: convenience, label: "Comoditate", includes: "obișnuință, simplitate, efortul de a schimba operatorul"}
+  - {key: family_social, label: "Familie și recomandări", includes: "abonamente de familie, recomandări"}
+  - {key: installation_support, label: "Instalare și intervenții", includes: "instalare, tehnicieni"}
+drivers:
+  - {key: PUSH, definition: "aspect negativ al operatorului actual care îl împinge să plece"}
+  - {key: PULL, definition: "aspect pozitiv al **altui** operator care îl atrage"}
+  - {key: STAY, definition: "aspect pozitiv al operatorului actual care îl ține"}
+  - {key: BARRIER, definition: "ce îl împiedică să plece (contract, rate la telefon, lipsa alternativelor, inerție)"}
+  - {key: NONE, definition: "opinie fără legătură cu decizia"}

@@ -1,0 +1,29 @@
+# Note: `telekom` is a legacy brand (Telekom Romania Mobile, taken over on 2025-10-01).
+# It is used only as a migration origin (Sankey node), never as a standalone brand in KPIs.
+brands:
+  orange:
+    label: Orange
+    parent: orange
+    color: "#FF7900"
+    aliases: [orange, "orange romania", "my orange", "orange tv", "love orange"]
+  yoxo:
+    label: YOXO
+    parent: orange
+    color: "#FFB066"
+    aliases: [yoxo]
+  digi:
+    label: Digi
+    parent: digi
+    color: "#1E88E5"
+    aliases: [digi, rcs, rds, "rcs-rds", "rcs&rds", "digi mobil", "digi net"]
+  vodafone:
+    label: Vodafone
+    parent: vodafone
+    color: "#E60000"
+    aliases: [vodafone, "vodafone romania", "my vodafone"]
+  telekom:
+    label: "Telekom (preluat)"
+    parent: vodafone
+    color: "#E20074"
+    legacy: true
+    aliases: [telekom, "telekom mobile", "telekom romania", "tkrm"]

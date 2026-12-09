@@ -1,0 +1,17 @@
+mobile_customers_total:   # millions
+  orange:
+    value: 9.0
+    as_of: "2026-06-30"
+    source: "raportare financiară operator"
+  digi:
+    value: 8.8
+    as_of: "2026-09-30"
+    source: "raportare financiară operator"
+  vodafone:
+    value: 7.548
+    as_of: "2026-09-30"
+    source: "raportare financiară operator"
+segments_end_2025:         # SIM cards, estimate from ANCOM shares
+  orange: {b2c: 3877000, b2b: 1281000, prepay_active: 2499000}
+  vodafone: {b2c: 2441000, b2b: 1078000, prepay_active: 1836000}
+  digi: {b2c: 6893000, b2b: 404000, prepay_active: 408000}
