@@ -1,7 +1,7 @@
 """Worker entry point: `python -m worker.main` (run from /backend).
 
-Skeleton from Phase 0: creates the database and keeps a scheduler alive.
-Lane 1 adds the jobs (hourly collection + analysis, polling `collect_requests`).
+Creates the database, closes requests interrupted by a restart and polls `collect_requests`
+(the "Refresh live" button) every few seconds. With DEMO_MODE=true nothing is collected or analysed.
 """
 
 from __future__ import annotations
@@ -11,9 +11,12 @@ import logging
 from apscheduler.schedulers.blocking import BlockingScheduler
 
 from db import db
-from settings import settings
+from settings import install_log_redaction, settings
+from worker import requests as collect_requests
 
 logger = logging.getLogger("worker")
+
+REQUEST_POLL_SECONDS = 10
 
 
 def heartbeat() -> None:
@@ -30,11 +33,33 @@ def heartbeat() -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    install_log_redaction()  # keys never reach the logs, not even inside a client's traceback
     db.init_db()
     logger.info("worker started, database at %s", settings.db_path)
     scheduler = BlockingScheduler(timezone="UTC")
     scheduler.add_job(heartbeat, "interval", minutes=5, id="heartbeat")
-    heartbeat()
+    if settings.demo_mode:
+        logger.warning("DEMO_MODE=true: the worker does not collect or analyse; collect requests stay queued")
+    else:
+        conn = db.connect()
+        try:
+            collect_requests.close_interrupted(conn)
+        except Exception:  # noqa: BLE001 - a locked database must not stop the worker
+            logger.exception("could not close interrupted collect requests")
+        finally:
+            conn.close()
+        scheduler.add_job(
+            collect_requests.tick,
+            "interval",
+            seconds=REQUEST_POLL_SECONDS,
+            id="collect_requests",
+            max_instances=1,
+            coalesce=True,
+        )
+    try:
+        heartbeat()
+    except Exception:  # noqa: BLE001 - e.g. DEMO_MODE without a snapshot yet; the worker must still start
+        logger.exception("first heartbeat failed")
     try:
         scheduler.start()
     except (KeyboardInterrupt, SystemExit):
