@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 
 import { MentionsSheet, useMentionsSheet } from "@/components/mentions-sheet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,9 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CountyMap, type CountyStats } from "@/components/viz/county-map";
+import { CountyCompare, type Comparison } from "@/components/viz/county-compare";
+import { CountyMap, type CountyStats, type Metric } from "@/components/viz/county-map";
 import type { CountyShape } from "@/components/viz/county-shapes";
-import { BRAND_OPTIONS } from "@/lib/filters";
+import { BRAND_OPTIONS, COMPARE_MAX } from "@/lib/filters";
 import { formatInteger, formatPercent, formatSentiment, isSmallSample } from "@/lib/format";
 import { brandColor, brandLabel, categoryLabel, countyLabel } from "@/lib/labels";
 import { useGlobalFilters } from "@/lib/use-filters";
@@ -145,11 +147,17 @@ function CountyTable({ counties }: { counties: CountyStats[] }) {
 
 export function GeoView({
   data,
+  compare,
+  comparison,
   shapes,
   viewBox,
   operator,
 }: {
   data: Geo;
+  /** Counties being compared, from the URL. */
+  compare: string[];
+  /** Their figures; null while fewer than two are chosen. */
+  comparison: Comparison | null;
   shapes: CountyShape[];
   viewBox: string;
   /** Operator on screen; null = all of them. */
@@ -158,6 +166,30 @@ export function GeoView({
   const { filters } = useGlobalFilters();
   const sheet = useMentionsSheet(filters);
   const lastTrigger = useRef<HTMLElement | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [metric, setMetric] = useState<Metric>("sentiment");
+  const [comparing, setComparing] = useState(compare.length > 0);
+  // The map answers a click at once; the figures follow when the server has them.
+  const [picked, setPicked] = useOptimistic(compare);
+  const [pending, startTransition] = useTransition();
+
+  const pick = (next: string[]) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next.length > 0) params.set("compare", next.join(","));
+    else params.delete("compare");
+    const search = params.toString().replace(/%2C/g, ",");
+    startTransition(() => {
+      setPicked(next);
+      router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
+    });
+  };
+
+  const toggle = (county: string) => {
+    if (picked.includes(county)) pick(picked.filter((code) => code !== county));
+    else if (picked.length < COMPARE_MAX) pick([...picked, county]);
+  };
 
   const open = (county: string, brand: string | null, trigger: Element) => {
     // SVG elements take focus too; only the type is narrower.
@@ -181,12 +213,30 @@ export function GeoView({
   return (
     <>
       <CountyMap
+        comparing={comparing}
         county={filters.county}
         data={data}
+        metric={metric}
+        onComparing={setComparing}
+        onMetric={setMetric}
+        onPick={toggle}
         onSelect={(county, trigger) => open(county, operator, trigger)}
+        picked={picked}
         shapes={shapes}
         viewBox={viewBox}
       />
+      {comparing || picked.length > 0 ? (
+        <CountyCompare
+          counties={data.counties}
+          countyFilter={filters.county}
+          metric={metric}
+          onClear={() => pick([])}
+          onToggle={toggle}
+          pending={pending}
+          picked={picked}
+          result={comparison}
+        />
+      ) : null}
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
         {data.problems.map((brand) => (
           <ProblemsCard

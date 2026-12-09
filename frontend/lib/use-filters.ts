@@ -34,7 +34,8 @@ export function useGlobalFilters() {
       pending.filters = next;
       const own = new URLSearchParams(searchParams.toString());
       for (const key of [...GLOBAL_KEYS, "page"]) own.delete(key);
-      const search = [filtersToSearch(next), own.toString()].filter(Boolean).join("&");
+      const kept = own.toString().replace(/%2C/g, ","); // readable commas, as in the filters
+      const search = [filtersToSearch(next), kept].filter(Boolean).join("&");
       router.replace(search ? `${pathname}?${search}` : pathname, {
         scroll: false,
       });
