@@ -201,7 +201,7 @@ def main_spec(config: dict[str, Any], since: datetime, county: str) -> ActorSpec
         }
 
     return ActorSpec(
-        actor=config.get("actor", MAIN_ACTOR),
+        actor=MAIN_ACTOR,
         build_input=build_input,
         start_fee_usd=_price(config, MAIN_ACTOR, "start_usd", 0.005),
         unit_prices_usd=(_price(config, MAIN_ACTOR, "per_review_usd", 0.0005),),
@@ -224,12 +224,22 @@ def fallback_spec(config: dict[str, Any], since: datetime, county: str) -> Actor
         }
 
     return ActorSpec(
-        actor=config.get("fallback_actor", FALLBACK_ACTOR),
+        actor=FALLBACK_ACTOR,
         build_input=build_input,
         start_fee_usd=_price(config, FALLBACK_ACTOR, "start_usd", 0.00005),
         unit_prices_usd=(_price(config, FALLBACK_ACTOR, "per_review_usd", 0.0006),),
         private_fields=_private,
     )
+
+
+def spec_for(actor: str, config: dict[str, Any], since: datetime, county: str) -> ActorSpec:
+    """The input of each actor is different, so the spec follows the actor NAME given in the config.
+
+    `actor` / `fallback_actor` in sources.yaml can therefore be swapped: memo23 limits non-paying Apify
+    accounts to 30 items and one search per run (seen live on 2026-12-09), compass does not.
+    """
+    build = fallback_spec if actor == FALLBACK_ACTOR else main_spec
+    return build(config, since, county)
 
 
 class GoogleMapsCollector(ApifyCollector):
@@ -242,13 +252,14 @@ class GoogleMapsCollector(ApifyCollector):
     def plan(self, since: datetime, max_items: int):
         counties = self.counties()
         per_county = max(1, max_items // len(counties))
-        fallback = bool(self.config.get("fallback_actor"))
+        main = self.config.get("actor", MAIN_ACTOR)
+        fallback = self.config.get("fallback_actor")
         plan = []
         for code in counties:
             name = county_name(code)
             plan.append((
-                main_spec(self.config, since, name),
-                fallback_spec(self.config, since, name) if fallback else None,
+                spec_for(main, self.config, since, name),
+                spec_for(fallback, self.config, since, name) if fallback else None,
                 per_county,
                 code,
             ))
@@ -275,6 +286,10 @@ class GoogleMapsCollector(ApifyCollector):
         state = _first(data, "place_state", "state")
         city = _first(data, "place_city", "city")
         county = resolve_county(state, address, city)
+        if county is None and isinstance(context, str):
+            # The address did not resolve (seen live: city "IuliusMall"). Every run searches one county,
+            # so the shop is taken to be in the county that was searched.
+            county = context
 
         now = parse_time(_first(data, "scrapedAt")) or datetime.now(timezone.utc)
         created = parse_time(_first(data, "publishedAtDate"))

@@ -145,7 +145,8 @@ def test_fallback_actor_input_and_mapping_after_the_main_actor_fails():
 def test_registered_and_configured_but_disabled():
     assert "google_maps" in base.implemented_sources()
     cfg = base.source_config("google_maps")
-    assert cfg["enabled"] is False and cfg["actor"] == MAIN and cfg["fallback_actor"] == FB
+    # compass runs first since the live probes: memo23 limits non-paying accounts to 30 items per run
+    assert cfg["enabled"] is False and cfg["actor"] == FB and cfg["fallback_actor"] == MAIN
     assert cfg["pricing"][MAIN]["per_review_usd"] == 0.0005
 
 
