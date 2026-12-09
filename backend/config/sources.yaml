@@ -195,13 +195,16 @@ sources:
     tier: 1
     since_days: 365
     refresh_limit: 50
-    posts_actor: apify/facebook-posts-scraper
-    posts_fallback_actor: alfalfa/facebook-posts-scraper
-    # thedoor is the main actor: the same comments cost 10 times less than with the official one.
+    # Probes of 09.12 on a FREE account: alfalfa listed the same posts with the same comment counts as the
+    # official actor, 2.5 times cheaper; thedoor costs 10 times less per comment than the official one.
+    posts_actor: alfalfa/facebook-posts-scraper
+    posts_fallback_actor: apify/facebook-posts-scraper
     actor: thedoor/facebook-comment-scraper
     fallback_actor: apify/facebook-comments-scraper
     max_items_cap: 3000        # comments per collection
-    posts_per_page: 30         # posts listed per page (fewer when --limit is small)
+    # posts listed per page (fewer when --limit is small). Orange and Vodafone get under 2 comments per post,
+    # so their volume comes from going further back: 100 posts = about 3 months of Orange.
+    posts_per_page: 100
     comments_per_post: 200
     skip_contest_posts: true   # docs/RISKS.md R-04: "particip" comments and tags
     wait_seconds: 900
@@ -229,7 +232,7 @@ sources:
     actor: automly/instagram-comments-scraper
     fallback_actor: apify/instagram-comment-scraper
     max_items_cap: 2000
-    posts_per_page: 30
+    posts_per_page: 30         # Digi alone has most of the comments; Orange had none under its recent posts
     comments_per_post: 200
     skip_contest_posts: true
     wait_seconds: 900
@@ -242,7 +245,7 @@ sources:
       verified_at: "2026-12-09"
       tier: FREE
       source: Apify Store
-      apify/instagram-post-scraper: {start_usd: 0, per_result_usd: 0.0027}   # basic data may cost 0.0017
+      apify/instagram-post-scraper: {start_usd: 0, per_result_usd: 0.0017}   # basic data; real probe: $0.0408 for 24 posts
       apify/instagram-scraper: {start_usd: 0, per_result_usd: 0.0027}
       automly/instagram-comments-scraper: {start_usd: 0.0002, per_result_usd: 0.0004}
       apify/instagram-comment-scraper: {start_usd: 0, per_result_usd: 0.0026}

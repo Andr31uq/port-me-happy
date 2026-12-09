@@ -2,11 +2,13 @@
 
 How it works (two stages, split between brands, personal data): `collectors/meta.py`.
 
-Actors (Apify Store pages and prices read on 2026-12-09):
-* posts:    `apify/facebook-posts-scraper`, fallback `alfalfa/facebook-posts-scraper` (same input and field
-            names). The date filter is not used: it is billed per post, and the window is checked here for free.
+Actors (Apify Store prices read and all but the last one run live on a FREE account on 2026-12-09):
+* posts:    `alfalfa/facebook-posts-scraper` ($2 per 1,000), fallback `apify/facebook-posts-scraper` ($5; same
+            input and field names, and the same posts and comment counts in the probes). The date filter is not
+            used: the official actor bills it per post, and the window is checked here for free.
 * comments: `thedoor/facebook-comment-scraper` ($0.25 per 1,000), fallback `apify/facebook-comments-scraper`
-            ($2.50 per 1,000). Only top-level comments: the replies are mostly the operators' own.
+            ($2.50 per 1,000, not run live). Only top-level comments: many replies are the operator's, and a
+            reply starts with the name of the person it answers, which would end up in the `text` column.
 """
 
 from __future__ import annotations
@@ -17,8 +19,8 @@ from typing import Any
 from collectors.apify import ActorSpec, ApifyRunner, ScrubbedItem, as_int, make_runner, parse_time
 from collectors.meta import MetaCollector, first, price
 
-POSTS_ACTOR = "apify/facebook-posts-scraper"
-POSTS_FALLBACK = "alfalfa/facebook-posts-scraper"
+POSTS_ACTOR = "alfalfa/facebook-posts-scraper"
+POSTS_FALLBACK = "apify/facebook-posts-scraper"
 MAIN_ACTOR = "thedoor/facebook-comment-scraper"
 FALLBACK_ACTOR = "apify/facebook-comments-scraper"
 
@@ -95,10 +97,11 @@ class FacebookCollector(MetaCollector):
     def read_post(self, item: ScrubbedItem) -> dict[str, Any]:
         data = item.data
         return {
-            "url": first(data, "url", "topLevelUrl"),
+            "url": first(data, "topLevelUrl", "url"),
             "text": str(data.get("text") or ""),
             "created": parse_time(first(data, "time", "timestamp")),
-            "comments": as_int(data.get("comments")),
+            # the official actor leaves the field out when there are none (live probe: 7 such posts, all empty)
+            "comments": as_int(data.get("comments")) or 0,
             "handles": [data.get("inputUrl"), data.get("facebookUrl"), data.get("pageName")],
         }
 

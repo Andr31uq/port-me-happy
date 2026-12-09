@@ -2,11 +2,12 @@
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from pydantic import SecretStr
 
-from collectors import base, instagram, meta
+from collectors import base, instagram, meta, runner
 from settings import settings
 from tests.test_collectors_apify import FakeApify, ok
 
@@ -29,6 +30,10 @@ def comment(n, code="AAA", text="Semnal slab la mine in sat, nu merge netul", **
     return {"id": str(n), "text": text, "createdAt": "2026-11-21T08:00:00Z", "likes": 3, "ownerUsername": "ion_popescu",
             "ownerId": f"u{n}", "ownerVerified": False, "ownerProfilePicUrl": "https://scontent/x.jpg", "postShortCode": code,
             "postId": "1", "postUrl": f"https://www.instagram.com/p/{code}/", "source": f"https://www.instagram.com/reel/{code}/", **kw}
+
+
+# 3 real comments and their posts (probe of 2026-12-09), without author fields and with made-up comment ids
+REAL = json.loads((Path(__file__).parent / "fixtures" / "instagram_comments.json").read_text(encoding="utf-8"))
 
 
 def make(outcomes):
@@ -57,6 +62,24 @@ def test_mapping_and_personal_data():
     assert m.url == "https://www.instagram.com/p/AAA/c/5/" and m.parent_title == "Noutati"
     assert "popescu" not in json.dumps(m.raw) and "scontent" not in json.dumps(m.raw) and "u5" not in json.dumps(m.raw)
     assert set(m.raw) <= instagram.RAW_KEYS
+
+
+def test_real_results_go_through_the_runner_as_candidates(conn):
+    collector, client = make({POSTS: [ok(REAL["posts"])], MAIN: [ok(REAL["comments"])]})
+    summary = runner.run_collector(conn, collector, SINCE, 60, salt="s")
+    assert (summary.collected, summary.candidates, summary.errors) == (3, 3, 0)
+    rows = conn.execute("SELECT * FROM raw_mentions").fetchall()
+    assert {(r["source"], r["brand_hint"], r["lang"]) for r in rows} == {("instagram", "digi", "ro")}
+    assert all(r["parent_title"] and r["parent_url"] in client.run_calls()[1][2]["run_input"]["postUrls"] for r in rows)
+    assert any("@orangeromania" in r["text"] for r in rows)  # another operator's handle is kept, people's are masked
+
+
+@pytest.mark.parametrize("text,masked", [
+    ("@digital_dan uite", "@utilizator uite"), ("intreaba @digi.romania.", "intreaba @digi.romania."),
+    ("vezi @ana.pop.", "vezi @utilizator."), ("a@b", "a@b"),
+])
+def test_only_the_operators_handles_are_kept(text, masked):
+    assert meta.mask_personal(text) == masked
 
 
 def test_fallback_actor_input_and_fields():

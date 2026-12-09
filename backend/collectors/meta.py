@@ -31,8 +31,6 @@ from db.models import RawMention
 logger = logging.getLogger("collectors.meta")
 
 TITLE_CHARS = 150
-# Upper bound for a post whose number of comments the actor does not say.
-UNKNOWN_COMMENTS = 50
 
 _CONTEST = re.compile(
     r"\b(?:concurs\w*|castig[ai]\w*|premi(?:u|ul|i|ile|ilor)|tombol[ae]\w*|giveaway|tragere la sorti|extragere\w*)\b"
@@ -40,7 +38,14 @@ _CONTEST = re.compile(
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PROFILE_LINK = re.compile(r"(?:https?://)?(?:[\w-]+\.)?(?:facebook|fb|instagram|messenger)\.(?:com|me)/\S+", re.IGNORECASE)
 _PHONE = re.compile(r"(?<!\d)(?:(?:\+|00)?40|0)[\s.\-]?[237]\d(?:[\s.\-]?\d){7}(?!\d)")
+_INVISIBLE = re.compile("[​⁠﻿]")  # zero-width characters, they hide duplicates from the text hash
 _HANDLE = re.compile(r"(?<!\w)@([A-Za-z0-9._]+)")
+# The only handles kept in a text: the operators' own (a comparison often names one). An exact list, because a
+# person's handle can contain a brand word ("@digital_dan").
+_OPERATOR_HANDLES = frozenset({
+    "orange", "orangeromania", "yoxo", "yoxomobile", "digi", "digi.romania", "digipunctro", "vodafone",
+    "vodafone.romania", "vodafonero", "telekom", "telekomromania",
+})
 
 
 def first(item: dict[str, Any], *names: str) -> Any:
@@ -59,11 +64,12 @@ def mask_personal(text: str) -> str:
     """The comment without phone numbers, e-mails, profile links and handles of people."""
     text = _PROFILE_LINK.sub("[link]", _EMAIL.sub("[email]", text))
     text = _PHONE.sub("[telefon]", text)
-    return _HANDLE.sub(lambda m: m.group(0) if _is_operator_handle(m.group(1)) else "@utilizator", text)
+    return _HANDLE.sub(_mask_handle, text)
 
 
-def _is_operator_handle(handle: str) -> bool:
-    return any(brand in handle.lower() for brand in ("orange", "yoxo", "digi", "vodafone", "telekom"))
+def _mask_handle(match: re.Match[str]) -> str:
+    handle = match.group(1).rstrip(".")  # "@digi.romania." ends a sentence
+    return match.group(0) if handle.lower() in _OPERATOR_HANDLES else "@utilizator" + match.group(1)[len(handle):]
 
 
 def is_only_tags(text: str) -> bool:
@@ -123,7 +129,7 @@ class MetaCollector(ApifyCollector):
         raise NotImplementedError
 
     def read_post(self, item: ScrubbedItem) -> dict[str, Any]:
-        """`url`, `text`, `created` (datetime or None), `comments` (int or None), `handles` (candidates)."""
+        """`url`, `text`, `created` (datetime or None), `comments` (int), `handles` (candidates)."""
         raise NotImplementedError
 
     def read_comment(self, item: ScrubbedItem) -> dict[str, Any]:
@@ -199,14 +205,13 @@ class MetaCollector(ApifyCollector):
                 dropped["unknown_page"] += 1
             elif data["created"] is not None and data["created"] < since:
                 dropped["old"] += 1
-            elif data["comments"] == 0:
+            elif not data["comments"]:
                 dropped["no_comments"] += 1
             elif self.config.get("skip_contest_posts", True) and is_contest(data["text"]):
                 dropped["contest"] += 1
             else:
-                count = data["comments"] if data["comments"] is not None else UNKNOWN_COMMENTS
                 posts.setdefault(self.post_key(data["url"]),
-                                 Post(data["url"], brand, data["text"], min(count, per_post_cap)))
+                                 Post(data["url"], brand, data["text"], min(data["comments"], per_post_cap)))
         self.logger.info("[%s] %d posts listed, %d kept, dropped %s", self.source, len(items), len(posts), dropped)
         return list(posts.values()), frozenset(own_ids)
 
@@ -217,7 +222,7 @@ class MetaCollector(ApifyCollector):
         created = data["created"]
         if since.tzinfo is None:
             since = since.replace(tzinfo=timezone.utc)
-        text = mask_personal(str(data["text"] or "").strip())
+        text = mask_personal(_INVISIBLE.sub("", str(data["text"] or "")).strip())
         if not data["external_id"] or not text or is_only_tags(text) or created is None or created < since:
             return None
         post = run.posts.get(self.post_key(data["post_url"])) if data["post_url"] else None

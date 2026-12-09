@@ -1,0 +1,69 @@
+{
+  "posts": [
+    {
+      "url": "https://www.instagram.com/p/Df1lAIVou5_/",
+      "shortCode": "Df1lAIVou5_",
+      "id": "4032291778053992063",
+      "type": "Image",
+      "timestamp": "2026-11-17T09:12:00.000Z",
+      "caption": "Vampiri, supereroi, agenți secreți, toți sunt bineveniți în cea mai primitoare rețea. 🤵🏻‍♂️",
+      "commentsCount": 3,
+      "likesCount": 214,
+      "ownerUsername": "digi.romania",
+      "isPinned": false
+    },
+    {
+      "url": "https://www.instagram.com/p/DgZpbmiosCA/",
+      "shortCode": "DgZpbmiosCA",
+      "id": "4042444357257838720",
+      "type": "Image",
+      "timestamp": "2026-12-01T09:22:27.000Z",
+      "caption": "Aproape unii de alții, oriunde am fi. La mulți ani, România!",
+      "commentsCount": 8,
+      "likesCount": 48,
+      "ownerUsername": "digi.romania",
+      "isPinned": false
+    },
+    {
+      "url": "https://www.instagram.com/p/DgFtPILoVIc/",
+      "shortCode": "DgFtPILoVIc",
+      "id": "4036831592677724700",
+      "type": "Image",
+      "timestamp": "2026-11-23T15:31:46.000Z",
+      "caption": "Leonida e pe mâini sigure cu DIGI. 🙌🏻",
+      "commentsCount": 25,
+      "likesCount": 582,
+      "ownerUsername": "digi.romania",
+      "isPinned": false
+    }
+  ],
+  "comments": [
+    {
+      "id": "100000000000001",
+      "text": "Poate portarea la @orangeromania nu la voi",
+      "createdAt": "2026-11-17T13:11:56Z",
+      "likes": 0,
+      "postShortCode": "Df1lAIVou5_",
+      "postId": "4032291778053992063",
+      "postUrl": "https://www.instagram.com/p/Df1lAIVou5_/"
+    },
+    {
+      "id": "100000000000002",
+      "text": "A 6-a luna consecutiva cand creste costul facturii, imi place mie netul vostru dar fortati rau coarda si s-ar putea sa ramaneti doar cu banii de la guvern in ritmul asta...",
+      "createdAt": "2026-12-08T14:45:51Z",
+      "likes": 0,
+      "postShortCode": "DgZpbmiosCA",
+      "postId": "4042444357257838720",
+      "postUrl": "https://www.instagram.com/p/DgZpbmiosCA/"
+    },
+    {
+      "id": "100000000000003",
+      "text": "Cel mai prost internet, semnal, fibră, wifi, tot",
+      "createdAt": "2026-11-24T12:59:49Z",
+      "likes": 1,
+      "postShortCode": "DgFtPILoVIc",
+      "postId": "4036831592677724700",
+      "postUrl": "https://www.instagram.com/p/DgFtPILoVIc/"
+    }
+  ]
+}

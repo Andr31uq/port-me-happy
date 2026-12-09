@@ -3,11 +3,12 @@ Apify client: posts first, then one comment run per brand; personal data; fallba
 
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from pydantic import SecretStr
 
-from collectors import base, facebook, meta
+from collectors import base, facebook, meta, runner
 from collectors.apify import ApifyError
 from settings import settings
 from tests.test_collectors_apify import FakeApify, ok
@@ -35,6 +36,10 @@ def comment(n, post_url="https://www.facebook.com/orangeromania/posts/pfbid1", t
             "author_id": f"u{n}", "author_profile_url": "https://www.facebook.com/ion.popescu",
             "author_profile_picture": "https://scontent/x.jpg", "image_url": None, "media": [],
             "reactions_count": 4, "reaction_types": {"like": 4}, "replies_count": 2, "is_reply": False, "depth": 0, **kw}
+
+
+# 3 real comments and their posts (probes of 2026-12-09), without author fields and with made-up comment ids
+REAL = json.loads((Path(__file__).parent / "fixtures" / "facebook_comments.json").read_text(encoding="utf-8"))
 
 
 def make(outcomes, **overrides):
@@ -82,7 +87,7 @@ def test_posts_not_worth_paying_for_are_left_out():
 def test_no_usable_post_means_no_comment_run():
     collector, client = make({POSTS: [ok([post("orangeromania", 1, 0)])]})
     assert list(collector.collect(SINCE, 80)) == [] and len(client.run_calls()) == 1
-    assert collector.est_cost_usd == pytest.approx(0.001 + 0.005)  # the listing is still logged
+    assert collector.est_cost_usd == pytest.approx(0.002)  # the listing is still logged
 
 
 def test_mapping_and_personal_data():
@@ -98,6 +103,29 @@ def test_mapping_and_personal_data():
     for needle in ("Popescu", "popescu", "scontent", "u77", "author", "0722", "ion@x.ro", "ana.pop"):
         assert needle not in blob
     assert set(m.raw) <= facebook.RAW_KEYS
+
+
+def test_real_results_go_through_the_runner_as_candidates(conn):
+    collector, client = make({POSTS: [ok(REAL["posts"])], MAIN: [ok(REAL["comments"])]})
+    summary = runner.run_collector(conn, collector, SINCE, 50, salt="s")
+    assert (summary.collected, summary.candidates, summary.errors) == (3, 3, 0)
+    assert summary.est_cost_usd == pytest.approx(3 * 0.002 + 0.0002 + 3 * 0.00025)
+    rows = conn.execute("SELECT * FROM raw_mentions ORDER BY created_at").fetchall()
+    assert {(r["source"], r["brand_hint"], r["lang"]) for r in rows} == {("facebook", "orange", "ro")}
+    assert rows[0]["text"].startswith("😂 Voi sunteți ăia cu breșa de securitate")
+    assert rows[0]["parent_title"].startswith("Testează Orange Cybersecure") and len(rows[0]["parent_title"]) <= 150
+    assert rows[0]["created_at"] == "2026-11-29T20:30:34Z" and rows[2]["likes"] == 3 and rows[2]["replies"] == 1
+    asked = client.run_calls()[1][2]["run_input"]["postUrls"]
+    assert len(asked) == 3 and {r["parent_url"] for r in rows} == set(asked)
+    # a second run finds the same comments again and adds nothing
+    again, _ = make({POSTS: [ok(REAL["posts"])], MAIN: [ok(REAL["comments"])]})
+    assert runner.run_collector(conn, again, SINCE, 50, salt="s").new == 0
+
+
+def test_invisible_characters_do_not_hide_a_duplicate():
+    collector, _ = make({POSTS: [ok([post("orangeromania", 1, 30)])], MAIN: [ok([comment(1), comment(2, text="​" + comment(1)["text"])])]})
+    first, second = collector.collect(SINCE, 50)
+    assert first.text == second.text
 
 
 def test_comments_of_the_pages_tags_old_and_empty_comments_are_dropped():

@@ -2,8 +2,9 @@
 
 How it works (two stages, split between brands, personal data): `collectors/meta.py`.
 
-Actors (Apify Store pages and prices read on 2026-12-09):
-* posts:    `apify/instagram-post-scraper` (basic data), fallback `apify/instagram-scraper`.
+Actors (Apify Store prices read, the main ones run live on a FREE account on 2026-12-09):
+* posts:    `apify/instagram-post-scraper` (basic data, $1.70 per 1,000), fallback `apify/instagram-scraper`.
+            Posts shared with an influencer belong to the influencer's account and are left out.
 * comments: `automly/instagram-comments-scraper` ($0.40 per 1,000), fallback `apify/instagram-comment-scraper`
             ($2.60 per 1,000; the official actors give a free account one page, about 15 comments, per post).
             `scrapesmith/instagram-comments-scraper` was rejected: 10 results per run on a free account.
@@ -81,7 +82,7 @@ class InstagramCollector(MetaCollector):
             "url": data.get("url"),
             "text": str(data.get("caption") or ""),
             "created": parse_time(data.get("timestamp")),
-            "comments": as_int(data.get("commentsCount")),
+            "comments": as_int(data.get("commentsCount")) or 0,
             "handles": [data.get("inputUrl"), item.private.get("handle")],
         }
 
