@@ -243,8 +243,9 @@ def _usage_counts(response: Any) -> tuple[int, int, int, int]:
     )
 
 
-def parse_response(response: Any) -> BatchAnalysis:
-    """Validated batch output, or InvalidOutput. Call only after the usage was logged."""
+def response_text(response: Any) -> str:
+    """The text of a structured-output response after the `stop_reason` checks, or InvalidOutput.
+    Shared with analysis/ask.py. Call only after the usage was logged."""
     stop = getattr(response, "stop_reason", None)
     if stop == "refusal":
         details = getattr(response, "stop_details", None)
@@ -256,6 +257,12 @@ def parse_response(response: Any) -> BatchAnalysis:
     text = "".join(b.text for b in getattr(response, "content", []) if getattr(b, "type", None) == "text")
     if not text.strip():
         raise InvalidOutput("no text block in response")
+    return text
+
+
+def parse_response(response: Any) -> BatchAnalysis:
+    """Validated batch output, or InvalidOutput. Call only after the usage was logged."""
+    text = response_text(response)
     try:
         return BatchAnalysis.model_validate_json(text)
     except ValidationError as exc:
