@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     # --- models (CLAUDE.md rule 8: read from .env, never hardcoded) ---
     extract_model: str | None = None
     chat_model: str | None = None
+    # Local sentence-embedding model (fastembed, CPU) for the semantic search of „Întreabă datele"
+    # (analysis/rag.py). The Docker image bakes this model in at build time (backend/Dockerfile, ARG
+    # EMBED_MODEL): a different value there needs a rebuild of the image and of the index.
+    embed_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
     # --- prices, USD per million tokens (from the Anthropic pricing page) ---
     price_in_per_mtok_haiku: float | None = None
