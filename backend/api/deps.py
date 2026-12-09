@@ -20,8 +20,16 @@ _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def get_conn() -> Iterator[sqlite3.Connection]:
-    """Read-only connection (mode=ro). `norm()` is a pure helper for diacritic-insensitive search."""
-    conn = db.connect(read_only=True)
+    """Read-only connection (mode=ro). `norm()` is a pure helper for diacritic-insensitive search.
+
+    The same as `db.connect(read_only=True)`, but usable from another thread: FastAPI runs this dependency
+    and the route in a thread pool, not always on the same thread, and SQLite refuses that by default (500
+    under simultaneous requests). One request never uses its connection from two threads at once.
+    """
+    uri = f"{db.read_path().resolve().as_uri()}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True, timeout=db.BUSY_TIMEOUT_MS / 1000, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute(f"PRAGMA busy_timeout={db.BUSY_TIMEOUT_MS}")
     conn.create_function("norm", 1, lambda v: db.normalize_text(v) if v else "", deterministic=True)
     try:
         yield conn

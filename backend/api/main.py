@@ -29,7 +29,13 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Port Me Happy! API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        # Lane 3 development server, next to the Docker stack
+        "http://localhost:3100",
+        "http://127.0.0.1:3100",
+    ],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
@@ -55,9 +61,23 @@ def health() -> Health:
     return Health(status="ok", demo_mode=settings.demo_mode, mentions=mentions, analyzed=analyzed)
 
 
-from .routes import market, matrix, mentions, overview  # noqa: E402
+from .routes import (  # noqa: E402
+    alerts,
+    ask,
+    collect,
+    geo,
+    market,
+    matrix,
+    mentions,
+    migrations,
+    overview,
+    quality,
+    retention,
+)
 
-for _module in (overview, matrix, market, mentions):
+for _module in (
+    overview, matrix, market, mentions, collect, retention, migrations, geo, alerts, quality, ask,
+):  # fmt: skip
     router.include_router(_module.router)
 
 app.include_router(router)

@@ -1,6 +1,435 @@
 {
   "components": {
     "schemas": {
+      "AlertOut": {
+        "properties": {
+          "baseline_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Mean"
+          },
+          "baseline_std": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Std"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "county": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "mentions_n": {
+            "title": "Mentions N",
+            "type": "integer"
+          },
+          "neg_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neg Count"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/AlertQuote"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "window_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window End"
+          },
+          "window_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Window Start"
+          },
+          "z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z"
+          }
+        },
+        "required": [
+          "id",
+          "brand",
+          "category",
+          "county",
+          "window_start",
+          "window_end",
+          "neg_count",
+          "baseline_mean",
+          "baseline_std",
+          "z",
+          "summary",
+          "created_at",
+          "mentions_n",
+          "quotes"
+        ],
+        "title": "AlertOut",
+        "type": "object"
+      },
+      "AlertQuote": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "mention_id": {
+            "title": "Mention Id",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "mention_id",
+          "quote",
+          "url",
+          "source",
+          "created_at"
+        ],
+        "title": "AlertQuote",
+        "type": "object"
+      },
+      "Alerts": {
+        "properties": {
+          "as_of": {
+            "title": "As Of",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "older_n": {
+            "title": "Older N",
+            "type": "integer"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hours",
+          "since",
+          "as_of",
+          "items",
+          "older_n"
+        ],
+        "title": "Alerts",
+        "type": "object"
+      },
+      "AskFailure": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/AskProblem"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "AskFailure",
+        "type": "object"
+      },
+      "AskProblem": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "reason"
+        ],
+        "title": "AskProblem",
+        "type": "object"
+      },
+      "AskQuote": {
+        "description": "A real mention quoted as evidence. `mention_id` / `url` let a snapshot export match it to its source.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 8601 UTC",
+            "title": "Created At"
+          },
+          "mention_id": {
+            "title": "Mention Id",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "mention_id",
+          "text"
+        ],
+        "title": "AskQuote",
+        "type": "object"
+      },
+      "AskRequest": {
+        "properties": {
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest",
+        "type": "object"
+      },
+      "AskResponse": {
+        "description": "What `POST /ask` returns and what is stored (as JSON) in `ask_cache.response_json`.",
+        "properties": {
+          "answer": {
+            "description": "Romanian, with figures taken from `rows`",
+            "title": "Answer",
+            "type": "string"
+          },
+          "cached": {
+            "default": false,
+            "description": "true = served from ask_cache (offline / budget reached)",
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "chart": {
+            "enum": [
+              "bar",
+              "line",
+              "table",
+              "map"
+            ],
+            "title": "Chart",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "created_at": {
+            "description": "ISO 8601 UTC, when the answer was computed",
+            "title": "Created At",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "quotes": {
+            "description": "at most 3",
+            "items": {
+              "$ref": "#/components/schemas/AskQuote"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "rows": {
+            "description": "at most 500 rows of JSON scalars, in `columns` order",
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sql": {
+            "description": "the single validated SELECT that was run",
+            "title": "Sql",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "sql",
+          "columns",
+          "rows",
+          "chart",
+          "quotes",
+          "created_at"
+        ],
+        "title": "AskResponse",
+        "type": "object"
+      },
       "BrandKpi": {
         "properties": {
           "avg_sentiment": {
@@ -128,6 +557,313 @@
         "title": "BrandKpi",
         "type": "object"
       },
+      "BrandProblems": {
+        "properties": {
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "counties": {
+            "items": {
+              "$ref": "#/components/schemas/CountyStats"
+            },
+            "title": "Counties",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "brand",
+          "label",
+          "counties"
+        ],
+        "title": "BrandProblems",
+        "type": "object"
+      },
+      "Budget": {
+        "properties": {
+          "limit_usd": {
+            "title": "Limit Usd",
+            "type": "number"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "spent_usd",
+          "limit_usd"
+        ],
+        "title": "Budget",
+        "type": "object"
+      },
+      "Budgets": {
+        "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/Budget"
+          },
+          "apify": {
+            "$ref": "#/components/schemas/Budget"
+          },
+          "chat": {
+            "$ref": "#/components/schemas/Budget"
+          }
+        },
+        "required": [
+          "analysis",
+          "chat",
+          "apify"
+        ],
+        "title": "Budgets",
+        "type": "object"
+      },
+      "CollectAccepted": {
+        "properties": {
+          "already_active": {
+            "title": "Already Active",
+            "type": "boolean"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "already_active"
+        ],
+        "title": "CollectAccepted",
+        "type": "object"
+      },
+      "CollectRequestOut": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items_analyzed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items Analyzed"
+          },
+          "items_new": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items New"
+          },
+          "requested_at": {
+            "title": "Requested At",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "status",
+          "requested_at",
+          "started_at",
+          "finished_at",
+          "items_new",
+          "items_analyzed",
+          "error"
+        ],
+        "title": "CollectRequestOut",
+        "type": "object"
+      },
+      "CollectSource": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "enabled"
+        ],
+        "title": "CollectSource",
+        "type": "object"
+      },
+      "CollectSources": {
+        "properties": {
+          "demo_mode": {
+            "title": "Demo Mode",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CollectSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "demo_mode",
+          "sources"
+        ],
+        "title": "CollectSources",
+        "type": "object"
+      },
+      "CountyStats": {
+        "properties": {
+          "avg_sentiment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Sentiment"
+          },
+          "churn_n": {
+            "title": "Churn N",
+            "type": "integer"
+          },
+          "churn_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Churn Pct"
+          },
+          "county": {
+            "title": "County",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "negative_n": {
+            "title": "Negative N",
+            "type": "integer"
+          },
+          "negative_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Negative Pct"
+          },
+          "top_negative_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Negative Category"
+          },
+          "top_negative_n": {
+            "title": "Top Negative N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "county",
+          "n",
+          "avg_sentiment",
+          "churn_n",
+          "churn_pct",
+          "negative_n",
+          "negative_pct",
+          "top_negative_category",
+          "top_negative_n"
+        ],
+        "title": "CountyStats",
+        "type": "object"
+      },
       "CustomerCount": {
         "properties": {
           "as_of": {
@@ -149,6 +885,203 @@
           "source"
         ],
         "title": "CustomerCount",
+        "type": "object"
+      },
+      "ExtractionModel": {
+        "properties": {
+          "analyzed": {
+            "title": "Analyzed",
+            "type": "integer"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          }
+        },
+        "required": [
+          "model",
+          "prompt_version",
+          "analyzed"
+        ],
+        "title": "ExtractionModel",
+        "type": "object"
+      },
+      "FieldAccuracy": {
+        "properties": {
+          "accuracy_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy Pct"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "passes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passes"
+          },
+          "threshold_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold Pct"
+          }
+        },
+        "required": [
+          "field",
+          "n",
+          "correct",
+          "accuracy_pct",
+          "threshold_pct",
+          "passes"
+        ],
+        "title": "FieldAccuracy",
+        "type": "object"
+      },
+      "Geo": {
+        "properties": {
+          "counties": {
+            "items": {
+              "$ref": "#/components/schemas/CountyStats"
+            },
+            "title": "Counties",
+            "type": "array"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/GeoCoverage"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/BrandProblems"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "coverage",
+          "counties",
+          "problems"
+        ],
+        "title": "Geo",
+        "type": "object"
+      },
+      "GeoCoverage": {
+        "properties": {
+          "pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct"
+          },
+          "relevant": {
+            "title": "Relevant",
+            "type": "integer"
+          },
+          "with_county": {
+            "title": "With County",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "relevant",
+          "with_county",
+          "pct"
+        ],
+        "title": "GeoCoverage",
+        "type": "object"
+      },
+      "GoldReport": {
+        "properties": {
+          "mentions": {
+            "title": "Mentions",
+            "type": "integer"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelQuality"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "not_relevant": {
+            "title": "Not Relevant",
+            "type": "integer"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "relevant": {
+            "title": "Relevant",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mentions",
+          "relevant",
+          "not_relevant",
+          "models",
+          "recommendation"
+        ],
+        "title": "GoldReport",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -190,6 +1123,54 @@
           "analyzed"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "LlmUsage": {
+        "properties": {
+          "cache_read_tokens": {
+            "title": "Cache Read Tokens",
+            "type": "integer"
+          },
+          "cache_write_tokens": {
+            "title": "Cache Write Tokens",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "purpose",
+          "calls",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens",
+          "cost_usd"
+        ],
+        "title": "LlmUsage",
         "type": "object"
       },
       "Market": {
@@ -515,6 +1496,157 @@
         "title": "MentionsPage",
         "type": "object"
       },
+      "MigrationFlow": {
+        "properties": {
+          "from_brand": {
+            "title": "From Brand",
+            "type": "string"
+          },
+          "from_label": {
+            "title": "From Label",
+            "type": "string"
+          },
+          "in_chart": {
+            "title": "In Chart",
+            "type": "boolean"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "declared",
+              "considering"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "to_brand": {
+            "title": "To Brand",
+            "type": "string"
+          },
+          "to_label": {
+            "title": "To Label",
+            "type": "string"
+          },
+          "top_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Reason"
+          },
+          "top_reason_n": {
+            "title": "Top Reason N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "from_brand",
+          "to_brand",
+          "from_label",
+          "to_label",
+          "status",
+          "n",
+          "top_reason",
+          "top_reason_n",
+          "in_chart"
+        ],
+        "title": "MigrationFlow",
+        "type": "object"
+      },
+      "MigrationLink": {
+        "properties": {
+          "from_brand": {
+            "title": "From Brand",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "to_brand": {
+            "title": "To Brand",
+            "type": "string"
+          },
+          "top_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Reason"
+          },
+          "top_reason_n": {
+            "title": "Top Reason N",
+            "type": "integer"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "from_brand",
+          "to_brand",
+          "value",
+          "top_reason",
+          "top_reason_n"
+        ],
+        "title": "MigrationLink",
+        "type": "object"
+      },
+      "MigrationNode": {
+        "properties": {
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "from",
+              "to"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "brand",
+          "label",
+          "side",
+          "value"
+        ],
+        "title": "MigrationNode",
+        "type": "object"
+      },
       "MigrationOut": {
         "properties": {
           "from_brand": {
@@ -557,6 +1689,118 @@
           "status"
         ],
         "title": "MigrationOut",
+        "type": "object"
+      },
+      "Migrations": {
+        "properties": {
+          "considering_n": {
+            "title": "Considering N",
+            "type": "integer"
+          },
+          "declared_n": {
+            "title": "Declared N",
+            "type": "integer"
+          },
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationFlow"
+            },
+            "title": "Flows",
+            "type": "array"
+          },
+          "in_chart_n": {
+            "title": "In Chart N",
+            "type": "integer"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes",
+          "links",
+          "flows",
+          "declared_n",
+          "considering_n",
+          "in_chart_n"
+        ],
+        "title": "Migrations",
+        "type": "object"
+      },
+      "ModelQuality": {
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost_per_1000_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per 1000 Usd"
+          },
+          "cost_usd": {
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldAccuracy"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "with_prediction": {
+            "title": "With Prediction",
+            "type": "integer"
+          },
+          "without_prediction": {
+            "title": "Without Prediction",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "prompt_version",
+          "with_prediction",
+          "without_prediction",
+          "fields",
+          "calls",
+          "cost_usd",
+          "cost_per_1000_usd"
+        ],
+        "title": "ModelQuality",
         "type": "object"
       },
       "OpinionOut": {
@@ -663,6 +1907,247 @@
         "title": "Overview",
         "type": "object"
       },
+      "Quality": {
+        "properties": {
+          "budgets": {
+            "$ref": "#/components/schemas/Budgets"
+          },
+          "extract_cost_per_1000_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extract Cost Per 1000 Usd"
+          },
+          "extraction_models": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractionModel"
+            },
+            "title": "Extraction Models",
+            "type": "array"
+          },
+          "gold": {
+            "$ref": "#/components/schemas/GoldReport"
+          },
+          "llm": {
+            "items": {
+              "$ref": "#/components/schemas/LlmUsage"
+            },
+            "title": "Llm",
+            "type": "array"
+          },
+          "llm_total_usd": {
+            "title": "Llm Total Usd",
+            "type": "number"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "runs_total": {
+            "title": "Runs Total",
+            "type": "integer"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkipCount"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceVolume"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sources",
+          "skipped",
+          "runs",
+          "runs_total",
+          "llm",
+          "llm_total_usd",
+          "extract_cost_per_1000_usd",
+          "extraction_models",
+          "budgets",
+          "gold"
+        ],
+        "title": "Quality",
+        "type": "object"
+      },
+      "Reason": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "created_at_estimated": {
+            "title": "Created At Estimated",
+            "type": "boolean"
+          },
+          "mention_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mention Id"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "pct": {
+            "title": "Pct",
+            "type": "number"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "category",
+          "n",
+          "pct",
+          "quote",
+          "url",
+          "mention_id",
+          "source",
+          "created_at",
+          "created_at_estimated"
+        ],
+        "title": "Reason",
+        "type": "object"
+      },
+      "Retention": {
+        "properties": {
+          "barrier": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Barrier",
+            "type": "array"
+          },
+          "barrier_n": {
+            "title": "Barrier N",
+            "type": "integer"
+          },
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "pull": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Pull",
+            "type": "array"
+          },
+          "pull_n": {
+            "title": "Pull N",
+            "type": "integer"
+          },
+          "push": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Push",
+            "type": "array"
+          },
+          "push_n": {
+            "title": "Push N",
+            "type": "integer"
+          },
+          "stay": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "title": "Stay",
+            "type": "array"
+          },
+          "stay_n": {
+            "title": "Stay N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "brand",
+          "label",
+          "n",
+          "stay",
+          "push",
+          "pull",
+          "barrier",
+          "stay_n",
+          "push_n",
+          "pull_n",
+          "barrier_n"
+        ],
+        "title": "Retention",
+        "type": "object"
+      },
       "RisingTopic": {
         "properties": {
           "avg_sentiment": {
@@ -738,6 +2223,108 @@
         "title": "RisingWindow",
         "type": "object"
       },
+      "RunOut": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "est_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Cost Usd"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "items_new": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items New"
+          },
+          "items_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items Total"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "status",
+          "started_at",
+          "finished_at",
+          "items_new",
+          "items_total",
+          "est_cost_usd",
+          "error"
+        ],
+        "title": "RunOut",
+        "type": "object"
+      },
       "SegmentCounts": {
         "properties": {
           "b2b": {
@@ -782,6 +2369,96 @@
           "source"
         ],
         "title": "SegmentsMeta",
+        "type": "object"
+      },
+      "SkipCount": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "n"
+        ],
+        "title": "SkipCount",
+        "type": "object"
+      },
+      "SourceVolume": {
+        "properties": {
+          "analyzed": {
+            "title": "Analyzed",
+            "type": "integer"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "collect_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collect Cost Usd"
+          },
+          "collected": {
+            "title": "Collected",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "newest_mention_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Mention At"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "relevant": {
+            "title": "Relevant",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "collected",
+          "candidates",
+          "analyzed",
+          "relevant",
+          "pending",
+          "failed",
+          "newest_mention_at",
+          "runs",
+          "collect_cost_usd"
+        ],
+        "title": "SourceVolume",
         "type": "object"
       },
       "Totals": {
@@ -895,6 +2572,429 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/alerts": {
+      "get": {
+        "description": "Alerts whose window ends in the last `hours`, strongest first. Only `brands` and `county` filter them.\n\nThe age of an alert is the end of its window, not the moment it was computed: a backtest run today\nover last month's data is an old alert, not a new one.",
+        "operationId": "alerts_api_alerts_get",
+        "parameters": [
+          {
+            "description": "length of the interval",
+            "in": "query",
+            "name": "hours",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "description": "length of the interval",
+              "maximum": 17568,
+              "minimum": 1,
+              "title": "Hours",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "From"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "To"
+            }
+          },
+          {
+            "description": "comma-separated brand ids from brands.yaml",
+            "in": "query",
+            "name": "brands",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated brand ids from brands.yaml",
+              "title": "Brands"
+            }
+          },
+          {
+            "description": "comma-separated source ids",
+            "in": "query",
+            "name": "sources",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated source ids",
+              "title": "Sources"
+            }
+          },
+          {
+            "description": "county code from geo_ro.yaml, e.g. BC",
+            "in": "query",
+            "name": "county",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "county code from geo_ro.yaml, e.g. BC",
+              "title": "County"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alerts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Alerts"
+      }
+    },
+    "/api/ask": {
+      "post": {
+        "description": "Answer one question in Romanian from the analysed data. Blocking (two model calls), so a sync route.\n\n422 with `detail = {code, message, reason}` when the question is empty, too long or cannot become a\nsafe query; 503 when no live answer is possible and the question has no saved answer.",
+        "operationId": "ask_api_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Ask"
+      }
+    },
+    "/api/collect/requests/{request_id}": {
+      "get": {
+        "description": "State of one request: queued, running, done or failed. 404 when it does not exist.",
+        "operationId": "collect_request_api_collect_requests__request_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "minimum": 1,
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Collect Request"
+      }
+    },
+    "/api/collect/sources": {
+      "get": {
+        "description": "Which sources the \"Refresh live\" button may use right now.",
+        "operationId": "collect_sources_api_collect_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectSources"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Collect Sources"
+      }
+    },
+    "/api/collect/{source}": {
+      "post": {
+        "description": "Queue a live collection for one source and answer immediately.\n\n422 unknown source; 409 in DEMO_MODE or when the source is disabled/paused in sources.yaml; 503 when\nthe worker holds the write lock longer than the busy timeout. A source\nthat already has a queued or running request gets that one back, so a double click costs nothing\n(each YouTube refresh spends ~1,200 quota units, RISKS R-51).",
+        "operationId": "collect_api_collect__source__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "title": "Source",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Collect"
+      }
+    },
+    "/api/geo": {
+      "get": {
+        "description": "Per county: n, mean sentiment, % churn and the dominant negative category (§8 definitions).\n\nA mention counts when its county is known and it has an opinion about one of the selected operators\n(orange, yoxo, digi, vodafone). % churn = mentions in which one of them is the operator left / n.\n`problems` ranks, for each selected operator, the counties by negative mentions (then by lower\nsentiment). `coverage` says how many relevant mentions have a known county (RISKS R-08); it ignores\nthe `county` filter, which would make it 100% by construction.",
+        "operationId": "geo_api_geo_get",
+        "parameters": [
+          {
+            "description": "one operator; missing = all in the `brands` filter",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "one operator; missing = all in the `brands` filter",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "From"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "To"
+            }
+          },
+          {
+            "description": "comma-separated brand ids from brands.yaml",
+            "in": "query",
+            "name": "brands",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated brand ids from brands.yaml",
+              "title": "Brands"
+            }
+          },
+          {
+            "description": "comma-separated source ids",
+            "in": "query",
+            "name": "sources",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated source ids",
+              "title": "Sources"
+            }
+          },
+          {
+            "description": "county code from geo_ro.yaml, e.g. BC",
+            "in": "query",
+            "name": "county",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "county code from geo_ro.yaml, e.g. BC",
+              "title": "County"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Geo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Geo"
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",
@@ -1059,7 +3159,7 @@
     },
     "/api/mentions": {
       "get": {
-        "description": "Relevant, analysed mentions, newest first, each with all of its opinions.\n\nMention-level filters: period, `sources` / `source` (both apply), `county`. Opinion-level filters\n(`brands`, `brand`, `category`, `driver`) must hold on the same opinion of the mention. The returned\n`opinions` are always all the mention's opinions, not only the matching ones. `q` is a\ncase- and diacritic-insensitive substring search in the text and the summary.",
+        "description": "Relevant, analysed mentions, newest first, each with all of its opinions.\n\nMention-level filters: period, `sources` / `source` (both apply), `county`. Opinion-level filters\n(`brands`, `brand`, `category`, `driver`) must hold on the same opinion of the mention. The returned\n`opinions` are always all the mention's opinions, not only the matching ones. `q` is a\ncase- and diacritic-insensitive substring search in the text and the summary. The `migration_*`\nparameters select the mentions behind one flow of /migrations (called without `brands`, which here\nfilters opinions, not the operators of the move).",
         "operationId": "mentions_api_mentions_get",
         "parameters": [
           {
@@ -1135,6 +3235,60 @@
             }
           },
           {
+            "description": "operator left; 'unknown' = not named",
+            "in": "query",
+            "name": "migration_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "operator left; 'unknown' = not named",
+              "title": "Migration From"
+            }
+          },
+          {
+            "description": "operator chosen; 'unknown' = not named",
+            "in": "query",
+            "name": "migration_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "operator chosen; 'unknown' = not named",
+              "title": "Migration To"
+            }
+          },
+          {
+            "description": "declared|considering",
+            "in": "query",
+            "name": "migration_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "declared|considering",
+              "title": "Migration Status"
+            }
+          },
+          {
             "description": "text search in text and summary, diacritics ignored",
             "in": "query",
             "name": "q",
@@ -1158,6 +3312,7 @@
             "required": false,
             "schema": {
               "default": 1,
+              "maximum": 1000000,
               "minimum": 1,
               "title": "Page",
               "type": "integer"
@@ -1291,6 +3446,127 @@
         "summary": "Mentions"
       }
     },
+    "/api/migrations": {
+      "get": {
+        "description": "Moves grouped by (from, to, status), with the dominant reason (§8).\n\nThe chart (`nodes`, `links`) holds only `declared` moves between two different, known operators.\nLoops (from = to), moves with an unnamed side and moves *to* Telekom (taken over, origin only) stay\nin `flows`, with `in_chart = false`; so do the `considering` moves.\nDominant reason = the category found in most of the flow's mentions among PUSH opinions about the\noperator left and PULL opinions about the operator chosen; ties go to the first key in alphabetical order.\nThe `brands` filter keeps flows that start from or arrive at one of the brands.",
+        "operationId": "migrations_api_migrations_get",
+        "parameters": [
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "From"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "To"
+            }
+          },
+          {
+            "description": "comma-separated brand ids from brands.yaml",
+            "in": "query",
+            "name": "brands",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated brand ids from brands.yaml",
+              "title": "Brands"
+            }
+          },
+          {
+            "description": "comma-separated source ids",
+            "in": "query",
+            "name": "sources",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated source ids",
+              "title": "Sources"
+            }
+          },
+          {
+            "description": "county code from geo_ro.yaml, e.g. BC",
+            "in": "query",
+            "name": "county",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "county code from geo_ro.yaml, e.g. BC",
+              "title": "County"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Migrations"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Migrations"
+      }
+    },
     "/api/overview": {
       "get": {
         "description": "KPI per brand (orange, yoxo, digi, vodafone), weekly trend and rising topics.\n\nInterpretations of ARHITECTURE §8 (and the `totals` block, which is an addition to the §10 table):\n- `totals` uses period, source and county filters only (brands do not exist before analysis);\n  `collected` = all raw_mentions, `candidates` = is_candidate = 1, `analyzed` = rows in analyses,\n  `relevant` = analyses.is_relevant = 1. County = analyses.county, else raw_mentions.place_county.\n- Volume `n` = distinct relevant mentions with at least one opinion about the brand.\n- Share of voice = n / all relevant mentions in the filter (`relevant_total`); mentions can cite several\n  brands, so the shares do not sum to 100. The `brands` filter does not change the denominator.\n- % churn: denominator = n. Numerator = those mentions with churn_intent considering/decided/done where\n  the brand is the operator left (migration_from = brand, or migration_from empty and the brand has a\n  PUSH opinion in the mention). The mention must also have an opinion about the brand.\n- Noise per 1M = n / mobile customers (millions); null for yoxo (no separate customer figure) and for\n  brands without one. It is over the selected period, not annualised.\n- Trend: weekly (Monday, UTC), excludes mentions with created_at_estimated = 1.\n- Rising topics: categories whose distinct-mention count in the last 7 days grew over the 7 days before\n  (the window ends at the `to` filter, else at the newest relevant mention). Top 5 by absolute growth.\n- Percentages are 0..100, rounded to 1 decimal; sentiment is rounded to 3 decimals.",
@@ -1410,6 +3686,157 @@
           }
         },
         "summary": "Overview"
+      }
+    },
+    "/api/quality": {
+      "get": {
+        "description": "Figures straight from `raw_mentions`, `collection_runs`, `llm_usage` and the gold set. No filters apply.\n\n`extract_cost_per_1000_usd` divides all logged extraction cost (retries included) by the analysed\nmentions, so it is what a thousand mentions really cost; null until something was analysed and logged.",
+        "operationId": "quality_api_quality_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quality"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Quality"
+      }
+    },
+    "/api/retention": {
+      "get": {
+        "description": "Distribution of the reasons (categories) per driver for one operator, each with a real quote (§8).\n\nAll four lists read opinions about `brand`: STAY = why its customers stay, PUSH = why they leave,\nBARRIER = what keeps them from leaving, PULL = what attracts other operators' customers to it.\n`n` counts distinct mentions per (driver, category); `pct` = n / sum of n in the same driver.\nThe quote is the opinion's `evidence` from the mention with the highest `confidence`; mentions with a\nlink come first, so a reason has no link only when none of its mentions has one.\nGlobal filters apply, except `brands` (the screen shows one operator at a time).",
+        "operationId": "retention_api_retention_get",
+        "parameters": [
+          {
+            "description": "operator: orange, yoxo, digi or vodafone",
+            "in": "query",
+            "name": "brand",
+            "required": true,
+            "schema": {
+              "description": "operator: orange, yoxo, digi or vodafone",
+              "title": "Brand",
+              "type": "string"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "From"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "To"
+            }
+          },
+          {
+            "description": "comma-separated brand ids from brands.yaml",
+            "in": "query",
+            "name": "brands",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated brand ids from brands.yaml",
+              "title": "Brands"
+            }
+          },
+          {
+            "description": "comma-separated source ids",
+            "in": "query",
+            "name": "sources",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated source ids",
+              "title": "Sources"
+            }
+          },
+          {
+            "description": "county code from geo_ro.yaml, e.g. BC",
+            "in": "query",
+            "name": "county",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "county code from geo_ro.yaml, e.g. BC",
+              "title": "County"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Retention"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retention"
       }
     }
   }

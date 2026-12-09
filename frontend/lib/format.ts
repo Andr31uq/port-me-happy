@@ -51,3 +51,23 @@ export function formatCount(n: number, singular: string, plural: string): string
   const needsDe = Math.abs(n) >= 20 && (lastTwo === 0 || lastTwo >= 20);
   return `${formatInteger(n)} ${needsDe ? "de " : ""}${plural}`;
 }
+
+/** Sentiment in -1..1 with an explicit sign, e.g. "-0,45". */
+export function formatSentiment(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "n/a";
+  return new Intl.NumberFormat("ro-RO", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  }).format(value);
+}
+
+/** US dollars, e.g. "1,25 $"; small amounts keep four decimals so a real cost never reads as zero. */
+export function formatUsd(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "n/a";
+  const digits = value !== 0 && Math.abs(value) < 0.1 ? 4 : 2;
+  return `${new Intl.NumberFormat("ro-RO", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value)} $`;
+}

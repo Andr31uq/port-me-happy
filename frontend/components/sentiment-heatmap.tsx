@@ -2,10 +2,10 @@
 
 import { useRef } from "react";
 
-import { CellQuotesSheet, useCellQuotes } from "@/components/cell-quotes-sheet";
+import { MentionsSheet, useMentionsSheet } from "@/components/mentions-sheet";
 import { useGlobalFilters } from "@/lib/use-filters";
 import { BRAND_OPTIONS } from "@/lib/filters";
-import { formatInteger, isSmallSample } from "@/lib/format";
+import { formatInteger, formatSentiment, isSmallSample } from "@/lib/format";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import type { components } from "@/types/api";
 import { cn } from "@/lib/utils";
@@ -23,19 +23,14 @@ function cellColor(sentiment: number): string {
   return `color-mix(in oklab, ${MID}, ${sentiment < 0 ? NEG : POS} ${Math.round(t * 100)}%)`;
 }
 
-function formatSentiment(value: number): string {
-  return new Intl.NumberFormat("ro-RO", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-    signDisplay: "exceptZero",
-  }).format(value);
-}
-
 export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
   const { filters } = useGlobalFilters();
-  const quotes = useCellQuotes(filters);
+  const quotes = useMentionsSheet(filters);
   // Remembers the clicked cell so focus can return to it when the panel closes.
   const lastTrigger = useRef<HTMLElement | null>(null);
+  const brands = BRAND_OPTIONS.filter(
+    (b) => filters.brands.length === 0 || filters.brands.includes(b.id)
+  );
   const find = (brand: string, category: string) =>
     cells.find((c) => c.brand === brand && c.category === category);
 
@@ -51,7 +46,7 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
               <th className="p-2 text-left font-medium text-muted-foreground" scope="col">
                 Categorie
               </th>
-              {BRAND_OPTIONS.map((brand) => (
+              {brands.map((brand) => (
                 <th className="p-2 text-center font-medium" key={brand.id} scope="col">
                   {brand.label}
                 </th>
@@ -64,7 +59,7 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
                 <th className="p-2 text-left font-normal" scope="row">
                   {label}
                 </th>
-                {BRAND_OPTIONS.map((brand) => {
+                {brands.map((brand) => {
                   const cell = find(brand.id, key);
                   if (!cell || cell.avg_sentiment === null) {
                     return (
@@ -89,7 +84,11 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
                         )}
                         onClick={(event) => {
                           lastTrigger.current = event.currentTarget;
-                          quotes.open({ brand: brand.id, category: key });
+                          quotes.open({
+                            title: `${brandName} · ${label}`,
+                            query: { brand: brand.id, category: key },
+                            matches: (o) => o.brand === brand.id && o.category === key,
+                          });
                         }}
                         style={{ background: cellColor(cell.avg_sentiment) }}
                         title={
@@ -124,13 +123,13 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
         <span>Pozitiv</span>
         <span className="ml-2">Estompat: eșantion mic (n sub 10). n/a: fără date. Click pe o celulă: citatele.</span>
       </div>
-      <CellQuotesSheet
-        cell={quotes.cell}
+      <MentionsSheet
         onClose={quotes.close}
         onMore={quotes.more}
         onRetry={quotes.retry}
         state={quotes.state}
         returnFocusTo={lastTrigger}
+        target={quotes.target}
       />
     </div>
   );

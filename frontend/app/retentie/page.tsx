@@ -1,9 +1,44 @@
 import type { Metadata } from "next";
 
-import { ScreenPage } from "@/components/screen";
+import { OperatorTabs } from "@/components/operator-tabs";
+import { RetentionBoard } from "@/components/retention-board";
+import { EmptyState, ErrorNotice, ScreenPage } from "@/components/screen";
+import { apiGet } from "@/lib/api";
+import { BRAND_OPTIONS } from "@/lib/filters";
+import { formatCount } from "@/lib/format";
+import { filtersFromPage, pageParam, type PageSearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "Rămân / Pleacă" };
 
-export default function Page() {
-  return <ScreenPage path="/retentie" />;
+export default async function Page({ searchParams }: { searchParams: PageSearchParams }) {
+  const filters = await filtersFromPage(searchParams);
+  const wanted = await pageParam(searchParams, "operator");
+  const operators =
+    filters.brands.length > 0
+      ? BRAND_OPTIONS.filter((b) => filters.brands.includes(b.id))
+      : BRAND_OPTIONS;
+  const operator = operators.find((b) => b.id === wanted) ?? operators[0];
+  const result = await apiGet("/api/retention", { filters, query: { brand: operator.id } });
+
+  return (
+    <ScreenPage path="/retentie">
+      <OperatorTabs options={operators} selected={operator.id} />
+      {!result.ok ? (
+        <ErrorNotice message={result.error.message} />
+      ) : result.data.n === 0 ? (
+        <EmptyState
+          hint="Motivele apar după ce mențiunile colectate sunt analizate. Dacă ai filtre active, încearcă o perioadă mai lungă."
+          title={`Nicio mențiune analizată despre ${operator.label} în filtrul ales`}
+        />
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Din {formatCount(result.data.n, "mențiune", "mențiuni")} cu opinii despre {operator.label}.
+            Procentul e ponderea motivului în lista lui. Click pe un motiv: toate mențiunile.
+          </p>
+          <RetentionBoard data={result.data} />
+        </>
+      )}
+    </ScreenPage>
+  );
 }

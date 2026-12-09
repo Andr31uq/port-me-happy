@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from db import db
-from db.models import CATEGORIES, DRIVERS, SOURCES
+from db.models import BRANDS, CATEGORIES, DRIVERS, SOURCES
 
 from .. import config
 from ..deps import Conn, FiltersDep, check_choice, iso_z
@@ -17,6 +17,7 @@ from ..deps import Conn, FiltersDep, check_choice, iso_z
 router = APIRouter()
 
 MAX_PAGE_SIZE = 100
+MAX_PAGE = 1_000_000  # keeps the OFFSET inside SQLite's integers
 
 
 class OpinionOut(BaseModel):
@@ -79,8 +80,11 @@ def mentions(
     category: Annotated[str | None, Query(description="taxonomy category key")] = None,
     driver: Annotated[str | None, Query(description="PUSH|PULL|STAY|BARRIER|NONE")] = None,
     source: Annotated[str | None, Query(description="single source id")] = None,
+    migration_from: Annotated[str | None, Query(description="operator left; 'unknown' = not named")] = None,
+    migration_to: Annotated[str | None, Query(description="operator chosen; 'unknown' = not named")] = None,
+    migration_status: Annotated[str | None, Query(description="declared|considering")] = None,
     q: Annotated[str | None, Query(description="text search in text and summary, diacritics ignored")] = None,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = 20,
 ) -> MentionsPage:
     """Relevant, analysed mentions, newest first, each with all of its opinions.
@@ -88,18 +92,30 @@ def mentions(
     Mention-level filters: period, `sources` / `source` (both apply), `county`. Opinion-level filters
     (`brands`, `brand`, `category`, `driver`) must hold on the same opinion of the mention. The returned
     `opinions` are always all the mention's opinions, not only the matching ones. `q` is a
-    case- and diacritic-insensitive substring search in the text and the summary.
+    case- and diacritic-insensitive substring search in the text and the summary. The `migration_*`
+    parameters select the mentions behind one flow of /migrations (called without `brands`, which here
+    filters opinions, not the operators of the move).
     """
     check_choice("brand", brand, set(config.brands()))
     check_choice("category", category, CATEGORIES)
     check_choice("driver", driver, DRIVERS)
     check_choice("source", source, SOURCES)
+    check_choice("migration_from", migration_from, {*BRANDS, "unknown"})
+    check_choice("migration_to", migration_to, {*BRANDS, "unknown"})
+    check_choice("migration_status", migration_status, ("declared", "considering"))
 
     cond, params = f.clauses()
     cond.insert(0, "a.is_relevant = 1")
     if source:
         cond.append("m.source = ?")
         params.append(source)
+    for column, value in (("migration_from", migration_from), ("migration_to", migration_to)):
+        if value:
+            cond.append(f"COALESCE(a.{column}, 'unknown') = ?")
+            params.append(value)
+    if migration_status:
+        cond.append("a.migration_status = ?")
+        params.append(migration_status)
     if q and q.strip():
         cond.append("(norm(m.text) LIKE ? ESCAPE '\\' OR norm(a.summary) LIKE ? ESCAPE '\\')")
         pattern = f"%{_like_escape(db.normalize_text(q))}%"

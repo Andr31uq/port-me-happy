@@ -31,3 +31,8 @@ def county_codes() -> frozenset[str]:
 @lru_cache
 def market() -> dict[str, Any]:
     return _load("market.yaml")
+
+
+@lru_cache
+def sources() -> dict[str, dict[str, Any]]:
+    return _load("sources.yaml")["sources"]
