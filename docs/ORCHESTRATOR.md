@@ -6,7 +6,7 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 21:20 (sesiunea de pe PC-ul de acasă, Docker) · **Faza:** 1 încheiată în afară de gold set, Faza 2 în lucru. Cheile sunt în `.env`; colectarea și analiza au rulat live; **primul snapshot real e comis**. Volumul relevant e mult sub țintă (459 față de ≥ 5.000: R-59) · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 23:35 (sesiunea de pe PC-ul de acasă, Docker) · **Faza:** 1 încheiată în afară de gold set, Faza 2 în lucru. Cheile sunt în `.env`; colectarea și analiza au rulat live; **primul snapshot real e comis**. Volumul relevant e mult sub țintă (459 față de ≥ 5.000: R-59) · **Planul:** aprobat de Andrei (mie 09.12)
 
 **Ramura de unit în `main`:** `claude/eloquent-archimedes-icm3yd` (sesiunea din cloud nu face push direct pe `main`).
 
@@ -111,6 +111,20 @@ Contractul public al `analysis/ask.py` e comis (`9db6b59`): `ask(question) -> As
 | Snapshot | `voc_20261209T191339Z.db` comis, cu cele patru întrebări de demo re-puse și raportul gold v1 + v2 |
 | Cheltuit | Claude: 7,78 $ analiză + ~0,87 $ evaluare + ~0,2 $ chat și rezumate, din 70 $; Apify: ~1,9 $ din 10 $ |
 
+**Mie 21:20 → 23:35:**
+
+| Ce | Rezultat |
+|---|---|
+| Căutare semantică (RAG) | index vectorial local în `mention_embeddings` (2.073 de vectori), căutare legată în chat, model încărcat la pornirea API-ului; ARHITECTURE §9.1, R-64 |
+| Facebook + Instagram | colectori livrați de „Lane 1c” și uniți; rularea mare: 824 + 338 de comentarii, 1,38 $; 443 + 152 relevante |
+| Google Maps, a doua trecere | aprobată de Andrei până la 6.000 de recenzii; a adus 382 noi, 1,03 $ |
+| Lane 3 | ecranele adaptate la v2 sunt unite; stack-ul e reconstruit și verificat (rute și pagini 200, „Refresh live” cap-coadă, test offline) |
+| În bază | 16.698 de mențiuni brute, 3.533 analizate cu v2, **2.073 relevante din 7 surse** (Google Maps 765, Facebook 443, YouTube 393, Reddit 209, Instagram 152, Trustpilot 85, Brand24 26), 2.587 de opinii, 858 de mențiuni cu județ, 66 de migrări, 22 de alerte săptămânale cu rezumat |
+| Snapshot | `voc_20261209T213015Z.db` (22,9 MB, cu vectori), verificat și comis |
+| Cheltuit | Claude: 10,70 $ analiză + 0,84 $ evaluare + 0,41 $ chat și rezumate, din 70 $; Apify: 4,33 $ în baza principală + probele agentului „Lane 1c” (cel mult 1 $), din 10 $ |
+
+Toți agenții porniți azi au livrat și sunt uniți; la 23:35 nu mai lucrează niciunul. Tabelul de mai jos e starea de la 21:20.
+
 **Agenți în lucru (mie 21:20), fiecare în clona și pe ramura lui:**
 
 | Agent | Clonă · ramură | Ce face |
@@ -127,11 +141,11 @@ Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`), „Lane 2b” (`claude/
 
 **Pasul 2 din sesiunea din cloud (cu chei) nu a pornit:** mediul din cloud în care a rulat sesiunea („Default”) nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua lui nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
 
-**Urmează, în ordinea aceasta:** stack-ul reconstruit pe codul unit și verificat cap-coadă (ecranul Alerte, „Rămân / Pleacă”, comparația între județe, chat, „Refresh live”) → test offline cu `DEMO_MODE=1` pe snapshot-ul nou → Lane 3 importă snapshot-ul și adaptează textele ecranului „Rămân / Pleacă” la noul sens al lui PUSH → indexul vectorial, dacă măsurătoarea iese bine, legat în chat → rularea mare Facebook / Instagram după livrarea colectorilor → analiză, alerte, întrebări, snapshot final → scenariul de demo și prezentarea.
+**Urmează, în ordinea aceasta (joi):** suita completă de teste pe ramura unită → reconstruirea stack-ului și testul offline pe snapshot-ul de la 23:30 → tabelul cu cifrele pentru prezentare, luate din snapshot → unirea în `main` (Andrei) → prezentarea în HTML și repetițiile (Andrei) → îngheț la 15:00.
 
 **Verificat mie 21:20–21:30:** „Refresh live” cap-coadă prin API (YouTube, 95 s) și testul offline cu `DEMO_MODE=true` pe snapshot-ul nou (toate rutele 200, 6 alerte, cele patru întrebări din `ask_cache`). Cât se înregistrează aplicația pentru clipurile de prezentare, stack-ul nu se reconstruiește și baza principală nu se rescrie.
 
-**Ce nu e făcut:** Facebook, Instagram (în lucru) · Softpedia de pe acest PC (blocată) · RAG legat în chat · scenariul de demo și prezentarea · frontend-ul nu are teste automate.
+**Ce nu e făcut:** ținta de 5.000 de mențiuni relevante (suntem la 2.073) · Softpedia de pe acest PC (blocată) · suita completă rulată după ultimele uniri · scenariul de demo și prezentarea (le face Andrei) · frontend-ul nu are teste automate.
 
 **Softpedia e reluată, dar blocată de pe acest PC:** Andrei a decis reluarea (mie 19:30, R-43); sursa e `enabled: true`, fără `paused`. `robots.txt` permite `/forum/…` și `/topic/…` pentru `*`, dar Cloudflare răspunde 403 la toate paginile de forum de pe PC-ul de acasă (R-44); protecția nu se ocolește. Dacă se colectează de pe laptop, postările intră în snapshot și în eșantionul gold. Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
 
