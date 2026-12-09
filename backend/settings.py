@@ -39,9 +39,10 @@ class Settings(BaseSettings):
 
     # --- keys ---
     # PMH_ANTHROPIC_API_KEY is a second name for the same key, for shells that already carry their own
-    # ANTHROPIC_* variables (a Claude Code session): there the plain name could be read by the wrong program.
+    # ANTHROPIC_* variables (a Claude Code session): there the plain name may hold another program's key,
+    # so the project's own name wins when both are set.
     anthropic_api_key: SecretStr | None = Field(
-        default=None, validation_alias=AliasChoices("anthropic_api_key", "pmh_anthropic_api_key")
+        default=None, validation_alias=AliasChoices("pmh_anthropic_api_key", "anthropic_api_key")
     )
     apify_token: SecretStr | None = None
     youtube_api_key: SecretStr | None = None

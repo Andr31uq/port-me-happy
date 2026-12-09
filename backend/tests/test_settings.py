@@ -42,7 +42,11 @@ def test_claude_key_has_a_second_name_for_shells_with_their_own_anthropic_variab
     assert s.missing("anthropic_api_key") == []
     assert "key-from-alias" not in repr(s)
 
+    # with both set, the project's own name wins: the plain one may belong to another program
     monkeypatch.setenv("ANTHROPIC_API_KEY", "key-from-plain-name")
+    assert Settings(_env_file=None).require("anthropic_api_key") == "key-from-alias"
+
+    monkeypatch.delenv("PMH_ANTHROPIC_API_KEY")
     assert Settings(_env_file=None).require("anthropic_api_key") == "key-from-plain-name"
 
 
