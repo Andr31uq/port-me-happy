@@ -68,10 +68,15 @@ function buildScale(counties: CountyStats[], metric: Metric): Scale {
       const t = Math.round((stats.churn_pct / churnMax) * 100);
       return `color-mix(in oklab, ${MID}, ${NEG} ${t}%)`;
     }
-    if (!stats.top_negative_category) return null;
+    if (!stats.top_negative_category) return MID; // mentions, but none negative: not the same as no data
     return categories.find((c) => c.key === stats.top_negative_category)?.color ?? OTHER;
   };
   return { color, sentimentMax, churnMax, categories, hasOther: ranked.length > CATEGORY_HUES.length };
+}
+
+/** The sample behind the colour: for the dominant problem, only the mentions that complain about it. */
+function sampleSize(stats: CountyStats, metric: Metric): number {
+  return metric === "category" ? stats.top_negative_n : stats.n;
 }
 
 function Swatch({ color, label }: { color: string; label: string }) {
@@ -93,6 +98,7 @@ function Legend({ metric, scale }: { metric: Metric; scale: Scale }) {
             <Swatch color={c.color} key={c.key} label={categoryLabel(c.key)} />
           ))}
           {scale.hasOther ? <Swatch color={OTHER} label="Alte probleme" /> : null}
+          <Swatch color={MID} label="Nicio mențiune negativă" />
         </>
       ) : (
         <>
@@ -111,7 +117,11 @@ function Legend({ metric, scale }: { metric: Metric; scale: Scale }) {
           </span>
         </>
       )}
-      <span>Cu cod: n de cel puțin 10. Estompat: n sub 10. Negru: fără date.</span>
+      <span>
+        {metric === "category"
+          ? "Cu cod: cel puțin 10 mențiuni negative despre problemă. Estompat: sub 10. Negru: fără date."
+          : "Cu cod: n de cel puțin 10. Estompat: n sub 10. Negru: fără date."}
+      </span>
     </div>
   );
 }
@@ -138,7 +148,9 @@ function CountyDetails({ shape, stats }: { shape: CountyShape | null; stats: Cou
     ["% churn", formatPercent(stats.churn_pct)],
     [
       "Problema dominantă",
-      stats.top_negative_category ? categoryLabel(stats.top_negative_category) : "n/a",
+      stats.top_negative_category
+        ? `${categoryLabel(stats.top_negative_category)} (n = ${stats.top_negative_n})`
+        : "n/a",
     ],
   ];
   return (
@@ -161,9 +173,12 @@ export function CountyMap({
   data,
   shapes,
   viewBox,
+  county,
   onSelect,
 }: {
   data: Geo;
+  /** County chosen in the global filter; the coverage figure ignores it. */
+  county: string | null;
   shapes: CountyShape[];
   viewBox: string;
   onSelect: (county: string, trigger: Element) => void;
@@ -233,7 +248,12 @@ export function CountyMap({
                   className={cn("outline-none", stats && "cursor-pointer")}
                   d={shape.d}
                   fill={fill ?? NO_DATA}
-                  fillOpacity={fill && stats && isSmallSample(stats.n) ? 0.45 : 1}
+                  fillOpacity={
+                    // Neutral grey means "nothing negative"; it is not a small sample of something.
+                    fill && fill !== MID && stats && isSmallSample(sampleSize(stats, metric))
+                      ? 0.45
+                      : 1
+                  }
                   key={shape.code}
                   onBlur={() => setActive(null)}
                   onFocus={() => setActive(shape.code)}
@@ -248,7 +268,7 @@ export function CountyMap({
             {/* County codes only where the sample is solid, so the eye goes there first. */}
             {shapes.map((shape) => {
               const stats = byCode.get(shape.code);
-              return stats && !isSmallSample(stats.n) ? (
+              return stats && !isSmallSample(sampleSize(stats, metric)) ? (
                 <text
                   aria-hidden="true"
                   className="pointer-events-none"
@@ -286,7 +306,7 @@ export function CountyMap({
             <p className="text-xs text-muted-foreground">
               {formatInteger(data.coverage.with_county)} din {formatInteger(data.coverage.relevant)}.
               Județul se pune doar când e spus în text sau vine din adresa magazinului; nu se
-              ghicește.
+              ghicește.{county ? " Cifra e pe toată țara, nu doar pe județul ales." : ""}
             </p>
           </CardContent>
         </Card>

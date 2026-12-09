@@ -27,7 +27,8 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
   const q = ((await pageParam(searchParams, "q")) ?? "").trim();
   const category = known(await pageParam(searchParams, "category"), CATEGORY_LABELS);
   const driver = known(await pageParam(searchParams, "driver"), DRIVER_LABELS);
-  const page = Math.max(1, Number.parseInt((await pageParam(searchParams, "page")) ?? "1", 10) || 1);
+  const wantedPage = Number.parseInt((await pageParam(searchParams, "page")) ?? "1", 10) || 1;
+  const page = Math.min(Math.max(1, wantedPage), 1_000_000); // the API's own limits
   const result = await apiGet("/api/mentions", {
     filters,
     query: { q, category, driver, page, page_size: PAGE_SIZE },
@@ -50,8 +51,7 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
 
   return (
     <ScreenPage path="/explorer">
-      {/* A new search in the URL (a link, the back button) must also reset the text box. */}
-      <ExplorerControls category={category} driver={driver} key={q} q={q} />
+      <ExplorerControls category={category} driver={driver} q={q} />
       {!result.ok ? (
         <ErrorNotice message={result.error.message} />
       ) : result.data.total === 0 ? (

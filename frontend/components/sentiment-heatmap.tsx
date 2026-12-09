@@ -28,6 +28,9 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
   const quotes = useMentionsSheet(filters);
   // Remembers the clicked cell so focus can return to it when the panel closes.
   const lastTrigger = useRef<HTMLElement | null>(null);
+  const brands = BRAND_OPTIONS.filter(
+    (b) => filters.brands.length === 0 || filters.brands.includes(b.id)
+  );
   const find = (brand: string, category: string) =>
     cells.find((c) => c.brand === brand && c.category === category);
 
@@ -43,7 +46,7 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
               <th className="p-2 text-left font-medium text-muted-foreground" scope="col">
                 Categorie
               </th>
-              {BRAND_OPTIONS.map((brand) => (
+              {brands.map((brand) => (
                 <th className="p-2 text-center font-medium" key={brand.id} scope="col">
                   {brand.label}
                 </th>
@@ -56,7 +59,7 @@ export function SentimentHeatmap({ cells }: { cells: MatrixCell[] }) {
                 <th className="p-2 text-left font-normal" scope="row">
                   {label}
                 </th>
-                {BRAND_OPTIONS.map((brand) => {
+                {brands.map((brand) => {
                   const cell = find(brand.id, key);
                   if (!cell || cell.avg_sentiment === null) {
                     return (

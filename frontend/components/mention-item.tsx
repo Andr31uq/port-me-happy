@@ -12,9 +12,9 @@ import type { components } from "@/types/api";
 export type Mention = components["schemas"]["MentionOut"];
 export type Opinion = components["schemas"]["OpinionOut"];
 
-/** Link to the original comment; nothing when the source gave no address. */
+/** Link to the original comment; nothing when the source gave no web address. */
 export function SourceLink({ url, className }: { url: string | null; className?: string }) {
-  if (!url) return null;
+  if (!url || !/^https?:\/\//i.test(url)) return null;
   return (
     <a
       className={cn(

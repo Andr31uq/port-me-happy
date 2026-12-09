@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MentionItem, type Mention, type Opinion } from "@/components/mention-item";
@@ -45,7 +46,10 @@ const INITIAL: State = { status: "loading", items: [], total: 0, page: 0, pages:
 
 /** State of the mentions panel; requests start from event handlers, stale ones are aborted. */
 export function useMentionsSheet(filters: GlobalFilters) {
-  const [target, setTarget] = useState<MentionsTarget | null>(null);
+  // The panel belongs to the URL it was opened on: the back button or another filter closes it.
+  const url = useSearchParams().toString();
+  const [opened, setOpened] = useState<{ target: MentionsTarget; url: string } | null>(null);
+  const target = opened?.url === url ? opened.target : null;
   const [state, setState] = useState<State>(INITIAL);
   const controller = useRef<AbortController | null>(null);
 
@@ -94,16 +98,16 @@ export function useMentionsSheet(filters: GlobalFilters) {
 
   const open = useCallback(
     (next: MentionsTarget) => {
-      setTarget(next);
+      setOpened({ target: next, url });
       void load(next, 1, false);
     },
-    [load]
+    [load, url]
   );
 
   const close = useCallback(() => {
     controller.current?.abort();
     controller.current = null;
-    setTarget(null);
+    setOpened(null);
   }, []);
 
   const more = useCallback(() => {
@@ -133,6 +137,10 @@ export function MentionsSheet({
   onRetry: () => void;
   returnFocusTo: React.RefObject<HTMLElement | null>;
 }) {
+  // Kept while the panel slides out, so its title and quotes do not change on the way.
+  const [shown, setShown] = useState(target);
+  if (target !== null && target !== shown) setShown(target);
+
   return (
     <Sheet
       onOpenChange={(open) => {
@@ -148,9 +156,7 @@ export function MentionsSheet({
         }}
       >
         <SheetHeader>
-          <SheetTitle>
-            {target?.title ?? "Citate"}
-          </SheetTitle>
+          <SheetTitle>{shown?.title ?? "Citate"}</SheetTitle>
           <SheetDescription>
             {state.status === "ready" || state.items.length > 0
               ? state.total > 0
@@ -166,7 +172,7 @@ export function MentionsSheet({
           {state.items.length > 0 ? (
             <ul className="flex flex-col gap-3">
               {state.items.map((mention) => (
-                <MentionItem key={mention.id} matches={target?.matches} mention={mention} />
+                <MentionItem key={mention.id} matches={shown?.matches} mention={mention} />
               ))}
             </ul>
           ) : null}

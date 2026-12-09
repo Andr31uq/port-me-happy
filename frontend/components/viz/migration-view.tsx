@@ -74,7 +74,8 @@ export function MigrationView({ data }: { data: Migrations }) {
             {data.declared_n > data.in_chart_n
               ? `, din ${formatInteger(data.declared_n)} (restul sunt în tabel)`
               : ""}
-            . Grosimea benzii e numărul de cazuri; eticheta e motivul dominant. Click pe o bandă:
+            . Grosimea benzii e numărul de cazuri; eticheta e motivul dominant și câți îl
+            spun. Click pe o bandă:
             comentariile sursă.
           </CardDescription>
         </CardHeader>

@@ -42,7 +42,7 @@ function ProblemsCard({
           />
           <h2>{brand.label}: județe cu probleme</h2>
         </CardTitle>
-        <CardDescription>După numărul de mențiuni negative.</CardDescription>
+        <CardDescription>După numărul de mențiuni negative. Click: toate mențiunile din județ.</CardDescription>
       </CardHeader>
       <CardContent>
         {brand.counties.length === 0 ? (
@@ -67,12 +67,13 @@ function ProblemsCard({
                       )}
                       title={isSmallSample(county.n) ? "Eșantion mic (n sub 10)" : undefined}
                     >
-                      {formatInteger(county.negative_n)} negative din {formatInteger(county.n)}
+                      {formatInteger(county.negative_n)}{" "}
+                      {county.negative_n === 1 ? "negativă" : "negative"} din {formatInteger(county.n)}
                     </span>
                   </span>
                   {county.top_negative_category ? (
                     <span className="text-xs text-muted-foreground">
-                      {categoryLabel(county.top_negative_category)}
+                      {categoryLabel(county.top_negative_category)} · n = {county.top_negative_n}
                     </span>
                   ) : null}
                 </button>
@@ -124,7 +125,14 @@ function CountyTable({ counties }: { counties: CountyStats[] }) {
                   {formatPercent(c.negative_pct)}
                 </TableCell>
                 <TableCell>
-                  {c.top_negative_category ? categoryLabel(c.top_negative_category) : "n/a"}
+                  {c.top_negative_category ? (
+                    <>
+                      {categoryLabel(c.top_negative_category)}
+                      <span className="text-xs text-muted-foreground"> · n = {c.top_negative_n}</span>
+                    </>
+                  ) : (
+                    "n/a"
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -173,6 +181,7 @@ export function GeoView({
   return (
     <>
       <CountyMap
+        county={filters.county}
         data={data}
         onSelect={(county, trigger) => open(county, operator, trigger)}
         shapes={shapes}

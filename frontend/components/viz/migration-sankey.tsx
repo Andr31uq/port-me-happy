@@ -86,7 +86,7 @@ export function MigrationSankey({
         </defs>
         {graph.links.map((l, index) => {
           const reason = l.link.top_reason ? categoryLabel(l.link.top_reason) : null;
-          const name = `${brandLabel(l.link.from_brand)} → ${brandLabel(l.link.to_brand)}: ${formatCount(l.link.value, "caz", "cazuri")}${reason ? `, motiv dominant: ${reason}` : ""}`;
+          const name = `${brandLabel(l.link.from_brand)} → ${brandLabel(l.link.to_brand)}: ${formatCount(l.link.value, "caz", "cazuri")}${reason ? `, motiv dominant: ${reason} (n = ${l.link.top_reason_n})` : ""}`;
           return (
             <path
               aria-label={`${name}. Deschide comentariile.`}
@@ -157,7 +157,7 @@ export function MigrationSankey({
               x={LABEL_GUTTER + NODE_WIDTH + 10}
               y={l.y0}
             >
-              {categoryLabel(l.link.top_reason)}
+              {categoryLabel(l.link.top_reason)} · {l.link.top_reason_n}
             </text>
           )
         )}

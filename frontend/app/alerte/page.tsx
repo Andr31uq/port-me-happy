@@ -87,6 +87,7 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
   const filters = await filtersFromPage(searchParams);
   const wanted = await pageParam(searchParams, "interval");
   const interval = INTERVALS.find((i) => i.id === wanted) ?? INTERVALS[0];
+  const filtered = filters.brands.length > 0 || filters.county !== null;
   const result = await apiGet("/api/alerts", { filters, query: { hours: interval.hours } });
 
   return (
@@ -104,9 +105,19 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
           hint={
             result.data.older_n > 0
               ? `Există ${formatCount(result.data.older_n, "alertă", "alerte")} în afara intervalului: alege „Tot istoricul”.`
-              : "O alertă apare când plângerile pe un subiect sau într-un județ sar mult peste nivelul obișnuit."
+              : filters.county !== null
+                ? "Cu un județ ales apar doar alertele din acel județ, nu și cele pe subiecte, care sunt pe toată țara. Renunță la filtrul de județ ca să le vezi."
+                : filtered
+                  ? "Filtrul de branduri se aplică și aici. Renunță la el ca să vezi toate alertele."
+                  : "O alertă apare când plângerile pe un subiect sau într-un județ sar mult peste nivelul obișnuit."
           }
-          title={result.data.older_n > 0 ? "Nicio alertă în acest interval" : "Nicio alertă"}
+          title={
+            result.data.older_n > 0
+              ? "Nicio alertă în acest interval"
+              : filtered
+                ? "Nicio alertă pentru filtrele alese"
+                : "Nicio alertă"
+          }
         />
       ) : (
         <>

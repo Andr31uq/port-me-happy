@@ -38,7 +38,7 @@ export const routeGroups: AppRouteGroup[] = [
         title: "Matrice competitivă",
         icon: GridIcon,
         description:
-          "Heatmap brand × categorii cu sentimentul mediu și numărul de mențiuni; la click se văd citatele din spate.",
+          "Heatmap brand × categorii cu sentimentul mediu și numărul de opinii; la click se văd citatele din spate.",
       },
       {
         path: "/retentie",

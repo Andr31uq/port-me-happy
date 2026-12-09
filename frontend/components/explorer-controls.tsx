@@ -31,6 +31,12 @@ export function ExplorerControls({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [text, setText] = useState(q);
+  // A new search in the URL (a link, the back button) also changes the text box.
+  const [seen, setSeen] = useState(q);
+  if (q !== seen) {
+    setSeen(q);
+    setText(q);
+  }
   const [pending, startTransition] = useTransition();
 
   const set = (patch: Record<string, string | null>) => {
