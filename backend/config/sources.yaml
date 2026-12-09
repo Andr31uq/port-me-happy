@@ -1,0 +1,86 @@
+# Per-source collector configuration (Lane 1). Docs: docs/ARHITECTURE.md §3.
+# `since_days`: default collection window when `collect.py --since` is not given.
+# Only Romania, only Romanian (docs/ARHITECTURE.md §3).
+defaults:
+  since_days: 365
+
+sources:
+  # Tier 1 — official API. Quota 10,000 units/day: search.list = 100, commentThreads.list = 1.
+  youtube:
+    enabled: true
+    tier: 1
+    since_days: 365
+    region_code: RO
+    relevance_language: ro
+    # Each query costs 100 quota units per page of results. 12 queries = 1,200 units of the 10,000/day.
+    queries:
+      - orange romania
+      - orange abonament
+      - yoxo orange
+      - digi mobil
+      - digi rcs rds
+      - digi internet
+      - vodafone romania
+      - vodafone abonament
+      - portare orange digi vodafone
+      - telekom preluat vodafone digi
+      - cel mai bun operator mobil romania
+      - semnal retea orange digi vodafone
+    max_search_pages: 1        # pages of 50 results per query (100 units each)
+    results_per_page: 25       # videos per query page
+    max_comment_pages_per_video: 3   # 100 threads per page, 1 unit each
+    max_videos: 120            # hard cap on videos opened per run
+    daily_quota_units: 10000
+    quota_reserve_units: 500   # never spend the last units of the day
+
+  # Tier 2 — own scraper over the public forum. robots.txt is read and obeyed; <= 1 request / 2 s.
+  # Sections are the operator sub-forums found on https://forum.softpedia.com/ (Networking > Telecom).
+  softpedia:
+    enabled: true
+    tier: 2
+    since_days: 365
+    base_url: https://forum.softpedia.com
+    # No personal contact address here (docs/RISKS.md R-45).
+    user_agent: "PortMeHappy-Hackathon/1.0 (hackathon voice-of-customer research project)"
+    min_interval_seconds: 2.0
+    request_timeout_seconds: 20
+    posts_per_page: 18
+    max_listing_pages: 4       # 50 topics per listing page, newest activity first
+    max_pages_per_topic: 6     # topic pages read backwards from the last one
+    sections:
+      - {id: 328, slug: orange-mobile, brand_hint: orange}
+      - {id: 332, slug: orange-fix-ex-telekom, brand_hint: orange}
+      - {id: 329, slug: vodafone-mobile, brand_hint: vodafone}
+      - {id: 334, slug: vodafone-fix-ex-upc, brand_hint: vodafone}
+      - {id: 754, slug: digi-mobil, brand_hint: digi}
+      - {id: 333, slug: digi-romania-rcs-%26-rds, brand_hint: digi}
+
+  # Not implemented yet (next round): Apify-based sources and the Brand24 import.
+  reddit:
+    enabled: false
+    tier: 1
+    actor: automation-lab/reddit-scraper
+    fallback_actor: harshmaur/reddit-scraper
+  trustpilot:
+    enabled: false
+    tier: 1
+    actor: automation-lab/trustpilot
+    fallback_actor: blackfalcondata/trustpilot-reviews-scraper
+  google_maps:
+    enabled: false
+    tier: 1
+    actor: memo23/google-maps-reviews-scraper
+    fallback_actor: compass/Google-Maps-Reviews-Scraper
+  facebook:
+    enabled: false
+    tier: 1
+    actor: apify/facebook-comments-scraper
+    fallback_actor: thedoor/facebook-comment-scraper
+  instagram:
+    enabled: false
+    tier: 1
+    actor: apify/instagram-comment-scraper
+    fallback_actor: apify/instagram-scraper
+  brand24:
+    enabled: false
+    tier: 1
