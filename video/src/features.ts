@@ -49,7 +49,7 @@ export const FEATURES: readonly Feature[] = [
     id: "Alerts",
     clip: "06-alerts",
     title: "Alerte",
-    caption: "Șase alerte reale din istoric: plângerile care au sărit peste normal",
+    caption: "Plângerile care au sărit peste normal, cu rezumat și citate",
     reel: { mark: null, offset: 0.4, seconds: 10.1 },
   },
   {

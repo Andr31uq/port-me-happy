@@ -208,10 +208,11 @@ const geography: Scenario = {
 
 const alerts: Scenario = {
   name: "06-alerts",
-  url: "/alerte?interval=tot",
+  // Only these two operators: some quotes of the others are too vulgar for a presentation.
+  url: "/alerte?interval=30z&brands=orange,vodafone",
   async play(s) {
     const card = (title: string) =>
-      s.page.locator('[data-slot="card"]').filter({ has: s.page.getByRole("heading", { name: title }) });
+      s.page.locator('[data-slot="card"]').filter({ has: s.page.getByRole("heading", { name: title }) }).first(); // the older alerts follow the recent ones
     const first = card("Orange · Calitatea internetului");
     await s.wait(1.4);
     s.mark("detail");
@@ -228,10 +229,8 @@ const alerts: Scenario = {
     await s.wait(2);
     s.mark("list");
     await s.shot(CONTENT, 0);
-    await s.scrollTo(card("Digi · Calitatea internetului"), 1.6, 24);
-    await s.wait(0.9);
-    await s.scrollTo(card("Digi · Customer care"), 1.5, 24);
-    await s.wait(1.5);
+    await s.scrollTo(card("Vodafone · Facturare"), 1.6, 24);
+    await s.wait(2.6);
   },
 };
 
@@ -333,24 +332,31 @@ const quality: Scenario = {
 
 const rag: Scenario = {
   name: "10-rag",
-  url: "/explorer?q=coada",
+  url: "/intreaba",
   async play(s) {
-    const field = s.page.getByRole("search").getByLabel("Caută în text");
-    await s.wait(0.6);
-    s.mark("search");
-    await s.shot({ x: 262, y: 150, w: 1240, h: 697 }, 0);
-    await s.click(field, 0.8, { x: 0.3 });
-    await s.page.keyboard.press("Control+A");
-    // The same words as in src/data/rag.json. The word-by-word search finds no text with exactly these words.
-    await s.type("m-am săturat să aștept la coadă în magazin", 48);
+    const input = s.page.getByLabel("Întrebarea ta");
+    await s.wait(0.5);
+    s.mark("question");
+    await s.shot({ x: 270, y: 110, w: 1640, h: 620 }, 0);
+    await s.click(input, 0.7, { x: 0.15 });
+    // A saved answer (ask_cache): the SQL found nothing, the examples come from the semantic search.
+    await s.type("Ce probleme apar la portarea numărului?", 42);
     await s.wait(0.2);
-    await s.page.keyboard.press("Enter");
-    const empty = s.page.getByText("Nicio mențiune pentru filtrele alese");
-    await empty.waitFor();
-    s.mark("empty");
+    await s.click(s.page.getByRole("button", { name: "Întreabă", exact: true }), 0.7);
+    await s.page.getByText("Vezi interogarea SQL").waitFor();
     await s.wait(0.2);
-    await s.highlight(empty, 1.3, 8);
-    await s.wait(1.6);
+    s.mark("answer");
+    const answer = s.page.getByText(/^Interogarea nu a găsit mențiuni/);
+    await s.shot({ x: 270, y: 350, w: 980, h: 551 }, 0);
+    await s.highlight(answer, 3, 10);
+    await s.move(answer, 0.8, { x: 0.55, y: 0.6 });
+    await s.wait(2.2);
+    s.mark("quotes");
+    const quotes = s.page.getByRole("list").filter({ has: s.page.locator("blockquote") });
+    await s.shot(CONTENT, 0);
+    await s.highlight(quotes, 2.6, 8);
+    await s.move(quotes, 0.9, { x: 0.5, y: 0.55 });
+    await s.wait(2);
   },
 };
 

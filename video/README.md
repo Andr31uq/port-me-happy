@@ -8,7 +8,7 @@ Short videos of every screen of Port Me Happy!, recorded from the real app (snap
 
 ```bash
 cd video
-npm run build                       # all: out/01-overview.mp4 … out/09-quality.mp4, out/showreel.mp4
+npm run build                       # all: out/01-overview.mp4 … out/10-rag.mp4, out/showreel.mp4
 npm run build -- Showreel Geography # only these compositions
 npm run dev                         # preview in Remotion Studio, port 3210
 ```
@@ -42,8 +42,28 @@ PLAYWRIGHT_BROWSERS_PATH=0 npm run capture -- 05-geography # one of them
 | `capture/scenarios.ts` | what happens on camera, screen by screen |
 | `capture/recorder.ts` | the recorder: the video plus a `.json` track with the pointer, clicks, zooms and outlines |
 | `src/features.ts` | titles, captions and the part of each recording used in the showreel |
+| `src/RagScene.tsx`, `src/data/rag.json` | the semantic search clip: the recording, then the map of meaning. The distances are the real ones, computed by the app for that question |
 | `src/Recording.tsx`, `src/camera.ts` | zoom, outlines and pointer, drawn from the track |
 | `src/Showreel.tsx`, `src/Cards.tsx` | the montage, with its opening and closing cards |
+
+## The presentation
+
+`presentation/index.html` is the deck: 22 slides, one file, no internet needed. Open it in Chrome and press F for full screen.
+
+| Key | What it does |
+|---|---|
+| arrows, Space, Page Up / Down, wheel, swipe | move between slides |
+| Home / End | first / last slide |
+| click on a video | enlarge it; Esc puts it back |
+| E | edit the texts; Ctrl+S downloads the changed page |
+
+The clips are not in git, so after rendering copy them next to the deck:
+
+```bash
+cp video/out/*.mp4 presentation/videos/
+```
+
+The figures on the slides come from the snapshot `voc_20261209T213015Z`. When the snapshot changes, record and render again, then update the figures.
 
 When choosing what to film: real data only, no names of people on screen, nothing from Softpedia, and never press „Refresh live” (the recorder blocks it).
 

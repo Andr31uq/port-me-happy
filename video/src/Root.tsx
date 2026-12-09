@@ -2,7 +2,7 @@ import { Composition, staticFile, type CalculateMetadataFunction } from "remotio
 
 import { FeatureScene, type FeatureProps } from "./FeatureScene";
 import { FEATURES } from "./features";
-import { FLOW_FRAMES, MAP_FRAMES } from "./RagScene";
+import { MAP_FRAMES } from "./RagScene";
 import { Showreel, showreelFrames, type Segment, type ShowreelProps } from "./Showreel";
 import { FPS, HEIGHT, WIDTH } from "./theme";
 import type { Track } from "./track";
@@ -15,7 +15,7 @@ async function loadTrack(clip: string): Promise<Track> {
 
 const featureMetadata: CalculateMetadataFunction<FeatureProps> = async ({ props }) => {
   const track = await loadTrack(props.feature.clip);
-  const drawn = props.feature.id === "Rag" ? MAP_FRAMES + FLOW_FRAMES : 0;
+  const drawn = props.feature.id === "Rag" ? MAP_FRAMES : 0;
   return { durationInFrames: Math.floor(track.duration * FPS) + drawn, props: { ...props, track } };
 };
 

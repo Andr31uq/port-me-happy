@@ -79,7 +79,7 @@ const Card: React.FC<{ headline: string; subtitle: string; note: string }> = ({ 
 export const Opening: React.FC = () => (
   <Card
     headline="Port Me Happy!"
-    note="15.150 de mențiuni colectate, 1.184 relevante, analizate de Claude"
+    note="16.698 de mențiuni colectate, 2.073 relevante, analizate de Claude"
     subtitle="Vocea clientului pentru Orange, Digi, Vodafone"
   />
 );
@@ -87,7 +87,7 @@ export const Opening: React.FC = () => (
 export const Closing: React.FC = () => (
   <Card
     headline="Port Me Happy!"
-    note="YouTube, Reddit, Google Maps, Trustpilot, Brand24 · date din 9 decembrie 2026"
+    note="Google Maps, Facebook, YouTube, Reddit, Instagram, Trustpilot, Brand24 · 9 decembrie 2026"
     subtitle="Date reale, în română, despre operatorii din România"
   />
 );

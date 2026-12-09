@@ -298,9 +298,9 @@
         .num { display: grid; place-items: center; flex: none; width: 92px; height: 92px; border-radius: 50%; background: var(--orange); font-size: 56px; font-weight: 800; }
         .num span { margin-top: -6px; }
         .chev { position: absolute; width: 40px; height: 70px; }
-        .sources { position: absolute; left: 80px; right: 80px; bottom: 44px; display: flex; align-items: center; gap: 24px; font-size: 34px; font-weight: 700; }
-        .sources .pill { font-size: 33px; padding: 11px 26px 12px 18px; gap: 14px; border-width: 2px; border-radius: 40px; }
-        .sources .pill svg { width: 38px; height: 38px; }
+        .sources { position: absolute; left: 80px; right: 80px; bottom: 44px; display: flex; align-items: center; justify-content: space-between; font-size: 29px; font-weight: 700; white-space: nowrap; }
+        .sources .pill { font-size: 28px; padding: 10px 20px 11px 14px; gap: 11px; border-width: 2px; border-radius: 40px; }
+        .sources .pill svg { width: 33px; height: 33px; }
 
         .flow { position: absolute; top: 496px; height: 350px; border-radius: 28px; border: 2px solid var(--line); background: rgba(16, 16, 16, .92); padding: 0 34px; display: flex; flex-direction: column; justify-content: center; }
         .flow.hot { border: 3px solid var(--orange); box-shadow: 0 0 44px rgba(255, 121, 0, .35); }
@@ -458,9 +458,11 @@
 
                 <div class="sources reveal" style="--d: 1.6s">
                     <span>Sursele noastre:</span>
+                    <span class="pill"><svg viewBox="0 0 38 38"><path d="M19 2a13 13 0 0 0-13 13c0 9 13 21 13 21s13-12 13-21A13 13 0 0 0 19 2z" fill="#34a853"/><circle cx="19" cy="15" r="5.5" fill="#fff"/></svg>Google Maps</span>
+                    <span class="pill"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="18" fill="#1877f2"/><path d="M21 36V22h5l.8-5.6H21v-3.2c0-1.8.8-3 3-3h3V5.4C26 5.2 24.6 5 23.2 5 18.8 5 16 7.7 16 12.3v4.1h-4.800V22H16v14z" fill="#fff"/></svg>Facebook</span>
                     <span class="pill"><svg viewBox="0 0 38 38"><rect x="1" y="6" width="36" height="26" rx="8" fill="#ff0033"/><path d="M15 13v12l11-6z" fill="#fff"/></svg>YouTube</span>
                     <span class="pill"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="18" fill="#ff4500"/><ellipse cx="19" cy="22" rx="11" ry="8" fill="#fff"/><circle cx="15" cy="21" r="2.4" fill="#ff4500"/><circle cx="23" cy="21" r="2.4" fill="#ff4500"/><path d="M14.5 25.5q4.5 3 9 0" stroke="#ff4500" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="26" cy="11" r="2.3" fill="#fff"/><path d="M19 14l2-5 5 1.5" stroke="#fff" stroke-width="1.6" fill="none"/></svg>Reddit</span>
-                    <span class="pill"><svg viewBox="0 0 38 38"><path d="M19 2a13 13 0 0 0-13 13c0 9 13 21 13 21s13-12 13-21A13 13 0 0 0 19 2z" fill="#34a853"/><circle cx="19" cy="15" r="5.5" fill="#fff"/></svg>Google Maps</span>
+                    <span class="pill"><svg viewBox="0 0 38 38"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".65" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="34" height="34" rx="10" fill="url(#ig)"/><rect x="9" y="9" width="20" height="20" rx="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="19" cy="19" r="5" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="25.2" cy="12.8" r="1.6" fill="#fff"/></svg>Instagram</span>
                     <span class="pill"><svg viewBox="0 0 38 38"><path d="M19 2l5 11.5 12.5 1.2-9.4 8.3 2.8 12.2L19 28.8 8.1 35.2l2.8-12.2L1.5 14.7 14 13.5z" fill="#00b67a"/></svg>Trustpilot</span>
                     <span class="pill"><svg viewBox="0 0 38 38"><rect x="3" y="22" width="8" height="13" rx="2" fill="#4ad34a"/><rect x="15" y="13" width="8" height="22" rx="2" fill="#4ad34a"/><rect x="27" y="4" width="8" height="31" rx="2" fill="#4ad34a"/></svg>Brand24</span>
                 </div>
@@ -473,11 +475,11 @@
                 <i class="dash abs reveal" style="left: 82px; top: 172px; --d: .2s"></i>
                 <div class="mascot pop" style="left: 118px; top: 216px; width: 270px; --d: .6s"><img src="assets/mascots/talk.webp" alt=""></div>
                 <div class="mascot alt pop" style="left: 1504px; top: 200px; width: 290px; --d: 1.7s"><img src="assets/mascots/graph.webp" alt=""></div>
-                <div class="flow reveal" style="left: 80px; width: 404px; --d: .3s"><span class="big">15.150</span><p>comentarii publice<br>din 5 surse</p></div>
+                <div class="flow reveal" style="left: 80px; width: 404px; --d: .3s"><span class="big">16.698</span><p>comentarii publice<br>din 7 surse</p></div>
                 <svg class="chev reveal" style="left: 502px; top: 636px; --d: .6s"><use href="#i-chev"/></svg>
-                <div class="flow reveal" style="left: 560px; width: 380px; --d: .7s"><span class="big">2.431</span><p>despre operatori,<br>citite de Claude</p></div>
+                <div class="flow reveal" style="left: 560px; width: 380px; --d: .7s"><span class="big">3.533</span><p>despre operatori,<br>citite de Claude</p></div>
                 <svg class="chev reveal" style="left: 958px; top: 636px; --d: 1s"><use href="#i-chev"/></svg>
-                <div class="flow hot reveal" style="left: 1016px; width: 380px; --d: 1.1s"><span class="big">1.184</span><p>relevante: părerea<br>clienților</p></div>
+                <div class="flow hot reveal" style="left: 1016px; width: 380px; --d: 1.1s"><span class="big">2.073</span><p>relevante: părerea<br>clienților</p></div>
                 <svg class="chev reveal" style="left: 1414px; top: 636px; --d: 1.4s"><use href="#i-chev"/></svg>
                 <div class="flow reveal" style="left: 1472px; width: 368px; --d: 1.5s"><span class="big">9</span><p>ecrane, de la<br>hartă la chat</p></div>
             </section>
@@ -488,7 +490,7 @@
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
                 <div class="clip from-left" data-clip="01-overview" style="--d: .25s"></div>
-                <div class="say reveal" style="--d: .6s"><span class="big">39 %</span><p>din conversație e despre Orange. Despre Digi: 43 %.</p></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">34 %</span><p>din conversație e despre Orange. Despre Digi: 46 %.</p></div>
                 <div class="mascot pop" style="left: 1500px; top: 602px; width: 346px; --d: .8s"><img src="assets/mascots/happy-short.webp" alt=""></div>
             </section>
 
@@ -511,20 +513,20 @@
                     <thead><tr><th></th><th style="color: var(--good)">Ce îi mulțumește</th><th style="color: var(--bad)">Ce reclamă</th><th class="c">Spun că pleacă</th></tr></thead>
                     <tbody>
                         <tr><td class="logo"><img src="assets/logos/orange.png" alt="Orange" width="136"></td>
-                            <td><ul><li>Customer care <b>63 %</b></li><li>Internet <b>11 %</b></li><li>Rețea mobilă <b>10 %</b></li></ul></td>
-                            <td><ul><li>Customer care <b>41 %</b></li><li>Internet <b>13 %</b></li><li>Încredere <b>12 %</b></li></ul></td>
-                            <td class="go">6,9 %</td></tr>
+                            <td><ul><li>Customer care <b>66 %</b></li><li>Rețea mobilă <b>8 %</b></li><li>Internet <b>8 %</b></li></ul></td>
+                            <td><ul><li>Customer care <b>38 %</b></li><li>Încredere <b>13 %</b></li><li>Internet <b>11 %</b></li></ul></td>
+                            <td class="go">8,1 %</td></tr>
                         <tr><td class="logo"><img src="assets/logos/digi.png" alt="Digi" width="166"></td>
-                            <td><ul><li>Customer care <b>32 %</b></li><li>Internet <b>21 %</b></li><li>Preț <b>21 %</b></li></ul></td>
-                            <td><ul><li>Customer care <b>32 %</b></li><li>Internet <b>21 %</b></li><li>Rețea mobilă <b>11 %</b></li></ul></td>
-                            <td class="go">3,7 %</td></tr>
+                            <td><ul><li>Customer care <b>37 %</b></li><li>Internet <b>19 %</b></li><li>Preț <b>16 %</b></li></ul></td>
+                            <td><ul><li>Internet <b>28 %</b></li><li>Customer care <b>25 %</b></li><li>Rețea mobilă <b>12 %</b></li></ul></td>
+                            <td class="go">3,9 %</td></tr>
                         <tr><td class="logo"><img src="assets/logos/vodafone.png" alt="Vodafone" width="190"></td>
-                            <td><ul><li>Customer care <b>83 %</b></li><li>Încredere <b>6 %</b></li><li>Oferte <b>4 %</b></li></ul></td>
-                            <td><ul><li>Customer care <b>39 %</b></li><li>Facturare <b>15 %</b></li><li>Încredere <b>13 %</b></li></ul></td>
-                            <td class="go">9,2 %</td></tr>
+                            <td><ul><li>Customer care <b>87 %</b></li><li>Încredere <b>5 %</b></li><li>Oferte <b>3 %</b></li></ul></td>
+                            <td><ul><li>Customer care <b>37 %</b></li><li>Facturare <b>14 %</b></li><li>Încredere <b>13 %</b></li></ul></td>
+                            <td class="go">10,2 %</td></tr>
                     </tbody>
                 </table>
-                <p class="abs reveal" style="left: 82px; top: 936px; font-size: 42px; font-weight: 700; --d: .9s"><em>Customer care</em> e motivul nr. 1: și de laudă, și de reclamație.</p>
+                <p class="abs reveal" style="left: 82px; top: 936px; font-size: 42px; font-weight: 700; --d: .9s"><em>Customer care</em> face diferența. La Digi, plângerea nr. 1 e <em>internetul.</em></p>
                 <p class="footnote reveal" style="left: 82px; top: 1000px; --d: 1s">Procent din opiniile de fiecare fel; „spun că pleacă”: din mențiunile operatorului.</p>
                 <div class="mascot pop" style="left: 1450px; top: 356px; width: 440px; --d: .7s"><img src="assets/mascots/duo.webp" alt="Două mascote cu lupa și tableta"></div>
             </section>
@@ -535,7 +537,7 @@
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
                 <div class="clip from-left" data-clip="03-retention" style="--d: .25s"></div>
-                <div class="say reveal" style="--d: .6s"><span class="big">6,9 %</span><p>din mențiunile despre Orange spun că pleacă.</p></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">8,1 %</span><p>din mențiunile despre Orange spun că pleacă.</p></div>
                 <div class="mascot pop" style="left: 1488px; top: 684px; width: 410px; --d: .8s"><img src="assets/mascots/maybe.webp" alt=""></div>
             </section>
 
@@ -544,36 +546,40 @@
                 <h2 class="abs reveal" style="left: 80px; top: 58px; font-size: 64px; white-space: nowrap"><em>Concluzii:</em> Migrarea clienților între operatori</h2>
                 <i class="dash abs reveal" style="left: 82px; top: 152px; --d: .2s"></i>
                 <a class="pill abs reveal" href="#11" style="right: 56px; top: 56px; --d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></a>
-                <svg class="sankey" viewBox="0 0 1110 760" role="img" aria-label="Mutări între operatori: 10 Orange spre Digi, 8 Vodafone spre Digi, 5 Digi spre Orange">
+                <svg class="sankey" viewBox="0 0 1110 760" role="img" aria-label="Mutări între operatori: 14 Orange spre Digi, 12 Vodafone spre Digi, 7 Digi spre Orange">
                     <text class="reveal" x="0" y="26" font-size="32" font-weight="600" style="--d: .3s">Pleacă de la</text>
                     <text class="reveal" x="1110" y="26" font-size="32" font-weight="600" text-anchor="end" style="--d: .3s">Ajung la</text>
-                    <path class="link" pathLength="1" d="M246 131.0C555 131.0 555 131.0 864 131.0" stroke="#FF7900" stroke-width="142.0" style="--d: 0.5s"><title>Orange → Digi: 10</title></path>
-                    <path class="link" pathLength="1" d="M246 349.7C555 349.7 555 258.8 864 258.8" stroke="#E60000" stroke-width="113.6" style="--d: 0.6s"><title>Vodafone → Digi: 8</title></path>
-                    <path class="link" pathLength="1" d="M246 547.0C555 547.0 555 454.4 864 454.4" stroke="#1E88E5" stroke-width="71.0" style="--d: 0.7s"><title>Digi → Orange: 5</title></path>
-                    <path class="link" pathLength="1" d="M246 618.0C555 618.0 555 571.9 864 571.9" stroke="#1E88E5" stroke-width="71.0" style="--d: 0.8s"><title>Digi → Altul: 5</title></path>
-                    <path class="link" pathLength="1" d="M246 738.0C555 738.0 555 336.9 864 336.9" stroke="#E20074" stroke-width="42.6" style="--d: 0.9s"><title>Telekom → Digi: 3</title></path>
-                    <path class="link" pathLength="1" d="M246 420.7C555 420.7 555 404.7 864 404.7" stroke="#E60000" stroke-width="28.4" style="--d: 1.0s"><title>Vodafone → Orange: 2</title></path>
-                    <path class="link" pathLength="1" d="M246 209.1C555 209.1 555 529.3 864 529.3" stroke="#FF7900" stroke-width="14.2" style="--d: 1.1s"><title>Orange → Altul: 1</title></path>
-                    <path class="link" pathLength="1" d="M246 223.3C555 223.3 555 661.7 864 661.7" stroke="#FF7900" stroke-width="14.2" style="--d: 1.2s"><title>Orange → Vodafone: 1</title></path>
-                    <path class="link" pathLength="1" d="M246 442.0C555 442.0 555 738.0 864 738.0" stroke="#E60000" stroke-width="14.2" style="--d: 1.3s"><title>Vodafone → YOXO: 1</title></path>
-                    <rect x="0" y="60.0" width="250" height="170.4" rx="14" fill="#FF7900"/><text x="20" y="157.1" font-size="34" style="fill: #fff">Orange</text><text x="230" y="157.1" font-size="34" text-anchor="end" style="fill: #fff">12</text>
-                    <rect x="0" y="292.9" width="250" height="156.2" rx="14" fill="#E60000"/><text x="20" y="382.9" font-size="34" style="fill: #fff">Vodafone</text><text x="230" y="382.9" font-size="34" text-anchor="end" style="fill: #fff">11</text>
-                    <rect x="0" y="511.5" width="250" height="142.0" rx="14" fill="#1E88E5"/><text x="20" y="594.4" font-size="34" style="fill: #fff">Digi</text><text x="230" y="594.4" font-size="34" text-anchor="end" style="fill: #fff">10</text>
-                    <rect x="0" y="716.0" width="250" height="44.0" rx="14" fill="#E20074"/><text x="20" y="747.1" font-size="26" style="fill: #fff">Telekom</text><text x="230" y="747.1" font-size="26" text-anchor="end" style="fill: #fff">3</text>
-                    <rect x="860" y="60.0" width="250" height="298.2" rx="14" fill="#1E88E5"/><text x="880" y="221.0" font-size="34" style="fill: #fff">Digi</text><text x="1090" y="221.0" font-size="34" text-anchor="end" style="fill: #fff">21</text>
-                    <rect x="860" y="390.5" width="250" height="99.4" rx="14" fill="#FF7900"/><text x="880" y="452.1" font-size="34" style="fill: #fff">Orange</text><text x="1090" y="452.1" font-size="34" text-anchor="end" style="fill: #fff">7</text>
-                    <rect x="860" y="522.2" width="250" height="85.2" rx="14" fill="#8a8a8a"/><text x="880" y="576.7" font-size="34" style="fill: #fff">Altul</text><text x="1090" y="576.7" font-size="34" text-anchor="end" style="fill: #fff">6</text>
-                    <rect x="860" y="639.7" width="250" height="44.0" rx="14" fill="#E60000"/><text x="880" y="670.8" font-size="26" style="fill: #fff">Vodafone</text><text x="1090" y="670.8" font-size="26" text-anchor="end" style="fill: #fff">1</text>
-                    <rect x="860" y="716.0" width="250" height="44.0" rx="14" fill="#FFB066"/><text x="880" y="747.1" font-size="26" style="fill: #000">YOXO</text><text x="1090" y="747.1" font-size="26" text-anchor="end" style="fill: #000">1</text>
+                    <path class="link" pathLength="1" d="M246 127.2C555 127.2 555 127.2 864 127.2" stroke="#FF7900" stroke-width="134.4" style="--d: 0.5s"><title>Orange → Digi: 14</title></path>
+                    <path class="link" pathLength="1" d="M246 315.2C555 315.2 555 252.0 864 252.0" stroke="#E60000" stroke-width="115.2" style="--d: 0.6s"><title>Vodafone → Digi: 12</title></path>
+                    <path class="link" pathLength="1" d="M246 479.2C555 479.2 555 444.8 864 444.8" stroke="#1E88E5" stroke-width="67.2" style="--d: 0.7s"><title>Digi → Altul: 7</title></path>
+                    <path class="link" pathLength="1" d="M246 546.4C555 546.4 555 565.6 864 565.6" stroke="#1E88E5" stroke-width="67.2" style="--d: 0.8s"><title>Digi → Orange: 7</title></path>
+                    <path class="link" pathLength="1" d="M246 656.6C555 656.6 555 328.8 864 328.8" stroke="#E20074" stroke-width="38.4" style="--d: 0.9s"><title>Telekom → Digi: 4</title></path>
+                    <path class="link" pathLength="1" d="M246 204.0C555 204.0 555 392.0 864 392.0" stroke="#FF7900" stroke-width="19.2" style="--d: 1.0s"><title>Orange → Altul: 2</title></path>
+                    <path class="link" pathLength="1" d="M246 392.0C555 392.0 555 522.4 864 522.4" stroke="#E60000" stroke-width="19.2" style="--d: 1.1s"><title>Vodafone → Orange: 2</title></path>
+                    <path class="link" pathLength="1" d="M246 589.6C555 589.6 555 656.6 864 656.6" stroke="#1E88E5" stroke-width="19.2" style="--d: 1.2s"><title>Digi → Vodafone: 2</title></path>
+                    <path class="link" pathLength="1" d="M246 218.4C555 218.4 555 642.2 864 642.2" stroke="#FF7900" stroke-width="9.6" style="--d: 1.3s"><title>Orange → Vodafone: 1</title></path>
+                    <path class="link" pathLength="1" d="M246 377.6C555 377.6 555 406.4 864 406.4" stroke="#E60000" stroke-width="9.6" style="--d: 1.4s"><title>Vodafone → Altul: 1</title></path>
+                    <path class="link" pathLength="1" d="M246 406.4C555 406.4 555 737.0 864 737.0" stroke="#E60000" stroke-width="9.6" style="--d: 1.5s"><title>Vodafone → YOXO: 1</title></path>
+                    <path class="link" pathLength="1" d="M246 737.0C555 737.0 555 671.0 864 671.0" stroke="#FFB066" stroke-width="9.6" style="--d: 1.6s"><title>YOXO → Vodafone: 1</title></path>
+                    <rect x="0" y="60.0" width="250" height="163.2" rx="14" fill="#FF7900"/><text x="20" y="153.5" font-size="34" style="fill: #fff">Orange</text><text x="230" y="153.5" font-size="34" text-anchor="end" style="fill: #fff">17</text>
+                    <rect x="0" y="257.6" width="250" height="153.6" rx="14" fill="#E60000"/><text x="20" y="346.3" font-size="34" style="fill: #fff">Vodafone</text><text x="230" y="346.3" font-size="34" text-anchor="end" style="fill: #fff">16</text>
+                    <rect x="0" y="445.6" width="250" height="153.6" rx="14" fill="#1E88E5"/><text x="20" y="534.3" font-size="34" style="fill: #fff">Digi</text><text x="230" y="534.3" font-size="34" text-anchor="end" style="fill: #fff">16</text>
+                    <rect x="0" y="633.6" width="250" height="46.0" rx="14" fill="#E20074"/><text x="20" y="665.7" font-size="26" style="fill: #fff">Telekom</text><text x="230" y="665.7" font-size="26" text-anchor="end" style="fill: #fff">4</text>
+                    <rect x="0" y="714.0" width="250" height="46.0" rx="14" fill="#FFB066"/><text x="20" y="746.1" font-size="26" style="fill: #000">YOXO</text><text x="230" y="746.1" font-size="26" text-anchor="end" style="fill: #000">1</text>
+                    <rect x="860" y="60.0" width="250" height="288.0" rx="14" fill="#1E88E5"/><text x="880" y="215.9" font-size="34" style="fill: #fff">Digi</text><text x="1090" y="215.9" font-size="34" text-anchor="end" style="fill: #fff">30</text>
+                    <rect x="860" y="382.4" width="250" height="96.0" rx="14" fill="#8a8a8a"/><text x="880" y="442.3" font-size="34" style="fill: #fff">Altul</text><text x="1090" y="442.3" font-size="34" text-anchor="end" style="fill: #fff">10</text>
+                    <rect x="860" y="512.8" width="250" height="86.4" rx="14" fill="#FF7900"/><text x="880" y="567.9" font-size="34" style="fill: #fff">Orange</text><text x="1090" y="567.9" font-size="34" text-anchor="end" style="fill: #fff">9</text>
+                    <rect x="860" y="633.6" width="250" height="46.0" rx="14" fill="#E60000"/><text x="880" y="665.7" font-size="26" style="fill: #fff">Vodafone</text><text x="1090" y="665.7" font-size="26" text-anchor="end" style="fill: #fff">4</text>
+                    <rect x="860" y="714.0" width="250" height="46.0" rx="14" fill="#FFB066"/><text x="880" y="746.1" font-size="26" style="fill: #000">YOXO</text><text x="1090" y="746.1" font-size="26" text-anchor="end" style="fill: #000">1</text>
                 </svg>
                 <div class="note" style="top: 226px">
                     <h2 class="reveal" style="font-size: 50px; margin-bottom: 30px; --d: .5s">Ce observăm?</h2>
-                    <div class="row reveal" style="--d: .7s"><span class="badge">10</span><p><b>Orange → Digi:</b> cel mai mare flux, mai ales din cauza internetului</p></div>
-                    <div class="row reveal" style="--d: .85s"><span class="badge">8</span><p><b>Vodafone → Digi:</b><br>al doilea flux</p></div>
-                    <div class="row reveal" style="--d: 1s"><span class="badge">5</span><p><b>Digi → Orange:</b> drumul invers, tot pentru internet</p></div>
+                    <div class="row reveal" style="--d: .7s"><span class="badge">14</span><p><b>Orange → Digi:</b> cel mai mare flux, mai ales din cauza internetului</p></div>
+                    <div class="row reveal" style="--d: .85s"><span class="badge">12</span><p><b>Vodafone → Digi:</b><br>al doilea flux</p></div>
+                    <div class="row reveal" style="--d: 1s"><span class="badge">7</span><p><b>Digi → Orange:</b> drumul invers, tot pentru internet</p></div>
                 </div>
                 <div class="mascot pop" style="left: 1456px; top: 700px; width: 324px; --d: 1.1s"><img src="assets/mascots/graph.webp" alt="Două mascote arată spre grafic"></div>
-                <p class="footnote reveal" style="left: 82px; top: 1014px; --d: 1.1s">36 de mutări spuse explicit, cu ambii operatori numiți. Eșantion mic.</p>
+                <p class="footnote reveal" style="left: 82px; top: 1014px; --d: 1.1s">54 de mutări spuse explicit, cu ambii operatori numiți. Eșantion mic.</p>
             </section>
 
             <!-- === 11. DEMO: MIGRATION === -->
@@ -592,7 +598,7 @@
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
                 <div class="clip from-right" data-clip="05-geography" style="--d: .25s"></div>
-                <div class="say reveal" style="--d: .6s"><span class="big">507</span><p>mențiuni puse pe hartă, pe județe.</p></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">834</span><p>mențiuni puse pe hartă, pe județe.</p></div>
                 <div class="mascot lean pop" style="left: 34px; top: 540px; width: 404px; --d: .8s"><img src="assets/mascots/listen.webp" alt=""></div>
             </section>
 
@@ -602,7 +608,7 @@
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
                 <div class="clip from-left" data-clip="06-alerts" style="--d: .25s"></div>
-                <div class="say reveal" style="--d: .6s"><span class="big">7</span><p>plângeri de internet la Orange într-o săptămână. Normal e una.</p></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">13</span><p>plângeri de internet la Orange într-o săptămână. De obicei: 1,5.</p></div>
                 <div class="mascot pop" style="left: 1496px; top: 620px; width: 386px; --d: .8s"><img src="assets/mascots/talk.webp" alt=""></div>
             </section>
 
@@ -612,7 +618,7 @@
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
                 <div class="clip from-right" data-clip="07-explorer" style="--d: .25s"></div>
-                <div class="say reveal" style="--d: .6s"><span class="big">1.184</span><p>mențiuni reale, de citit una câte una.</p></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">2.073</span><p>mențiuni reale, de citit una câte una.</p></div>
                 <div class="mascot pop" style="left: 34px; top: 612px; width: 420px; --d: .8s"><img src="assets/mascots/collect.webp" alt=""></div>
             </section>
 
@@ -632,7 +638,7 @@
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
                 <div class="clip from-right" data-clip="10-rag" style="--d: .25s"></div>
-                <div class="say reveal" style="--d: .6s"><p style="font-size: 35px">Cauți <em>„m-am săturat să aștept la coadă”</em> și găsești „Am așteptat 50 minute până mi-a venit rândul”.</p></div>
+                <div class="say reveal" style="--d: .6s"><span class="big" style="font-size: 84px">3 dovezi</span><p>acolo unde căutarea clasică nu găsește nimic.</p></div>
                 <div class="mascot alt pop" style="left: 42px; top: 600px; width: 486px; --d: .8s"><img src="assets/mascots/inspect.webp" alt=""></div>
             </section>
 
@@ -660,7 +666,7 @@
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
                 <div class="clip from-left" data-clip="09-quality" style="--d: .25s"></div>
-                <div class="say reveal" style="--d: .6s"><span class="big">5 surse</span><p>Volum, acuratețe și cost, într-un singur loc.</p></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">7 surse</span><p>Volum, acuratețe și cost, într-un singur loc.</p></div>
                 <div class="mascot pop" style="left: 1484px; top: 690px; width: 420px; --d: .8s"><img src="assets/mascots/report.webp" alt=""></div>
             </section>
 
@@ -669,8 +675,8 @@
                 <div class="dots" style="bottom: 60px; opacity: .4"></div>
                 <h2 class="abs reveal" style="left: 80px; top: 58px">Costă puțin. <em>Respectă clientul.</em></h2>
                 <i class="dash abs reveal" style="left: 82px; top: 172px; --d: .2s"></i>
-                <div class="stat reveal" style="left: 82px; width: 560px; --d: .4s"><span class="big">3,20 <small>$</small></span><p>analiza a 1.000<br>de mențiuni</p></div>
-                <div class="stat reveal" style="left: 702px; width: 560px; --d: .6s"><span class="big">8,79 <small>$</small></span><p>tot costul cu AI-ul<br>pentru aceste date</p></div>
+                <div class="stat reveal" style="left: 82px; width: 560px; --d: .4s"><span class="big">3,03 <small>$</small></span><p>analiza a 1.000<br>de mențiuni</p></div>
+                <div class="stat reveal" style="left: 702px; width: 560px; --d: .6s"><span class="big">11,95 <small>$</small></span><p>tot costul cu AI-ul<br>pentru aceste date</p></div>
                 <div class="stat reveal" style="left: 1322px; width: 560px; --d: .8s"><span class="big">0</span><p>nume de autori<br>salvate</p></div>
                 <div class="mascot pop" style="left: 1480px; top: 616px; width: 340px; --d: 1.1s"><img src="assets/mascots/happy-short.webp" alt=""></div>
             </section>
@@ -1077,7 +1083,7 @@
         class Editor {
             constructor() {
                 this.isActive = false;
-                this.key = 'port-me-happy-deck-1';
+                this.key = 'port-me-happy-deck-2';
                 this.toggle = document.getElementById('editToggle');
                 this.texts = [...document.querySelectorAll('.slide h1, .slide h2, .slide p, .slide li, .slide th, .slide .big, .slide .go, .slide .badge, .slide .pill > span, .slide .verbs span')];
                 this.restore();
