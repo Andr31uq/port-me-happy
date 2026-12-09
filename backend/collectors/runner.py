@@ -18,6 +18,7 @@ from collectors import prefilter
 from collectors.base import Collector
 from db import db
 from db.models import RawMention
+from settings import settings
 
 logger = logging.getLogger("collectors.runner")
 
@@ -108,8 +109,6 @@ def run_collector(
 ) -> RunSummary:
     """Run one collector into the database. Never raises for source or mention errors."""
     if salt is None:
-        from settings import settings
-
         salt = settings.require("author_hash_salt")
 
     summary = RunSummary(source=collector.source)
@@ -127,7 +126,9 @@ def run_collector(
                 is_new = db.upsert_raw_mention(conn, row)
             except Exception as exc:  # one bad mention must not stop the source
                 summary.errors += 1
-                logger.warning("[%s] skipped one mention: %s: %s", collector.source, type(exc).__name__, exc)
+                logger.warning(
+                    "[%s] skipped one mention: %s: %s", collector.source, type(exc).__name__, settings.redact(exc)
+                )
                 continue
             summary.collected += 1
             summary.oldest = min(filter(None, [summary.oldest, row["created_at"]]))
@@ -146,7 +147,8 @@ def run_collector(
         if close:
             close()
     except Exception as exc:  # the source itself failed; keep what was stored so far
-        summary.error = f"{type(exc).__name__}: {exc}"
+        # a client error can quote the request URL with its key; the text is printed, logged and stored
+        summary.error = settings.redact(f"{type(exc).__name__}: {exc}")
         logger.error("[%s] source failed: %s", collector.source, summary.error)
     finally:
         conn.commit()

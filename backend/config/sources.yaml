@@ -3,6 +3,7 @@
 # Only Romania, only Romanian (docs/ARHITECTURE.md §3).
 defaults:
   since_days: 365
+  refresh_since_days: 7      # window of a "Refresh live" started by the worker
 
 sources:
   # Tier 1 — official API. Quota 10,000 units/day: search.list = 100, commentThreads.list = 1.
@@ -30,13 +31,17 @@ sources:
     results_per_page: 25       # videos per query page
     max_comment_pages_per_video: 3   # 100 threads per page, 1 unit each
     max_videos: 120            # hard cap on videos opened per run
+    refresh_limit: 100         # items brought by one "Refresh live"
     daily_quota_units: 10000
     quota_reserve_units: 500   # never spend the last units of the day
 
   # Tier 2 — own scraper over the public forum. robots.txt is read and obeyed; <= 1 request / 2 s.
   # Sections are the operator sub-forums found on https://forum.softpedia.com/ (Networking > Telecom).
   softpedia:
-    enabled: true
+    enabled: false
+    # Stopped until Andrei decides how robots.txt is read (docs/RISKS.md R-43). `paused` makes
+    # get_collector() refuse the source for every caller (collect.py --source, --all, worker).
+    paused: "docs/RISKS.md R-43: colectarea de pe Softpedia asteapta decizia lui Andrei"
     tier: 2
     since_days: 365
     base_url: https://forum.softpedia.com
@@ -55,17 +60,59 @@ sources:
       - {id: 754, slug: digi-mobil, brand_hint: digi}
       - {id: 333, slug: digi-romania-rcs-%26-rds, brand_hint: digi}
 
-  # Not implemented yet (next round): Apify-based sources and the Brand24 import.
+  # Tier 1 — Apify actors (token in .env, cap APIFY_BUDGET_USD). Prices: Apify Store, tier FREE,
+  # verified 2026-12-09, pay-per-event. Stay `enabled: false` until the first live probe (<= 50 items).
+  # max_items_cap: hard ceiling of items per run, whatever `--limit` says.
   reddit:
     enabled: false
     tier: 1
+    since_days: 180
+    refresh_limit: 50
     actor: automation-lab/reddit-scraper
     fallback_actor: harshmaur/reddit-scraper
+    max_items_cap: 500
+    wait_seconds: 900
+    # ONE actor run per collection (the start fee is paid per run). The main actor takes a single
+    # `searchSubreddit`, but accepts search URLs in `urls`, so every (query, subreddit) pair is a URL
+    # `.../r/<sub>/search/?q=<query>&restrict_sr=1&sort=new&t=<time_filter>`; the fallback gets the
+    # same URLs as `startUrls`. Add Romanian subreddits here (each one multiplies the URL count).
+    subreddits: [Romania, CasualRO]
+    queries: [orange, yoxo, digi, rcs rds, vodafone, telekom, portare, abonament]
+    sort: new
+    time_filter: year
+    posts_per_query: 25        # posts per search URL
+    include_comments: true
+    comments_per_post: 30
+    comment_depth: 2
+    pricing:                   # USD
+      verified_at: "2026-12-09"
+      tier: FREE
+      source: Apify Store
+      automation-lab/reddit-scraper: {start_usd: 0.003, per_post_usd: 0.00115, per_comment_usd: 0.00075}
+      harshmaur/reddit-scraper: {start_usd: 0.02, per_result_usd: 0.002}   # start fee is per GB, default 512 MB: worst case kept
   trustpilot:
     enabled: false
     tier: 1
+    since_days: 365
+    refresh_limit: 50
     actor: automation-lab/trustpilot
     fallback_actor: blackfalcondata/trustpilot-reviews-scraper
+    max_items_cap: 400
+    wait_seconds: 900
+    # One actor run per company page, so each review gets the brand of its page. Pages were NOT
+    # confirmed (trustpilot.com was not reachable from the build session on 2026-12-09): the collector
+    # skips every page with `verified: false`. Set it to true only after opening the URL.
+    companies:
+      - {name: Orange Romania, domain: orange.ro, url: "https://www.trustpilot.com/review/orange.ro", brand_hint: orange, verified: false}
+      - {name: YOXO, domain: yoxo.ro, url: "https://www.trustpilot.com/review/yoxo.ro", brand_hint: yoxo, verified: false}
+      - {name: Digi Romania, domain: digi.ro, url: "https://www.trustpilot.com/review/digi.ro", brand_hint: digi, verified: false}
+      - {name: Vodafone Romania, domain: vodafone.ro, url: "https://www.trustpilot.com/review/vodafone.ro", brand_hint: vodafone, verified: false}
+    pricing:                   # USD
+      verified_at: "2026-12-09"
+      tier: FREE
+      source: Apify Store
+      automation-lab/trustpilot: {start_usd: 0.005, per_review_usd: 0.000575}
+      blackfalcondata/trustpilot-reviews-scraper: {start_usd: 0.005, per_result_usd: 0.00025}
   google_maps:
     enabled: false
     tier: 1

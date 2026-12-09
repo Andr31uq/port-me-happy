@@ -159,11 +159,12 @@ def test_window_of_created_at_is_reported(conn):
 
 def test_registry_and_sources_yaml():
     cfg = base.load_sources_config()
-    assert {"youtube", "softpedia"} <= set(base.enabled_sources())
-    assert set(base.implemented_sources()) >= {"youtube", "softpedia"}
+    assert "youtube" in base.enabled_sources()
+    assert "softpedia" not in base.enabled_sources()  # paused, RISKS R-43
+    assert set(base.implemented_sources()) >= {"youtube", "softpedia", "reddit", "trustpilot"}
     assert base.source_config("softpedia")["min_interval_seconds"] >= 2
     with pytest.raises(base.CollectorUnavailable, match="not implemented"):
-        base.get_collector("reddit", cfg["sources"]["reddit"])
+        base.get_collector("google_maps", cfg["sources"]["google_maps"])
 
 
 def test_collect_cli_reports_a_missing_youtube_key_cleanly(monkeypatch, capsys, tmp_path):
@@ -191,3 +192,23 @@ def test_collect_cli_runs_a_registered_collector(monkeypatch, capsys, tmp_path):
     assert code == 0
     assert "collected=1 new=1 candidates=1" in out
     assert db.connect(tmp_path / "voc.db").execute("SELECT COUNT(*) FROM raw_mentions").fetchone()[0] == 1
+
+
+def test_a_source_error_that_quotes_the_api_key_is_stored_and_reported_without_it(conn, monkeypatch):
+    from pydantic import SecretStr
+
+    from settings import settings
+
+    monkeypatch.setattr(settings, "youtube_api_key", SecretStr("AIzaSy-runner-key"))
+
+    class Failing:
+        source = "youtube"
+
+        def collect(self, since, limit):
+            raise RuntimeError("403 when requesting https://youtube.googleapis.com/youtube/v3/search?key=AIzaSy-runner-key")
+            yield  # pragma: no cover - makes this a generator
+
+    summary = runner.run_collector(conn, Failing(), SINCE, 10, salt=SALT)
+    stored = conn.execute("SELECT error FROM collection_runs").fetchone()[0]
+    assert "AIzaSy" not in summary.error and "AIzaSy" not in stored and "AIzaSy" not in str(summary)
+    assert "search?key=***" in stored

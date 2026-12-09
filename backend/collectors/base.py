@@ -36,7 +36,9 @@ class CollectorUnavailable(RuntimeError):
 # source name -> (module, factory function). Imported lazily so a missing optional dependency of one
 # collector does not break the others.
 _FACTORIES: dict[str, tuple[str, str]] = {
+    "reddit": ("collectors.reddit", "build"),
     "softpedia": ("collectors.softpedia", "build"),
+    "trustpilot": ("collectors.trustpilot", "build"),
     "youtube": ("collectors.youtube", "build"),
 }
 # Extra factories registered at runtime (tests, future collectors).
@@ -55,6 +57,8 @@ def get_collector(source: str, config: dict[str, Any] | None = None) -> Collecto
     """Build the collector for `source` from its `sources.yaml` block (or the given config)."""
     if config is None:
         config = source_config(source)
+    if config.get("paused"):  # a paused source cannot be started by any caller (CLI, worker)
+        raise CollectorUnavailable(f"source '{source}' is paused: {config['paused']}")
     if source in _REGISTERED:
         return _REGISTERED[source](config)
     if source not in _FACTORIES:

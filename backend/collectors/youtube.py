@@ -125,7 +125,8 @@ class YouTubeCollector:
             except Exception as exc:
                 if _error_reason(exc) in ("quotaExceeded", "dailyLimitExceeded"):
                     raise QuotaExhausted(f"YouTube quota exceeded ({_error_reason(exc)})") from exc
-                logger.warning("search failed for %r: %s", query, exc)
+                # the client's error text quotes the request URL, which carries the API key
+                logger.warning("search failed for %r: %s", query, settings.redact(exc))
                 return
             for item in page.get("items", []):
                 video_id = (item.get("id") or {}).get("videoId")
