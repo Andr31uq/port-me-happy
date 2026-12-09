@@ -4,6 +4,119 @@
  */
 
 export interface paths {
+    "/api/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alerts
+         * @description Alerts whose window ends in the last `hours`, strongest first. Only `brands` and `county` filter them.
+         *
+         *     The age of an alert is the end of its window, not the moment it was computed: a backtest run today
+         *     over last month's data is an old alert, not a new one.
+         */
+        get: operations["alerts_api_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collect/requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collect Request
+         * @description State of one request: queued, running, done or failed. 404 when it does not exist.
+         */
+        get: operations["collect_request_api_collect_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collect/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Collect Sources
+         * @description Which sources the "Refresh live" button may use right now.
+         */
+        get: operations["collect_sources_api_collect_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/collect/{source}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect
+         * @description Queue a live collection for one source and answer immediately.
+         *
+         *     422 unknown source; 409 in DEMO_MODE or when the source is disabled/paused in sources.yaml. A source
+         *     that already has a queued or running request gets that one back, so a double click costs nothing
+         *     (each YouTube refresh spends ~1,200 quota units, RISKS R-51).
+         */
+        post: operations["collect_api_collect__source__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Geo
+         * @description Per county: n, mean sentiment, % churn and the dominant negative category (§8 definitions).
+         *
+         *     A mention counts when its county is known and it has an opinion about one of the selected operators
+         *     (orange, yoxo, digi, vodafone). % churn = mentions in which one of them is the operator left / n.
+         *     `problems` ranks, for each selected operator, the counties by negative mentions (then by lower
+         *     sentiment). `coverage` says how many relevant mentions have a known county (RISKS R-08); it ignores
+         *     the `county` filter, which would make it 100% by construction.
+         */
+        get: operations["geo_api_geo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -79,9 +192,37 @@ export interface paths {
          *     Mention-level filters: period, `sources` / `source` (both apply), `county`. Opinion-level filters
          *     (`brands`, `brand`, `category`, `driver`) must hold on the same opinion of the mention. The returned
          *     `opinions` are always all the mention's opinions, not only the matching ones. `q` is a
-         *     case- and diacritic-insensitive substring search in the text and the summary.
+         *     case- and diacritic-insensitive substring search in the text and the summary. The `migration_*`
+         *     parameters select the mentions behind one flow of /migrations.
          */
         get: operations["mentions_api_mentions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/migrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Migrations
+         * @description Moves grouped by (from, to, status), with the dominant reason (§8).
+         *
+         *     The chart (`nodes`, `links`) holds only `declared` moves between two different, known operators.
+         *     Loops (from = to), moves with an unnamed side and moves *to* Telekom (taken over, origin only) stay
+         *     in `flows`, with `in_chart = false`; so do the `considering` moves.
+         *     Dominant reason = the category found in most of the flow's mentions among PUSH opinions about the
+         *     operator left and PULL opinions about the operator chosen; ties go to the first key in alphabetical order.
+         *     The `brands` filter keeps flows that start from or arrive at one of the brands.
+         */
+        get: operations["migrations_api_migrations_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -127,10 +268,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quality
+         * @description Figures straight from `raw_mentions`, `collection_runs`, `llm_usage` and the gold set. No filters apply.
+         *
+         *     `extract_cost_per_1000_usd` divides all logged extraction cost (retries included) by the analysed
+         *     mentions, so it is what a thousand mentions really cost; null until something was analysed and logged.
+         */
+        get: operations["quality_api_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Retention
+         * @description Distribution of the reasons (categories) per driver for one operator, each with a real quote (§8).
+         *
+         *     All four lists read opinions about `brand`: STAY = why its customers stay, PUSH = why they leave,
+         *     BARRIER = what keeps them from leaving, PULL = what attracts other operators' customers to it.
+         *     `n` counts distinct mentions per (driver, category); `pct` = n / sum of n in the same driver.
+         *     The quote is the opinion's `evidence` from the mention with the highest `confidence`; mentions with a
+         *     link come first, so a reason has no link only when none of its mentions has one.
+         *     Global filters apply, except `brands` (the screen shows one operator at a time).
+         */
+        get: operations["retention_api_retention_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlertOut */
+        AlertOut: {
+            /** Baseline Mean */
+            baseline_mean: number | null;
+            /** Baseline Std */
+            baseline_std: number | null;
+            /** Brand */
+            brand: string | null;
+            /** Category */
+            category: string | null;
+            /** County */
+            county: string | null;
+            /** Created At */
+            created_at: string | null;
+            /** Id */
+            id: number;
+            /** Mentions N */
+            mentions_n: number;
+            /** Neg Count */
+            neg_count: number | null;
+            /** Quotes */
+            quotes: components["schemas"]["AlertQuote"][];
+            /** Summary */
+            summary: string | null;
+            /** Window End */
+            window_end: string | null;
+            /** Window Start */
+            window_start: string | null;
+            /** Z */
+            z: number | null;
+        };
+        /** AlertQuote */
+        AlertQuote: {
+            /** Created At */
+            created_at: string;
+            /** Mention Id */
+            mention_id: string;
+            /** Quote */
+            quote: string;
+            /** Source */
+            source: string;
+            /** Url */
+            url: string | null;
+        };
+        /** Alerts */
+        Alerts: {
+            /** As Of */
+            as_of: string;
+            /** Hours */
+            hours: number;
+            /** Items */
+            items: components["schemas"]["AlertOut"][];
+            /** Older N */
+            older_n: number;
+            /** Since */
+            since: string;
+        };
         /** BrandKpi */
         BrandKpi: {
             /** Avg Sentiment */
@@ -162,6 +410,99 @@ export interface components {
             /** Share Of Voice Pct */
             share_of_voice_pct: number | null;
         };
+        /** BrandProblems */
+        BrandProblems: {
+            /** Brand */
+            brand: string;
+            /** Counties */
+            counties: components["schemas"]["CountyStats"][];
+            /** Label */
+            label: string;
+        };
+        /** Budget */
+        Budget: {
+            /** Limit Usd */
+            limit_usd: number;
+            /** Spent Usd */
+            spent_usd: number;
+        };
+        /** Budgets */
+        Budgets: {
+            analysis: components["schemas"]["Budget"];
+            apify: components["schemas"]["Budget"];
+            chat: components["schemas"]["Budget"];
+        };
+        /** CollectAccepted */
+        CollectAccepted: {
+            /** Already Active */
+            already_active: boolean;
+            /** Request Id */
+            request_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+        };
+        /** CollectRequestOut */
+        CollectRequestOut: {
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Items Analyzed */
+            items_analyzed: number | null;
+            /** Items New */
+            items_new: number | null;
+            /** Requested At */
+            requested_at: string;
+            /** Source */
+            source: string;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+        };
+        /** CollectSource */
+        CollectSource: {
+            /** Enabled */
+            enabled: boolean;
+            /** Source */
+            source: string;
+        };
+        /** CollectSources */
+        CollectSources: {
+            /** Demo Mode */
+            demo_mode: boolean;
+            /** Sources */
+            sources: components["schemas"]["CollectSource"][];
+        };
+        /** CountyStats */
+        CountyStats: {
+            /** Avg Sentiment */
+            avg_sentiment: number | null;
+            /** Churn N */
+            churn_n: number;
+            /** Churn Pct */
+            churn_pct: number | null;
+            /** County */
+            county: string;
+            /** N */
+            n: number;
+            /** Negative N */
+            negative_n: number;
+            /** Negative Pct */
+            negative_pct: number | null;
+            /** Top Negative Category */
+            top_negative_category: string | null;
+            /** Top Negative N */
+            top_negative_n: number;
+        };
         /** CustomerCount */
         CustomerCount: {
             /** As Of */
@@ -170,6 +511,60 @@ export interface components {
             source: string;
             /** Value */
             value: number;
+        };
+        /** ExtractionModel */
+        ExtractionModel: {
+            /** Analyzed */
+            analyzed: number;
+            /** Model */
+            model: string | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+        };
+        /** FieldAccuracy */
+        FieldAccuracy: {
+            /** Accuracy Pct */
+            accuracy_pct: number | null;
+            /** Correct */
+            correct: number;
+            /** Field */
+            field: string;
+            /** N */
+            n: number;
+            /** Passes */
+            passes: boolean | null;
+            /** Threshold Pct */
+            threshold_pct: number | null;
+        };
+        /** Geo */
+        Geo: {
+            /** Counties */
+            counties: components["schemas"]["CountyStats"][];
+            coverage: components["schemas"]["GeoCoverage"];
+            /** Problems */
+            problems: components["schemas"]["BrandProblems"][];
+        };
+        /** GeoCoverage */
+        GeoCoverage: {
+            /** Pct */
+            pct: number | null;
+            /** Relevant */
+            relevant: number;
+            /** With County */
+            with_county: number;
+        };
+        /** GoldReport */
+        GoldReport: {
+            /** Mentions */
+            mentions: number;
+            /** Models */
+            models: components["schemas"]["ModelQuality"][];
+            /** Not Relevant */
+            not_relevant: number;
+            /** Recommendation */
+            recommendation: string | null;
+            /** Relevant */
+            relevant: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -186,6 +581,25 @@ export interface components {
             mentions: number;
             /** Status */
             status: string;
+        };
+        /** LlmUsage */
+        LlmUsage: {
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Cache Write Tokens */
+            cache_write_tokens: number;
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model */
+            model: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Purpose */
+            purpose: string;
         };
         /** Market */
         Market: {
@@ -269,6 +683,63 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** MigrationFlow */
+        MigrationFlow: {
+            /** From Brand */
+            from_brand: string;
+            /** From Label */
+            from_label: string;
+            /** In Chart */
+            in_chart: boolean;
+            /** N */
+            n: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "declared" | "considering";
+            /** To Brand */
+            to_brand: string;
+            /** To Label */
+            to_label: string;
+            /** Top Reason */
+            top_reason: string | null;
+            /** Top Reason N */
+            top_reason_n: number;
+        };
+        /** MigrationLink */
+        MigrationLink: {
+            /** From Brand */
+            from_brand: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /** To Brand */
+            to_brand: string;
+            /** Top Reason */
+            top_reason: string | null;
+            /** Top Reason N */
+            top_reason_n: number;
+            /** Value */
+            value: number;
+        };
+        /** MigrationNode */
+        MigrationNode: {
+            /** Brand */
+            brand: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "from" | "to";
+            /** Value */
+            value: number;
+        };
         /** MigrationOut */
         MigrationOut: {
             /** From Brand */
@@ -277,6 +748,40 @@ export interface components {
             status: string | null;
             /** To Brand */
             to_brand: string | null;
+        };
+        /** Migrations */
+        Migrations: {
+            /** Considering N */
+            considering_n: number;
+            /** Declared N */
+            declared_n: number;
+            /** Flows */
+            flows: components["schemas"]["MigrationFlow"][];
+            /** In Chart N */
+            in_chart_n: number;
+            /** Links */
+            links: components["schemas"]["MigrationLink"][];
+            /** Nodes */
+            nodes: components["schemas"]["MigrationNode"][];
+        };
+        /** ModelQuality */
+        ModelQuality: {
+            /** Calls */
+            calls: number;
+            /** Cost Per 1000 Usd */
+            cost_per_1000_usd: number | null;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Fields */
+            fields: components["schemas"]["FieldAccuracy"][];
+            /** Model */
+            model: string;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** With Prediction */
+            with_prediction: number;
+            /** Without Prediction */
+            without_prediction: number;
         };
         /** OpinionOut */
         OpinionOut: {
@@ -306,6 +811,73 @@ export interface components {
             /** Trend */
             trend: components["schemas"]["TrendPoint"][];
         };
+        /** Quality */
+        Quality: {
+            budgets: components["schemas"]["Budgets"];
+            /** Extract Cost Per 1000 Usd */
+            extract_cost_per_1000_usd: number | null;
+            /** Extraction Models */
+            extraction_models: components["schemas"]["ExtractionModel"][];
+            gold: components["schemas"]["GoldReport"];
+            /** Llm */
+            llm: components["schemas"]["LlmUsage"][];
+            /** Llm Total Usd */
+            llm_total_usd: number;
+            /** Runs */
+            runs: components["schemas"]["RunOut"][];
+            /** Runs Total */
+            runs_total: number;
+            /** Skipped */
+            skipped: components["schemas"]["SkipCount"][];
+            /** Sources */
+            sources: components["schemas"]["SourceVolume"][];
+        };
+        /** Reason */
+        Reason: {
+            /** Category */
+            category: string;
+            /** Created At */
+            created_at: string | null;
+            /** Created At Estimated */
+            created_at_estimated: boolean;
+            /** Mention Id */
+            mention_id: string | null;
+            /** N */
+            n: number;
+            /** Pct */
+            pct: number;
+            /** Quote */
+            quote: string | null;
+            /** Source */
+            source: string | null;
+            /** Url */
+            url: string | null;
+        };
+        /** Retention */
+        Retention: {
+            /** Barrier */
+            barrier: components["schemas"]["Reason"][];
+            /** Barrier N */
+            barrier_n: number;
+            /** Brand */
+            brand: string;
+            /** Label */
+            label: string;
+            /** N */
+            n: number;
+            /** Pull */
+            pull: components["schemas"]["Reason"][];
+            /** Pull N */
+            pull_n: number;
+            /** Push */
+            push: components["schemas"]["Reason"][];
+            /** Push N */
+            push_n: number;
+            /** Stay */
+            stay: components["schemas"]["Reason"][];
+            /** Stay N */
+            stay_n: number;
+        };
         /** RisingTopic */
         RisingTopic: {
             /** Avg Sentiment */
@@ -330,6 +902,27 @@ export interface components {
             /** Previous To */
             previous_to: string;
         };
+        /** RunOut */
+        RunOut: {
+            /** Error */
+            error: string | null;
+            /** Est Cost Usd */
+            est_cost_usd: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: number;
+            /** Items New */
+            items_new: number | null;
+            /** Items Total */
+            items_total: number | null;
+            /** Source */
+            source: string;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string | null;
+        };
         /** SegmentCounts */
         SegmentCounts: {
             /** B2B */
@@ -347,6 +940,36 @@ export interface components {
             source: string;
             /** Unit */
             unit: string;
+        };
+        /** SkipCount */
+        SkipCount: {
+            /** N */
+            n: number;
+            /** Reason */
+            reason: string;
+        };
+        /** SourceVolume */
+        SourceVolume: {
+            /** Analyzed */
+            analyzed: number;
+            /** Candidates */
+            candidates: number;
+            /** Collect Cost Usd */
+            collect_cost_usd: number | null;
+            /** Collected */
+            collected: number;
+            /** Failed */
+            failed: number;
+            /** Newest Mention At */
+            newest_mention_at: string | null;
+            /** Pending */
+            pending: number;
+            /** Relevant */
+            relevant: number;
+            /** Runs */
+            runs: number;
+            /** Source */
+            source: string;
         };
         /** Totals */
         Totals: {
@@ -392,6 +1015,172 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    alerts_api_alerts_get: {
+        parameters: {
+            query?: {
+                /** @description length of the interval */
+                hours?: number;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                from?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                to?: string | null;
+                /** @description comma-separated brand ids from brands.yaml */
+                brands?: string | null;
+                /** @description comma-separated source ids */
+                sources?: string | null;
+                /** @description county code from geo_ro.yaml, e.g. BC */
+                county?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Alerts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    collect_request_api_collect_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    collect_sources_api_collect_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectSources"];
+                };
+            };
+        };
+    };
+    collect_api_collect__source__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectAccepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    geo_api_geo_get: {
+        parameters: {
+            query?: {
+                /** @description one operator; missing = all in the `brands` filter */
+                brand?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                from?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                to?: string | null;
+                /** @description comma-separated brand ids from brands.yaml */
+                brands?: string | null;
+                /** @description comma-separated source ids */
+                sources?: string | null;
+                /** @description county code from geo_ro.yaml, e.g. BC */
+                county?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Geo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;
@@ -483,6 +1272,12 @@ export interface operations {
                 driver?: string | null;
                 /** @description single source id */
                 source?: string | null;
+                /** @description operator left; 'unknown' = not named */
+                migration_from?: string | null;
+                /** @description operator chosen; 'unknown' = not named */
+                migration_to?: string | null;
+                /** @description declared|considering */
+                migration_status?: string | null;
                 /** @description text search in text and summary, diacritics ignored */
                 q?: string | null;
                 page?: number;
@@ -524,6 +1319,46 @@ export interface operations {
             };
         };
     };
+    migrations_api_migrations_get: {
+        parameters: {
+            query?: {
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                from?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                to?: string | null;
+                /** @description comma-separated brand ids from brands.yaml */
+                brands?: string | null;
+                /** @description comma-separated source ids */
+                sources?: string | null;
+                /** @description county code from geo_ro.yaml, e.g. BC */
+                county?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Migrations"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     overview_api_overview_get: {
         parameters: {
             query?: {
@@ -551,6 +1386,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quality_api_quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quality"];
+                };
+            };
+        };
+    };
+    retention_api_retention_get: {
+        parameters: {
+            query: {
+                /** @description operator: orange, yoxo, digi or vodafone */
+                brand: string;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                from?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                to?: string | null;
+                /** @description comma-separated brand ids from brands.yaml */
+                brands?: string | null;
+                /** @description comma-separated source ids */
+                sources?: string | null;
+                /** @description county code from geo_ro.yaml, e.g. BC */
+                county?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Retention"];
                 };
             };
             /** @description Validation Error */

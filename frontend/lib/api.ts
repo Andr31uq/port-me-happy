@@ -31,6 +31,23 @@ export type GetPath = {
 
 export type GetResponse<P extends GetPath> = JsonGet<P>;
 
+type JsonPost<P extends keyof paths> = paths[P] extends {
+  post: {
+    responses:
+      | { 200: { content: { "application/json": infer R } } }
+      | { 202: { content: { "application/json": infer R } } };
+  };
+}
+  ? R
+  : never;
+
+/** Every POST route of the generated OpenAPI contract that answers with JSON. */
+export type PostPath = {
+  [P in keyof paths]: [JsonPost<P>] extends [never] ? never : P;
+}[keyof paths];
+
+export type PostResponse<P extends PostPath> = JsonPost<P>;
+
 export type ApiErrorKind = "unreachable" | "http" | "invalid" | "aborted";
 
 export type ApiError = {
@@ -49,6 +66,8 @@ type QueryValue = string | number | boolean | null | undefined;
 export type RequestOptions = {
   filters?: GlobalFilters;
   query?: Record<string, QueryValue>;
+  /** Values for the `{name}` parts of the route, e.g. `{ source: "youtube" }`. */
+  params?: Record<string, string | number>;
   signal?: AbortSignal;
 };
 
@@ -62,19 +81,43 @@ function buildUrl(path: string, options: RequestOptions): string {
     }
   }
   const qs = params.toString();
-  return `${apiOrigin()}${path}${qs ? `?${qs}` : ""}`;
+  const filled = path.replace(/\{(\w+)\}/g, (_, name: string) =>
+    encodeURIComponent(String(options.params?.[name] ?? ""))
+  );
+  return `${apiOrigin()}${filled}${qs ? `?${qs}` : ""}`;
 }
 
-/** Typed GET: the response type comes from `types/api.ts`. Never throws. */
-export async function apiGet<P extends GetPath>(
-  path: P,
-  options: RequestOptions = {}
-): Promise<ApiResult<GetResponse<P>>> {
+/** Statuses the API explains in Romanian, in `detail`: missing item, refusal, not possible right now. */
+const EXPLAINED = new Set([404, 409, 503]);
+
+async function detailOf(response: Response): Promise<string | null> {
+  try {
+    const body: unknown = await response.json();
+    if (typeof body === "object" && body !== null && "detail" in body) {
+      return typeof body.detail === "string" ? body.detail : null;
+    }
+  } catch {
+    // not JSON: fall back to the generic message
+  }
+  return null;
+}
+
+async function request<T>(
+  method: "GET" | "POST",
+  path: string,
+  options: RequestOptions,
+  body?: unknown
+): Promise<ApiResult<T>> {
   let response: Response;
   try {
     response = await fetch(buildUrl(path, options), {
+      method,
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: options.signal,
     });
   } catch (cause) {
@@ -88,33 +131,54 @@ export async function apiGet<P extends GetPath>(
       ok: false,
       error: {
         kind: "unreachable",
-        message: `API-ul nu răspunde la ${API_URL}. Pornește serverul API (portul 8000) și reîncarcă pagina.`,
+        message: `API-ul nu răspunde la ${API_URL}. Pornește serverul API și reîncarcă pagina.`,
       },
     };
   }
 
   if (!response.ok) {
+    const detail = EXPLAINED.has(response.status) ? await detailOf(response) : null;
     return {
       ok: false,
       error: {
         kind: "http",
         status: response.status,
         message:
-          response.status === 404
-            ? "Această rută nu există încă în API."
-            : response.status === 422
-              ? "API-ul a respins filtrele selectate (cod 422)."
-              : `API-ul a răspuns cu eroare (cod ${response.status}).`,
+          // FastAPI's own 404 says "Not Found"; ours are Romanian sentences.
+          detail && detail !== "Not Found"
+            ? detail
+            : response.status === 404
+              ? "Această rută nu există încă în API."
+              : response.status === 422
+                ? "API-ul a respins filtrele selectate (cod 422)."
+                : `API-ul a răspuns cu eroare (cod ${response.status}).`,
       },
     };
   }
 
   try {
-    return { ok: true, data: (await response.json()) as GetResponse<P> };
+    return { ok: true, data: (await response.json()) as T };
   } catch {
     return {
       ok: false,
       error: { kind: "invalid", message: "Răspunsul API-ului nu este JSON valid." },
     };
   }
+}
+
+/** Typed GET: the response type comes from `types/api.ts`. Never throws. */
+export async function apiGet<P extends GetPath>(
+  path: P,
+  options: RequestOptions = {}
+): Promise<ApiResult<GetResponse<P>>> {
+  return request<GetResponse<P>>("GET", path, options);
+}
+
+/** Typed POST: the response type comes from `types/api.ts`. Never throws. */
+export async function apiPost<P extends PostPath>(
+  path: P,
+  options: RequestOptions = {},
+  body?: unknown
+): Promise<ApiResult<PostResponse<P>>> {
+  return request<PostResponse<P>>("POST", path, options, body);
 }

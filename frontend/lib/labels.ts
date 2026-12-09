@@ -1,3 +1,5 @@
+import { COUNTY_OPTIONS, SOURCE_OPTIONS } from "@/lib/filters";
+
 // Category labels and order copied from backend/config/taxonomy.yaml (`categories`).
 // The API returns only keys; keep this list in sync with the taxonomy.
 export const CATEGORY_LABELS: ReadonlyArray<readonly [key: string, label: string]> = [
@@ -20,6 +22,48 @@ export const CATEGORY_LABELS: ReadonlyArray<readonly [key: string, label: string
 
 export function categoryLabel(key: string): string {
   return CATEGORY_LABELS.find(([k]) => k === key)?.[1] ?? key;
+}
+
+const BRAND_LABELS: Record<string, string> = {
+  orange: "Orange",
+  yoxo: "YOXO",
+  digi: "Digi",
+  vodafone: "Vodafone",
+  telekom: "Telekom (preluat)",
+  other: "Alt operator",
+  unknown: "Nespecificat",
+};
+
+export function brandLabel(id: string): string {
+  return BRAND_LABELS[id] ?? id;
+}
+
+export function sourceLabel(id: string): string {
+  return SOURCE_OPTIONS.find((source) => source.id === id)?.label ?? id;
+}
+
+export function countyLabel(code: string): string {
+  return COUNTY_OPTIONS.find((county) => county.id === code)?.label ?? code;
+}
+
+// Drivers (docs/ARHITECTURE.md §6), in plain Romanian.
+export const DRIVER_LABELS: ReadonlyArray<readonly [key: string, label: string]> = [
+  ["PUSH", "Îl împinge să plece"],
+  ["PULL", "Îl atrage"],
+  ["STAY", "Îl face să rămână"],
+  ["BARRIER", "Îl ține pe loc"],
+  ["NONE", "Fără legătură cu decizia"],
+];
+
+export function driverLabel(key: string): string {
+  return DRIVER_LABELS.find(([k]) => k === key)?.[1] ?? key;
+}
+
+const KNOWN_SERIES = new Set(["orange", "yoxo", "digi", "vodafone", "telekom"]);
+
+/** Brand colour for a data series; neutral grey for anything that is not one of our brands. */
+export function seriesColor(brand: string): string {
+  return KNOWN_SERIES.has(brand) ? brandColor(brand) : "#737373";
 }
 
 /** CSS variable carrying the brand colour (data series only). */

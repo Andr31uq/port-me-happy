@@ -16,3 +16,12 @@ export async function filtersFromPage(
     },
   });
 }
+
+/** One page-level parameter (not a global filter); repeated values keep the first. */
+export async function pageParam(
+  searchParams: PageSearchParams,
+  name: string
+): Promise<string | null> {
+  const value = (await searchParams)[name];
+  return (Array.isArray(value) ? value[0] : value) ?? null;
+}
