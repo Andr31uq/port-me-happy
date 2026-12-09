@@ -24,6 +24,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--limit", type=int, help="stop after this many mentions")
     parser.add_argument("--concurrency", type=int, default=5, help="parallel Claude calls")
     parser.add_argument("--estimate", action="store_true", help="print the estimated cost against ANALYSIS_BUDGET_USD and exit")
+    parser.add_argument("--no-index", action="store_true",
+                        help="do not update the semantic-search index afterwards (scripts/build_index.py does it later)")
     return parser
 
 
@@ -86,7 +88,8 @@ def main() -> int:
 
     db.init_db()
     try:
-        report = extract.run_pending(batch_size=args.batch_size, limit=args.limit, concurrency=args.concurrency)
+        report = extract.run_pending(batch_size=args.batch_size, limit=args.limit, concurrency=args.concurrency,
+                                     update_index=not args.no_index)
     except MissingSettingError as exc:
         print(f"Cannot analyze: {exc}", file=sys.stderr)
         return 1
@@ -98,6 +101,9 @@ def main() -> int:
           f"(logged in llm_usage)")
     print(f"opinions saved {report.opinions_saved} · dropped for missing evidence {report.opinions_dropped} · "
           f"locations not found in text {report.locations_dropped} · mentions with county {report.with_county}")
+    if report.done and not args.no_index:
+        print(f"search index: {report.indexed} vectors written" if report.indexed is not None
+              else "search index: not updated (see the log; run scripts/build_index.py)")
     if report.stopped:
         print(settings.redact(f"STOPPED: {report.stopped}"))
     for err in report.errors[:10]:

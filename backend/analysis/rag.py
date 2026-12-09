@@ -7,7 +7,8 @@ runs locally on CPU (fastembed = ONNX Runtime, no PyTorch, no API key, no networ
 the mentions closest in meaning to a question.
 
     from analysis import rag
-    rag.build_index()                                  # worker / CLI: embeds what is missing or changed
+    rag.build_index()                                  # CLI: embeds what is missing or changed
+    rag.update_index()                                 # after each analysis run (extract.run_pending); never raises
     hits = rag.search("probleme cu roamingul in Grecia", k=10, brands=["vodafone"])
     rag.index_status()                                 # vectors, model, coverage (data-quality screen)
 
@@ -381,6 +382,31 @@ def build_index(
     return report
 
 
+UPKEEP_LIMIT = 300  # vectors per upkeep run (newest first): bounds the time added to an analysis run
+
+
+def update_index(
+    *, db_path: Path | str | None = None, limit: int | None = UPKEEP_LIMIT, embedder: Embedder | None = None
+) -> IndexReport | None:
+    """Incremental `build_index` after an analysis run (`extract.run_pending`), so newly analysed mentions are
+    searchable. Never raises: any problem is logged and returns None (the analysis result stands).
+
+    Uses its own embedder, not the cached `default_embedder()`: the model (~1 GB in RAM) is loaded only when
+    something is to embed and is freed when the run ends, so a long-lived worker does not keep it. Skipped in
+    DEMO_MODE (the snapshot is read-only)."""
+    if settings.demo_mode and db_path is None:
+        return None
+    try:
+        emb = embedder if embedder is not None else FastEmbedEmbedder(settings.embed_model)
+        report = build_index(db_path=db_path, limit=limit, embedder=emb)
+    except Exception as exc:  # noqa: BLE001 - the index is a convenience; the analysis must not fail for it
+        logger.warning("search index not updated: %s: %s", type(exc).__name__, settings.redact(exc))
+        return None
+    logger.info("search index updated: %d embedded, %d removed, %d still pending in %.1fs",
+                report.embedded, report.removed, report.pending, report.seconds)  # fmt: skip
+    return report
+
+
 # --- search ----------------------------------------------------------------------------------
 
 
@@ -660,5 +686,5 @@ def index_status(db_path: Path | str | None = None) -> IndexStatus:
 
 __all__ = [
     "Embedder", "FastEmbedEmbedder", "IndexReport", "IndexStatus", "RagError", "SearchHit",
-    "build_index", "default_embedder", "document_text", "index_status", "search",
+    "build_index", "default_embedder", "document_text", "index_status", "search", "update_index",
 ]  # fmt: skip
