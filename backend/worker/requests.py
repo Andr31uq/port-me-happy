@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import re
 import sqlite3
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -29,6 +30,10 @@ MAX_ERROR_CHARS = 300
 
 
 _first_tick_logged = False
+
+# One writer (R-20, R-52): the queue (`tick`) and the scheduled jobs (`worker.schedule`) never collect at the
+# same time. Both take this lock without waiting; whoever finds it taken skips this round.
+COLLECTION_LOCK = threading.Lock()
 
 
 class CollectionNotPossible(Exception):
@@ -185,18 +190,24 @@ def tick() -> None:
     """Scheduler job: open the database, drain the queue, close. Never raises."""
     if settings.demo_mode:
         return
-    try:
-        conn = db.connect()
-    except Exception:  # noqa: BLE001
-        logger.exception("collect request tick: cannot open the database")
+    if not COLLECTION_LOCK.acquire(blocking=False):
+        logger.debug("collect request tick: a scheduled collection is running, the queue waits")
         return
     try:
-        executed = process_queue(conn)
-        global _first_tick_logged
-        level = logging.INFO if executed or not _first_tick_logged else logging.DEBUG
-        _first_tick_logged = True
-        logger.log(level, "collect request tick: %s request(s) executed", executed)
-    except Exception:  # noqa: BLE001
-        logger.exception("collect request tick failed")
+        try:
+            conn = db.connect()
+        except Exception:  # noqa: BLE001
+            logger.exception("collect request tick: cannot open the database")
+            return
+        try:
+            executed = process_queue(conn)
+            global _first_tick_logged
+            level = logging.INFO if executed or not _first_tick_logged else logging.DEBUG
+            _first_tick_logged = True
+            logger.log(level, "collect request tick: %s request(s) executed", executed)
+        except Exception:  # noqa: BLE001
+            logger.exception("collect request tick failed")
+        finally:
+            conn.close()
     finally:
-        conn.close()
+        COLLECTION_LOCK.release()

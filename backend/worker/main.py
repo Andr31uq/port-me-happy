@@ -1,7 +1,8 @@
 """Worker entry point: `python -m worker.main` (run from /backend).
 
 Creates the database, closes requests interrupted by a restart and polls `collect_requests`
-(the "Refresh live" button) every few seconds. With DEMO_MODE=true nothing is collected or analysed.
+(the "Refresh live" button) every few seconds. Sources that opted in with `schedule_minutes` in
+`config/sources.yaml` are also collected on a timer (`worker/schedule.py`). With DEMO_MODE=true nothing is collected or analysed.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from db import db
 from settings import install_log_redaction, settings
 from worker import requests as collect_requests
+from worker import schedule
 
 logger = logging.getLogger("worker")
 
@@ -20,14 +22,18 @@ REQUEST_POLL_SECONDS = 10
 
 
 def heartbeat() -> None:
-    conn = db.connect(read_only=True)
     try:
-        pending = conn.execute(
-            "SELECT COUNT(*) FROM raw_mentions WHERE is_candidate = 1 AND analysis_status = 'pending'"
-        ).fetchone()[0]
-        queued = conn.execute("SELECT COUNT(*) FROM collect_requests WHERE status = 'queued'").fetchone()[0]
-    finally:
-        conn.close()
+        conn = db.connect(read_only=True)
+        try:
+            pending = conn.execute(
+                "SELECT COUNT(*) FROM raw_mentions WHERE is_candidate = 1 AND analysis_status = 'pending'"
+            ).fetchone()[0]
+            queued = conn.execute("SELECT COUNT(*) FROM collect_requests WHERE status = 'queued'").fetchone()[0]
+        finally:
+            conn.close()
+    except Exception as exc:  # noqa: BLE001 - e.g. DEMO_MODE without a snapshot: one short line, no traceback
+        logger.warning("heartbeat: database not readable (%s: %s)", type(exc).__name__, settings.redact(exc))
+        return
     logger.info("heartbeat: %s mentions pending analysis, %s collect requests queued", pending, queued)
 
 
@@ -56,6 +62,10 @@ def main() -> None:
             max_instances=1,
             coalesce=True,
         )
+        try:
+            schedule.register_jobs(scheduler)
+        except Exception:  # noqa: BLE001 - a bad schedule config must not stop the queue
+            logger.exception("could not register scheduled collection jobs")
     try:
         heartbeat()
     except Exception:  # noqa: BLE001 - e.g. DEMO_MODE without a snapshot yet; the worker must still start

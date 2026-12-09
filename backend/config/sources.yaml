@@ -4,6 +4,18 @@
 defaults:
   since_days: 365
   refresh_since_days: 7      # window of a "Refresh live" started by the worker
+  # Scheduled collection (worker/schedule.py). OFF unless a source sets `schedule_minutes` (>= 15; smaller
+  # values are rejected with a log line). Keys per source, all optional:
+  #   schedule_minutes: 60          interval; absent/null = no scheduled collection
+  #   schedule_limit: 100           items per scheduled run (default 100)
+  #   schedule_since_days: 2        window of a scheduled run (default 2)
+  #   schedule_queries_per_run: 2   rotate through `queries`, this many per run
+  #   schedule_max_videos: 20       cap of videos opened per run (YouTube)
+  #   schedule_daily_units: 6500    quota units the scheduler may spend per UTC day, then it skips
+  #   schedule_allow_paid: true     REQUIRED for Apify sources (reddit, trustpilot, ...): every run costs money.
+  #                                 Never set it without the orchestrator's approval; no source has it.
+  # A scheduled run only collects; it does NOT start analysis (docs/RISKS.md R-53).
+  schedule_minutes: null
 
 sources:
   # Tier 1 — official API. Quota 10,000 units/day: search.list = 100, commentThreads.list = 1.
@@ -34,6 +46,19 @@ sources:
     refresh_limit: 100         # items brought by one "Refresh live"
     daily_quota_units: 10000
     quota_reserve_units: 500   # never spend the last units of the day
+    # Scheduled run every hour. Quota arithmetic (budget = 10,000 - 500 reserve = 9,500 units/day):
+    #   one run = 2 queries x 100 (search.list) + comments of <= 21 videos x <= 3 pages x 1 (the collector stops
+    #             after max_videos + 1) = <= 263 units (typically ~220: with a 2-day window most videos need one page)
+    #   24 runs/day = <= 6,312 units (typically ~5,300); `schedule_daily_units: 6500` stops the scheduler there
+    #   left for "Refresh live": 9,500 - 6,500 = 3,000 units = 2 presses at ~1,200 units (12 queries x 100 + comments)
+    #   12 queries / 2 per run = every query is searched once per 6 hours.
+    # (A rotation of 12 queries per run, as in "Refresh live", would be 24 x 1,200 = 28,800 units: far over.)
+    schedule_minutes: 60
+    schedule_limit: 100
+    schedule_since_days: 2
+    schedule_queries_per_run: 2
+    schedule_max_videos: 20
+    schedule_daily_units: 6500
 
   # Tier 2 — own scraper over the public forum. robots.txt is read and obeyed; <= 1 request / 2 s.
   # Sections are the operator sub-forums found on https://forum.softpedia.com/ (Networking > Telecom).
