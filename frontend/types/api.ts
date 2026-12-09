@@ -27,6 +27,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Answer one question in Romanian from the analysed data. Blocking (two model calls), so a sync route.
+         *
+         *     422 with `detail = {code, message, reason}` when the question is empty, too long or cannot become a
+         *     safe query; 503 when no live answer is possible and the question has no saved answer.
+         */
+        post: operations["ask_api_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/collect/requests/{request_id}": {
         parameters: {
             query?: never;
@@ -80,7 +103,8 @@ export interface paths {
          * Collect
          * @description Queue a live collection for one source and answer immediately.
          *
-         *     422 unknown source; 409 in DEMO_MODE or when the source is disabled/paused in sources.yaml. A source
+         *     422 unknown source; 409 in DEMO_MODE or when the source is disabled/paused in sources.yaml; 503 when
+         *     the worker holds the write lock longer than the busy timeout. A source
          *     that already has a queued or running request gets that one back, so a double click costs nothing
          *     (each YouTube refresh spends ~1,200 quota units, RISKS R-51).
          */
@@ -193,7 +217,8 @@ export interface paths {
          *     (`brands`, `brand`, `category`, `driver`) must hold on the same opinion of the mention. The returned
          *     `opinions` are always all the mention's opinions, not only the matching ones. `q` is a
          *     case- and diacritic-insensitive substring search in the text and the summary. The `migration_*`
-         *     parameters select the mentions behind one flow of /migrations.
+         *     parameters select the mentions behind one flow of /migrations (called without `brands`, which here
+         *     filters opinions, not the operators of the move).
          */
         get: operations["mentions_api_mentions_get"];
         put?: never;
@@ -378,6 +403,91 @@ export interface components {
             older_n: number;
             /** Since */
             since: string;
+        };
+        /** AskFailure */
+        AskFailure: {
+            detail: components["schemas"]["AskProblem"];
+        };
+        /** AskProblem */
+        AskProblem: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Reason */
+            reason: string | null;
+        };
+        /**
+         * AskQuote
+         * @description A real mention quoted as evidence. `mention_id` / `url` let a snapshot export match it to its source.
+         */
+        AskQuote: {
+            /**
+             * Created At
+             * @description ISO 8601 UTC
+             */
+            created_at?: string | null;
+            /** Mention Id */
+            mention_id: string;
+            /** Source */
+            source?: string | null;
+            /** Text */
+            text: string;
+            /** Url */
+            url?: string | null;
+        };
+        /** AskRequest */
+        AskRequest: {
+            /** Question */
+            question: string;
+        };
+        /**
+         * AskResponse
+         * @description What `POST /ask` returns and what is stored (as JSON) in `ask_cache.response_json`.
+         */
+        AskResponse: {
+            /**
+             * Answer
+             * @description Romanian, with figures taken from `rows`
+             */
+            answer: string;
+            /**
+             * Cached
+             * @description true = served from ask_cache (offline / budget reached)
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Chart
+             * @enum {string}
+             */
+            chart: "bar" | "line" | "table" | "map";
+            /** Columns */
+            columns: string[];
+            /**
+             * Created At
+             * @description ISO 8601 UTC, when the answer was computed
+             */
+            created_at: string;
+            /** Model */
+            model?: string | null;
+            /** Question */
+            question: string;
+            /**
+             * Quotes
+             * @description at most 3
+             */
+            quotes: components["schemas"]["AskQuote"][];
+            /**
+             * Rows
+             * @description at most 500 rows of JSON scalars, in `columns` order
+             */
+            rows: unknown[][];
+            /**
+             * Sql
+             * @description the single validated SELECT that was run
+             */
+            sql: string;
         };
         /** BrandKpi */
         BrandKpi: {
@@ -1053,6 +1163,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskFailure"];
                 };
             };
         };

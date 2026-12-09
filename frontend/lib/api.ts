@@ -87,19 +87,24 @@ function buildUrl(path: string, options: RequestOptions): string {
   return `${apiOrigin()}${filled}${qs ? `?${qs}` : ""}`;
 }
 
-/** Statuses the API explains in Romanian, in `detail`: missing item, refusal, not possible right now. */
+/** Statuses whose plain-text `detail` is a Romanian sentence: missing item, refusal, not possible right now. */
 const EXPLAINED = new Set([404, 409, 503]);
 
+function hasKey<K extends string>(value: unknown, key: K): value is Record<K, unknown> {
+  return typeof value === "object" && value !== null && key in value;
+}
+
+/** What the API says about an error, when it says it in Romanian: `detail` or (for /ask) `detail.message`. */
 async function detailOf(response: Response): Promise<string | null> {
   try {
     const body: unknown = await response.json();
-    if (typeof body === "object" && body !== null && "detail" in body) {
-      return typeof body.detail === "string" ? body.detail : null;
-    }
+    if (!hasKey(body, "detail")) return null;
+    const { detail } = body;
+    if (hasKey(detail, "message") && typeof detail.message === "string") return detail.message;
+    return typeof detail === "string" && EXPLAINED.has(response.status) ? detail : null;
   } catch {
-    // not JSON: fall back to the generic message
+    return null; // not JSON: the generic message is shown
   }
-  return null;
 }
 
 async function request<T>(
@@ -137,7 +142,7 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    const detail = EXPLAINED.has(response.status) ? await detailOf(response) : null;
+    const detail = await detailOf(response);
     return {
       ok: false,
       error: {
