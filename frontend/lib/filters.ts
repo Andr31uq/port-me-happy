@@ -124,6 +124,16 @@ export function filtersToSearch(filters: GlobalFilters): string {
   return params.toString().replace(/%2C/g, ",");
 }
 
+/** How many counties the Geografie screen compares; the API refuses any other number. */
+export const COMPARE_MIN = 2;
+export const COMPARE_MAX = 4;
+
+/** Counties in the page parameter `compare=B,CJ,IS`, in the order they were chosen; unknown codes are dropped. */
+export function parseCompare(value: string | null): string[] {
+  const known = (value ?? "").split(",").filter((code) => COUNTY_OPTIONS.some((c) => c.id === code));
+  return [...new Set(known)].slice(0, COMPARE_MAX);
+}
+
 export function hasActiveFilters(filters: GlobalFilters): boolean {
   return filtersToSearch(filters) !== "";
 }

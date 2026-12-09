@@ -1,25 +1,26 @@
-"""GET /api/geo - sentiment, churn and dominant complaint per county (PRD §6.5)."""
+"""GET /api/geo and /api/geo/compare - sentiment, churn and dominant complaint per county (PRD §6.5)."""
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import replace
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from db.models import SENTIMENT_NEG_BELOW
 
 from .. import config
-from ..deps import Conn, FiltersDep, check_choice
+from ..deps import Conn, Filters, FiltersDep, check_choice, parse_list
 
 router = APIRouter()
 
 PROBLEM_TOP = 5
+COMPARE_MIN, COMPARE_MAX = 2, 4
 
 
-class CountyStats(BaseModel):
-    county: str  # code, e.g. BC
+class AreaStats(BaseModel):
     n: int  # relevant mentions with an opinion about the selected brand(s)
     avg_sentiment: float | None  # mean opinion sentiment, -1..1
     churn_n: int
@@ -28,6 +29,27 @@ class CountyStats(BaseModel):
     negative_pct: float | None
     top_negative_category: str | None  # category named in most negative mentions
     top_negative_n: int
+
+
+class CountyStats(AreaStats):
+    county: str  # code, e.g. BC
+
+
+class OperatorStats(AreaStats):
+    """Figures of one operator in one area; without mentions n is 0 and every average or percent is null."""
+
+    brand: str
+    label: str
+
+
+class CompareArea(BaseModel):
+    county: str | None  # code, e.g. BC; null = the whole country
+    operators: list[OperatorStats]  # one per selected operator, always in the same order
+
+
+class GeoCompare(BaseModel):
+    counties: list[CompareArea]  # in the order they were asked for
+    national: CompareArea  # the benchmark: every mention of the operator, known county or not
 
 
 class BrandProblems(BaseModel):
@@ -46,6 +68,64 @@ class Geo(BaseModel):
     coverage: GeoCoverage
     counties: list[CountyStats]  # only counties with data; the map draws the others as "n/a"
     problems: list[BrandProblems]
+
+
+def _figures(
+    conn: sqlite3.Connection, f: Filters, brands: list[str], *, by_brand: bool = False, by_county: bool = True
+) -> dict[tuple[str, str], AreaStats]:
+    """(brand or "", county or "") -> figures. Without `by_county`, mentions of unknown county count too."""
+    marks = ",".join("?" * len(brands))
+    cond, params = f.clauses(m="o", a="o")
+    known = ["COALESCE(o.county, '') <> ''"] if by_county else []
+    where = " AND ".join([f"o.brand IN ({marks})", *known, *cond])
+    params = [*brands, *params]
+    brand_dim = "o.brand" if by_brand else "''"
+    county_dim = "o.county" if by_county else "''"
+    source_sql = "FROM v_opinions o JOIN v_mentions m ON m.id = o.mention_id"
+    left_sql = """m.churn_intent IN ('considering', 'decided', 'done')
+                  AND (m.migration_from = o.brand
+                       OR (m.migration_from IS NULL AND EXISTS (
+                             SELECT 1 FROM v_opinions p
+                             WHERE p.mention_id = o.mention_id AND p.brand = o.brand AND p.driver = 'PUSH')))"""
+
+    negatives: dict[tuple[str, str], tuple[str, int]] = {}
+    for r in conn.execute(
+        f"""SELECT {brand_dim} AS b, {county_dim} AS c, o.category, COUNT(DISTINCT o.mention_id) AS n
+            {source_sql} WHERE {where} AND o.sentiment < ?
+            GROUP BY b, c, o.category ORDER BY n DESC, AVG(o.sentiment), o.category""",
+        [*params, SENTIMENT_NEG_BELOW],
+    ):
+        negatives.setdefault((r["b"], r["c"]), (r["category"], r["n"]))
+    out: dict[tuple[str, str], AreaStats] = {}
+    for r in conn.execute(
+        f"""SELECT {brand_dim} AS b, {county_dim} AS c, COUNT(DISTINCT o.mention_id) AS n, AVG(o.sentiment) AS s,
+                   COUNT(DISTINCT CASE WHEN o.sentiment < ? THEN o.mention_id END) AS neg,
+                   COUNT(DISTINCT CASE WHEN {left_sql} THEN o.mention_id END) AS churn
+            {source_sql} WHERE {where} GROUP BY b, c""",
+        [SENTIMENT_NEG_BELOW, *params],
+    ):
+        category, category_n = negatives.get((r["b"], r["c"]), (None, 0))
+        out[(r["b"], r["c"])] = AreaStats(
+            n=r["n"],
+            avg_sentiment=None if r["s"] is None else round(r["s"], 3),
+            churn_n=r["churn"],
+            churn_pct=round(100 * r["churn"] / r["n"], 1) if r["n"] else None,
+            negative_n=r["neg"],
+            negative_pct=round(100 * r["neg"] / r["n"], 1) if r["n"] else None,
+            top_negative_category=category,
+            top_negative_n=category_n,
+        )
+    return out
+
+
+def _by_county(figures: dict[tuple[str, str], AreaStats]) -> list[CountyStats]:
+    return [CountyStats(county=county, **stats.model_dump()) for (_, county), stats in figures.items()]
+
+
+NO_MENTIONS = AreaStats(
+    n=0, avg_sentiment=None, churn_n=0, churn_pct=None, negative_n=0, negative_pct=None,
+    top_negative_category=None, top_negative_n=0,
+)  # fmt: skip
 
 
 @router.get("/geo", response_model=Geo)
@@ -81,54 +161,55 @@ def geo(
         pct=round(100 * cover["known"] / cover["total"], 1) if cover["total"] else None,
     )
 
-    cond, params = f.clauses(m="o", a="o")
-    where = " AND ".join([f"o.brand IN ({marks})", "COALESCE(o.county, '') <> ''", *cond])
-    params = [*brands, *params]
-    source_sql = "FROM v_opinions o JOIN v_mentions m ON m.id = o.mention_id"
-    left_sql = """m.churn_intent IN ('considering', 'decided', 'done')
-                  AND (m.migration_from = o.brand
-                       OR (m.migration_from IS NULL AND EXISTS (
-                             SELECT 1 FROM v_opinions p
-                             WHERE p.mention_id = o.mention_id AND p.brand = o.brand AND p.driver = 'PUSH')))"""
-
-    def stats(by_brand: bool) -> dict[tuple[str, str], CountyStats]:
-        """(brand or "", county) -> figures."""
-        dim = "o.brand" if by_brand else "''"
-        negatives: dict[tuple[str, str], tuple[str, int]] = {}
-        for r in conn.execute(
-            f"""SELECT {dim} AS b, o.county AS c, o.category, COUNT(DISTINCT o.mention_id) AS n
-                {source_sql} WHERE {where} AND o.sentiment < ?
-                GROUP BY b, c, o.category ORDER BY n DESC, AVG(o.sentiment), o.category""",
-            [*params, SENTIMENT_NEG_BELOW],
-        ):
-            negatives.setdefault((r["b"], r["c"]), (r["category"], r["n"]))
-        out: dict[tuple[str, str], CountyStats] = {}
-        for r in conn.execute(
-            f"""SELECT {dim} AS b, o.county AS c, COUNT(DISTINCT o.mention_id) AS n, AVG(o.sentiment) AS s,
-                       COUNT(DISTINCT CASE WHEN o.sentiment < ? THEN o.mention_id END) AS neg,
-                       COUNT(DISTINCT CASE WHEN {left_sql} THEN o.mention_id END) AS churn
-                {source_sql} WHERE {where} GROUP BY b, c""",
-            [SENTIMENT_NEG_BELOW, *params],
-        ):
-            category, category_n = negatives.get((r["b"], r["c"]), (None, 0))
-            out[(r["b"], r["c"])] = CountyStats(
-                county=r["c"],
-                n=r["n"],
-                avg_sentiment=None if r["s"] is None else round(r["s"], 3),
-                churn_n=r["churn"],
-                churn_pct=round(100 * r["churn"] / r["n"], 1) if r["n"] else None,
-                negative_n=r["neg"],
-                negative_pct=round(100 * r["neg"] / r["n"], 1) if r["n"] else None,
-                top_negative_category=category,
-                top_negative_n=category_n,
-            )
-        return out
-
-    counties = sorted(stats(by_brand=False).values(), key=lambda c: (-c.n, c.county))
-    per_brand = stats(by_brand=True)
+    counties = sorted(_by_county(_figures(conn, f, brands)), key=lambda c: (-c.n, c.county))
+    per_brand = _figures(conn, f, brands, by_brand=True)
     problems = []
     for b in brands:
-        worst = [c for (owner, _), c in per_brand.items() if owner == b and c.negative_n > 0]
+        own = {key: figures for key, figures in per_brand.items() if key[0] == b and figures.negative_n > 0}
+        worst = _by_county(own)
         worst.sort(key=lambda c: (-c.negative_n, c.avg_sentiment or 0.0, c.county))
         problems.append(BrandProblems(brand=b, label=config.brands()[b]["label"], counties=worst[:PROBLEM_TOP]))
     return Geo(coverage=coverage, counties=counties, problems=problems)
+
+
+@router.get("/geo/compare", response_model=GeoCompare)
+def geo_compare(
+    conn: Conn,
+    f: FiltersDep,
+    counties: Annotated[
+        str, Query(description=f"{COMPARE_MIN}-{COMPARE_MAX} county codes from geo_ro.yaml, comma separated: B,CJ,IS")
+    ],
+    brand: Annotated[str | None, Query(description="one operator; missing = all in the `brands` filter")] = None,
+) -> GeoCompare:
+    """The figures of `/geo` per operator, side by side for 2-4 counties, plus the whole country.
+
+    Period, source and operator filters apply as on the map. The `county` filter does not: the counties to
+    show are the ones in `counties`. The country counts all mentions, including those of unknown county, so
+    it is not the average of the counties.
+    """
+    check_choice("brand", brand, config.KPI_BRANDS)
+    codes = parse_list("counties", counties, config.county_codes()) or []
+    if not COMPARE_MIN <= len(codes) <= COMPARE_MAX:
+        raise HTTPException(
+            status_code=422, detail=f"'counties' must name {COMPARE_MIN} to {COMPARE_MAX} different counties"
+        )
+    brands = [brand] if brand else f.kpi_brands()
+    f = replace(f, county=None)
+    per_county = _figures(conn, f, brands, by_brand=True) if brands else {}
+    country = _figures(conn, f, brands, by_brand=True, by_county=False) if brands else {}
+
+    def area(county: str | None) -> CompareArea:
+        figures = country if county is None else per_county
+        return CompareArea(
+            county=county,
+            operators=[
+                OperatorStats(
+                    brand=b,
+                    label=config.brands()[b]["label"],
+                    **figures.get((b, county or ""), NO_MENTIONS).model_dump(),
+                )
+                for b in brands
+            ],
+        )
+
+    return GeoCompare(counties=[area(code) for code in codes], national=area(None))

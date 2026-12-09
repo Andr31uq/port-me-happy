@@ -783,6 +783,34 @@
         "title": "CollectSources",
         "type": "object"
       },
+      "CompareArea": {
+        "properties": {
+          "county": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "County"
+          },
+          "operators": {
+            "items": {
+              "$ref": "#/components/schemas/OperatorStats"
+            },
+            "title": "Operators",
+            "type": "array"
+          }
+        },
+        "required": [
+          "county",
+          "operators"
+        ],
+        "title": "CompareArea",
+        "type": "object"
+      },
       "CountyStats": {
         "properties": {
           "avg_sentiment": {
@@ -851,7 +879,6 @@
           }
         },
         "required": [
-          "county",
           "n",
           "avg_sentiment",
           "churn_n",
@@ -859,7 +886,8 @@
           "negative_n",
           "negative_pct",
           "top_negative_category",
-          "top_negative_n"
+          "top_negative_n",
+          "county"
         ],
         "title": "CountyStats",
         "type": "object"
@@ -1009,6 +1037,26 @@
           "problems"
         ],
         "title": "Geo",
+        "type": "object"
+      },
+      "GeoCompare": {
+        "properties": {
+          "counties": {
+            "items": {
+              "$ref": "#/components/schemas/CompareArea"
+            },
+            "title": "Counties",
+            "type": "array"
+          },
+          "national": {
+            "$ref": "#/components/schemas/CompareArea"
+          }
+        },
+        "required": [
+          "counties",
+          "national"
+        ],
+        "title": "GeoCompare",
         "type": "object"
       },
       "GeoCoverage": {
@@ -1801,6 +1849,93 @@
           "cost_per_1000_usd"
         ],
         "title": "ModelQuality",
+        "type": "object"
+      },
+      "OperatorStats": {
+        "description": "Figures of one operator in one area; without mentions n is 0 and every average or percent is null.",
+        "properties": {
+          "avg_sentiment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Sentiment"
+          },
+          "brand": {
+            "title": "Brand",
+            "type": "string"
+          },
+          "churn_n": {
+            "title": "Churn N",
+            "type": "integer"
+          },
+          "churn_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Churn Pct"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "negative_n": {
+            "title": "Negative N",
+            "type": "integer"
+          },
+          "negative_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Negative Pct"
+          },
+          "top_negative_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Negative Category"
+          },
+          "top_negative_n": {
+            "title": "Top Negative N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n",
+          "avg_sentiment",
+          "churn_n",
+          "churn_pct",
+          "negative_n",
+          "negative_pct",
+          "top_negative_category",
+          "top_negative_n",
+          "brand",
+          "label"
+        ],
+        "title": "OperatorStats",
         "type": "object"
       },
       "OpinionOut": {
@@ -2993,6 +3128,156 @@
           }
         },
         "summary": "Geo"
+      }
+    },
+    "/api/geo/compare": {
+      "get": {
+        "description": "The figures of `/geo` per operator, side by side for 2-4 counties, plus the whole country.\n\nPeriod, source and operator filters apply as on the map. The `county` filter does not: the counties to\nshow are the ones in `counties`. The country counts all mentions, including those of unknown county, so\nit is not the average of the counties.",
+        "operationId": "geo_compare_api_geo_compare_get",
+        "parameters": [
+          {
+            "description": "2-4 county codes from geo_ro.yaml, comma separated: B,CJ,IS",
+            "in": "query",
+            "name": "counties",
+            "required": true,
+            "schema": {
+              "description": "2-4 county codes from geo_ro.yaml, comma separated: B,CJ,IS",
+              "title": "Counties",
+              "type": "string"
+            }
+          },
+          {
+            "description": "one operator; missing = all in the `brands` filter",
+            "in": "query",
+            "name": "brand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "one operator; missing = all in the `brands` filter",
+              "title": "Brand"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "From"
+            }
+          },
+          {
+            "description": "UTC day YYYY-MM-DD, inclusive",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day YYYY-MM-DD, inclusive",
+              "title": "To"
+            }
+          },
+          {
+            "description": "comma-separated brand ids from brands.yaml",
+            "in": "query",
+            "name": "brands",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated brand ids from brands.yaml",
+              "title": "Brands"
+            }
+          },
+          {
+            "description": "comma-separated source ids",
+            "in": "query",
+            "name": "sources",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "comma-separated source ids",
+              "title": "Sources"
+            }
+          },
+          {
+            "description": "county code from geo_ro.yaml, e.g. BC",
+            "in": "query",
+            "name": "county",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "county code from geo_ro.yaml, e.g. BC",
+              "title": "County"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeoCompare"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Geo Compare"
       }
     },
     "/api/health": {

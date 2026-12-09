@@ -141,6 +141,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/geo/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Geo Compare
+         * @description The figures of `/geo` per operator, side by side for 2-4 counties, plus the whole country.
+         *
+         *     Period, source and operator filters apply as on the map. The `county` filter does not: the counties to
+         *     show are the ones in `counties`. The country counts all mentions, including those of unknown county, so
+         *     it is not the average of the counties.
+         */
+        get: operations["geo_compare_api_geo_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -592,6 +616,13 @@ export interface components {
             /** Sources */
             sources: components["schemas"]["CollectSource"][];
         };
+        /** CompareArea */
+        CompareArea: {
+            /** County */
+            county: string | null;
+            /** Operators */
+            operators: components["schemas"]["OperatorStats"][];
+        };
         /** CountyStats */
         CountyStats: {
             /** Avg Sentiment */
@@ -653,6 +684,12 @@ export interface components {
             coverage: components["schemas"]["GeoCoverage"];
             /** Problems */
             problems: components["schemas"]["BrandProblems"][];
+        };
+        /** GeoCompare */
+        GeoCompare: {
+            /** Counties */
+            counties: components["schemas"]["CompareArea"][];
+            national: components["schemas"]["CompareArea"];
         };
         /** GeoCoverage */
         GeoCoverage: {
@@ -892,6 +929,32 @@ export interface components {
             with_prediction: number;
             /** Without Prediction */
             without_prediction: number;
+        };
+        /**
+         * OperatorStats
+         * @description Figures of one operator in one area; without mentions n is 0 and every average or percent is null.
+         */
+        OperatorStats: {
+            /** Avg Sentiment */
+            avg_sentiment: number | null;
+            /** Brand */
+            brand: string;
+            /** Churn N */
+            churn_n: number;
+            /** Churn Pct */
+            churn_pct: number | null;
+            /** Label */
+            label: string;
+            /** N */
+            n: number;
+            /** Negative N */
+            negative_n: number;
+            /** Negative Pct */
+            negative_pct: number | null;
+            /** Top Negative Category */
+            top_negative_category: string | null;
+            /** Top Negative N */
+            top_negative_n: number;
         };
         /** OpinionOut */
         OpinionOut: {
@@ -1320,6 +1383,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Geo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    geo_compare_api_geo_compare_get: {
+        parameters: {
+            query: {
+                /** @description 2-4 county codes from geo_ro.yaml, comma separated: B,CJ,IS */
+                counties: string;
+                /** @description one operator; missing = all in the `brands` filter */
+                brand?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                from?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                to?: string | null;
+                /** @description comma-separated brand ids from brands.yaml */
+                brands?: string | null;
+                /** @description comma-separated source ids */
+                sources?: string | null;
+                /** @description county code from geo_ro.yaml, e.g. BC */
+                county?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoCompare"];
                 };
             };
             /** @description Validation Error */

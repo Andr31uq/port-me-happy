@@ -5,7 +5,7 @@ import { EmptyState, ErrorNotice, ScreenPage } from "@/components/screen";
 import { countyShapes, MAP_HEIGHT, MAP_WIDTH } from "@/components/viz/county-shapes";
 import { GeoView } from "@/components/viz/geo-view";
 import { apiGet } from "@/lib/api";
-import { BRAND_OPTIONS } from "@/lib/filters";
+import { BRAND_OPTIONS, COMPARE_MIN, parseCompare } from "@/lib/filters";
 import { filtersFromPage, pageParam, type PageSearchParams } from "@/lib/search-params";
 
 export const metadata: Metadata = { title: "Geografie" };
@@ -18,8 +18,15 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
       ? BRAND_OPTIONS.filter((b) => filters.brands.includes(b.id))
       : BRAND_OPTIONS;
   const operator = operators.find((b) => b.id === wanted)?.id ?? null;
-  const [result, shapes] = await Promise.all([
+  const compare = parseCompare(await pageParam(searchParams, "compare"));
+  const [result, comparison, shapes] = await Promise.all([
     apiGet("/api/geo", { filters, query: { brand: operator } }),
+    compare.length >= COMPARE_MIN
+      ? apiGet("/api/geo/compare", {
+          filters,
+          query: { brand: operator, counties: compare.join(",") },
+        })
+      : null,
     countyShapes(),
   ]);
 
@@ -35,6 +42,8 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
         />
       ) : (
         <GeoView
+          compare={compare}
+          comparison={comparison}
           data={result.data}
           operator={operator}
           shapes={shapes}

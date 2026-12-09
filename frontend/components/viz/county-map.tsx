@@ -1,9 +1,12 @@
 "use client";
 
+import { GitCompareArrowsIcon } from "lucide-react";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CountyShape } from "@/components/viz/county-shapes";
+import { COMPARE_MAX } from "@/lib/filters";
 import { formatCount, formatInteger, formatPercent, formatSentiment, isSmallSample } from "@/lib/format";
 import { categoryLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
@@ -11,7 +14,7 @@ import type { components } from "@/types/api";
 
 type Geo = components["schemas"]["Geo"];
 export type CountyStats = components["schemas"]["CountyStats"];
-type Metric = "sentiment" | "churn" | "category";
+export type Metric = "sentiment" | "churn" | "category";
 
 const METRICS: ReadonlyArray<readonly [id: Metric, label: string]> = [
   ["sentiment", "Sentiment"],
@@ -75,7 +78,10 @@ function buildScale(counties: CountyStats[], metric: Metric): Scale {
 }
 
 /** The sample behind the colour: for the dominant problem, only the mentions that complain about it. */
-function sampleSize(stats: CountyStats, metric: Metric): number {
+export function sampleSize(
+  stats: Pick<CountyStats, "n" | "top_negative_n">,
+  metric: Metric
+): number {
   return metric === "category" ? stats.top_negative_n : stats.n;
 }
 
@@ -126,11 +132,20 @@ function Legend({ metric, scale }: { metric: Metric; scale: Scale }) {
   );
 }
 
-function CountyDetails({ shape, stats }: { shape: CountyShape | null; stats: CountyStats | null }) {
+function CountyDetails({
+  shape,
+  stats,
+  comparing,
+}: {
+  shape: CountyShape | null;
+  stats: CountyStats | null;
+  comparing: boolean;
+}) {
   if (!shape) {
     return (
       <p className="text-sm text-muted-foreground">
-        Treci cu mouse-ul peste un județ pentru cifre. Click: comentariile din județ.
+        Treci cu mouse-ul peste un județ pentru cifre. Click:{" "}
+        {comparing ? "îl adaugi la comparație sau îl scoți." : "comentariile din județ."}
       </p>
     );
   }
@@ -175,15 +190,29 @@ export function CountyMap({
   viewBox,
   county,
   onSelect,
+  metric,
+  onMetric,
+  comparing,
+  onComparing,
+  picked,
+  onPick,
 }: {
   data: Geo;
   /** County chosen in the global filter; the coverage figure ignores it. */
   county: string | null;
   shapes: CountyShape[];
   viewBox: string;
+  /** A click outside the compare mode. */
   onSelect: (county: string, trigger: Element) => void;
+  metric: Metric;
+  onMetric: (metric: Metric) => void;
+  /** In the compare mode a click adds the county to the comparison or takes it out. */
+  comparing: boolean;
+  onComparing: (on: boolean) => void;
+  /** Counties being compared. */
+  picked: string[];
+  onPick: (county: string) => void;
 }) {
-  const [metric, setMetric] = useState<Metric>("sentiment");
   const [active, setActive] = useState<string | null>(null);
 
   const byCode = new Map(data.counties.map((c) => [c.county, c]));
@@ -195,23 +224,34 @@ export function CountyMap({
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center justify-between gap-2">
             <h2>Harta județelor</h2>
-            <div aria-label="Ce arată harta" className="flex gap-1" role="group">
-              {METRICS.map(([id, label]) => (
-                <button
-                  aria-pressed={metric === id}
-                  className={cn(
-                    "rounded-md border px-2 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    metric === id
-                      ? "border-foreground/40 bg-accent"
-                      : "text-muted-foreground hover:bg-accent"
-                  )}
-                  key={id}
-                  onClick={() => setMetric(id)}
-                  type="button"
-                >
-                  {label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Button
+                aria-pressed={comparing}
+                onClick={() => onComparing(!comparing)}
+                size="sm"
+                variant={comparing ? "default" : "outline"}
+              >
+                <GitCompareArrowsIcon />
+                Compară
+              </Button>
+              <div aria-label="Ce arată harta" className="flex gap-1" role="group">
+                {METRICS.map(([id, label]) => (
+                  <button
+                    aria-pressed={metric === id}
+                    className={cn(
+                      "rounded-md border px-2 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      metric === id
+                        ? "border-foreground/40 bg-accent"
+                        : "text-muted-foreground hover:bg-accent"
+                    )}
+                    key={id}
+                    onClick={() => onMetric(id)}
+                    type="button"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           </CardTitle>
         </CardHeader>
@@ -229,13 +269,21 @@ export function CountyMap({
               const name = stats
                 ? `${shape.name}: ${formatCount(stats.n, "mențiune", "mențiuni")}, sentiment ${formatSentiment(stats.avg_sentiment)}, churn ${formatPercent(stats.churn_pct)}`
                 : `${shape.name}: fără date`;
-              const interactive = stats
+              const chosen = picked.includes(shape.code);
+              const blocked = comparing && !chosen && picked.length >= COMPARE_MAX;
+              // Any county can be compared, even one without data: the panel then says so.
+              const clickable = comparing || stats !== null;
+              const act = (target: Element) =>
+                comparing ? onPick(shape.code) : onSelect(shape.code, target);
+              const interactive = clickable
                 ? {
-                    onClick: (event: React.MouseEvent) => onSelect(shape.code, event.currentTarget),
+                    "aria-disabled": blocked || undefined,
+                    "aria-pressed": comparing ? chosen : undefined,
+                    onClick: (event: React.MouseEvent) => act(event.currentTarget),
                     onKeyDown: (event: React.KeyboardEvent) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        onSelect(shape.code, event.currentTarget);
+                        act(event.currentTarget);
                       }
                     },
                     role: "button",
@@ -244,8 +292,17 @@ export function CountyMap({
                 : { role: "img" };
               return (
                 <path
-                  aria-label={stats ? `${name}. Deschide comentariile.` : name}
-                  className={cn("outline-none", stats && "cursor-pointer")}
+                  aria-label={
+                    comparing
+                      ? `${name}. Compară.`
+                      : stats
+                        ? `${name}. Deschide comentariile.`
+                        : name
+                  }
+                  className={cn(
+                    "outline-none",
+                    clickable && (blocked ? "cursor-not-allowed" : "cursor-pointer")
+                  )}
                   d={shape.d}
                   fill={fill ?? NO_DATA}
                   fillOpacity={
@@ -265,10 +322,26 @@ export function CountyMap({
                 />
               );
             })}
-            {/* County codes only where the sample is solid, so the eye goes there first. */}
+            {/* Above every county, or the neighbours would draw over half of the outline. */}
+            {shapes
+              .filter((shape) => picked.includes(shape.code))
+              .map((shape) => (
+                <path
+                  aria-hidden="true"
+                  className="pointer-events-none"
+                  d={shape.d}
+                  fill="none"
+                  key={shape.code}
+                  stroke="#ffffff"
+                  strokeLinejoin="round"
+                  strokeWidth={2.2}
+                />
+              ))}
+            {/* Codes only where the sample is solid, so the eye goes there first, and on the compared counties. */}
             {shapes.map((shape) => {
               const stats = byCode.get(shape.code);
-              return stats && !isSmallSample(sampleSize(stats, metric)) ? (
+              const solid = stats && !isSmallSample(sampleSize(stats, metric));
+              return solid || picked.includes(shape.code) ? (
                 <text
                   aria-hidden="true"
                   className="pointer-events-none"
@@ -291,6 +364,11 @@ export function CountyMap({
             })}
           </svg>
           <Legend metric={metric} scale={scale} />
+          {picked.length > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Contur alb: județ ales pentru comparație.
+            </p>
+          ) : null}
           <p className="text-xs text-muted-foreground">
             Contururile județelor: geoBoundaries (CC BY 4.0), simplificate.
           </p>
@@ -316,6 +394,7 @@ export function CountyMap({
           </CardHeader>
           <CardContent>
             <CountyDetails
+              comparing={comparing}
               shape={shapes.find((s) => s.code === active) ?? null}
               stats={active ? (byCode.get(active) ?? null) : null}
             />

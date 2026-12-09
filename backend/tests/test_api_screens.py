@@ -16,7 +16,7 @@ from settings import settings
 
 from .test_api_routes import _add, api_db, client, get  # noqa: F401 - pytest fixtures
 
-NEW_ROUTES = ["/retention?brand=orange", "/migrations", "/geo", "/alerts", "/quality", "/collect/sources"]
+NEW_ROUTES = ["/retention?brand=orange", "/migrations", "/geo", "/geo/compare?counties=BC,CJ", "/alerts", "/quality", "/collect/sources"]
 
 
 @pytest.fixture
@@ -102,6 +102,17 @@ def test_empty_db_bodies(client):  # noqa: F811
         "/retention?brand=telekom",
         "/retention?brand=nope",
         "/geo?brand=telekom",
+        "/geo/compare",
+        "/geo/compare?counties=",
+        "/geo/compare?counties=BC",
+        "/geo/compare?counties=BC,BC",  # the same county twice is one county
+        "/geo/compare?counties=B,BC,CJ,IS,TM",
+        "/geo/compare?counties=BC,XX",
+        "/geo/compare?counties=BC,cj",
+        "/geo/compare?counties=BC,",
+        "/geo/compare?counties=BC,CJ'--",
+        "/geo/compare?counties=BC,CJ&brand=telekom",
+        "/geo/compare?counties=BC,CJ&from=2026-13-01",
         "/alerts?hours=0",
         "/migrations?from=2026-13-01",
         "/mentions?migration_from=nope",
@@ -206,6 +217,77 @@ def test_geo_brand_and_county(screens, client):  # noqa: F811
     body = get(client, "/geo", county="CJ").json()
     assert [c["county"] for c in body["counties"]] == ["CJ"]
     assert body["coverage"]["pct"] == 66.7  # not trivially 100
+
+
+def _compare(client, counties="BC,CJ", **params) -> dict:  # noqa: F811
+    """{(county or "RO", brand): figures} from /geo/compare."""
+    body = get(client, "/geo/compare", counties=counties, **params).json()
+    return {(a["county"] or "RO", o["brand"]): o for a in [*body["counties"], body["national"]] for o in a["operators"]}
+
+
+def test_geo_compare_per_operator_and_national(screens, client):  # noqa: F811
+    body = get(client, "/geo/compare", counties="CJ,BC").json()
+    assert [a["county"] for a in body["counties"]] == ["CJ", "BC"]  # the order asked for
+    assert body["national"]["county"] is None
+    for a in [*body["counties"], body["national"]]:
+        assert [o["brand"] for o in a["operators"]] == ["orange", "yoxo", "digi", "vodafone"]
+    cells = _compare(client)
+    vodafone = cells["BC", "vodafone"]  # A, B
+    assert (vodafone["n"], vodafone["churn_n"], vodafone["churn_pct"], vodafone["negative_pct"]) == (2, 2, 100.0, 100.0)
+    assert vodafone["avg_sentiment"] == pytest.approx(-0.767)  # (-0.8 - 0.6 - 0.9) / 3
+    assert (vodafone["top_negative_category"], vodafone["top_negative_n"]) == ("pricing", 2)
+    # nationally also the mentions of unknown county: digi in A, C, E; orange in D, G
+    digi = cells["RO", "digi"]
+    assert (digi["n"], digi["churn_n"], digi["churn_pct"], digi["negative_n"]) == (3, 1, 33.3, 1)
+    assert digi["avg_sentiment"] == pytest.approx(0.2)  # (0.6 - 0.5 + 0.5) / 3
+    assert cells["RO", "orange"]["n"] == 2
+
+
+def test_geo_compare_matches_the_map(screens, client):  # noqa: F811
+    for brand in ("orange", "yoxo", "digi", "vodafone"):
+        on_map = {c.pop("county"): c for c in get(client, "/geo", brand=brand).json()["counties"]}
+        for (county, _), figures in _compare(client, brand=brand).items():
+            figures = {k: v for k, v in figures.items() if k not in ("brand", "label")}
+            if county in on_map:
+                assert figures == on_map[county]
+            elif county != "RO":
+                assert figures["n"] == 0
+
+
+def test_geo_compare_county_without_data_is_null_not_zero(screens, client):  # noqa: F811
+    cells = _compare(client, "BC,IS")
+    for brand in ("orange", "yoxo", "digi", "vodafone"):
+        o = cells["IS", brand]
+        assert o["n"] == 0
+        assert o["avg_sentiment"] is o["churn_pct"] is o["negative_pct"] is o["top_negative_category"] is None
+    # mentions, none of them negative: a real 0%, unlike the county above
+    assert (cells["BC", "orange"]["n"], cells["BC", "orange"]["negative_pct"]) == (1, 0.0)
+
+
+def test_geo_compare_on_an_empty_database(client):  # noqa: F811
+    assert all(o["n"] == 0 and o["avg_sentiment"] is None for o in _compare(client).values())
+
+
+def test_geo_compare_small_sample_keeps_its_n(api_db, conn, client):  # noqa: F811
+    # n travels with every figure, so the screen can mark a sample under 10
+    for county, count in (("BC", 10), ("CJ", 9)):
+        for i in range(count):
+            _add(conn, f"{county}{i}", "youtube", "2026-12-01T10:00:00Z",
+                 {"county": county, "opinions": [("digi", "pricing", -0.5, "NONE")]})  # fmt: skip
+    cells = _compare(client, brand="digi")
+    assert [cells[a, "digi"]["n"] for a in ("BC", "CJ", "RO")] == [10, 9, 19]
+    assert [cells[a, "digi"]["top_negative_n"] for a in ("BC", "CJ", "RO")] == [10, 9, 19]
+
+
+def test_geo_compare_filters(screens, client):  # noqa: F811
+    assert {b for _, b in _compare(client, brands="digi,vodafone")} == {"digi", "vodafone"}
+    assert {b for _, b in _compare(client, brand="digi", brands="orange")} == {"digi"}  # same rule as /geo
+    assert _compare(client, brands="telekom") == {}
+    cells = _compare(client, to="2026-12-01")  # only A is left
+    assert (cells["BC", "vodafone"]["n"], cells["RO", "vodafone"]["n"], cells["CJ", "digi"]["n"]) == (1, 1, 0)
+    assert all(o["n"] == 0 for o in _compare(client, sources="reddit").values())
+    # the counties compared are the ones asked for, whatever the county filter says
+    assert _compare(client, county="IS") == _compare(client)
 
 
 # --- alerts --------------------------------------------------------------------
