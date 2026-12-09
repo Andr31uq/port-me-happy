@@ -118,7 +118,7 @@ def _drop_sources(conn: sqlite3.Connection, sources: Sequence[str]) -> dict[str,
         marks_of = [m for row in gone for m in _quote_marks(*row)]
         for key, question, response in conn.execute("SELECT question_norm, question, response_json FROM ask_cache").fetchall():
             haystack = f"{question}\n{response}"
-            if any(m in haystack for m in marks_of):
+            if any(m in haystack for m in marks_of) or _reads_free_text(response):
                 conn.execute("DELETE FROM ask_cache WHERE question_norm = ?", (key,))
     for table in _MENTION_TABLES:
         if table in tables:
@@ -138,6 +138,29 @@ def _drop_sources(conn: sqlite3.Connection, sources: Sequence[str]) -> dict[str,
     conn.execute(f"UPDATE raw_mentions SET duplicate_of = NULL WHERE duplicate_of IN ({in_sources})", sources)
     conn.execute(f"DELETE FROM raw_mentions WHERE source IN ({marks})", sources)
     return removed
+
+
+_FREE_TEXT_COLUMNS = re.compile(
+    r"\b(text|parent_title|summary|evidence|location_mentioned)\b"
+    r"|(?:\bselect\s+(?:distinct\s+)?|\.|,\s*)\*",  # SELECT *, m.*  (a product such as `100.0 * x` is not one)
+    re.IGNORECASE,
+)
+
+
+def _reads_free_text(response_json: str) -> bool:
+    """True when the cached answer's query touches a free-text column (or cannot be read).
+
+    `substr(text, 61)`, `upper(text)` or an `evidence` taken from the middle of a mention carry the
+    words of a removed mention without any of the marks below, so once a source is left out such an
+    answer cannot be shown to be clean. Answers built only from counts and labels are kept.
+    """
+    try:
+        sql = json.loads(response_json).get("sql")
+    except (ValueError, TypeError, AttributeError):
+        return True
+    if not isinstance(sql, str) or not sql.strip():
+        return True
+    return bool(_FREE_TEXT_COLUMNS.search(sql))
 
 
 def _quote_marks(mention_id: str, url: str | None, text: str | None) -> list[str]:

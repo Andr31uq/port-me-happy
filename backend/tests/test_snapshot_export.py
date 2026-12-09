@@ -482,7 +482,19 @@ def test_cached_chat_answers_that_quote_a_paused_source_are_left_out(seeded, con
         ("by text", json.dumps({"answer": "a", "quotes": [{"text": quote}]})),
         ("by id", json.dumps({"answer": "b", "rows": [[mid, 1]]})),
         ("by url", json.dumps({"answer": "c", "quotes": [{"url": "https://forum.example/PAUSED-URL-9"}]})),
-        ("kept", json.dumps({"answer": "Orange mention number 0", "quotes": []})),
+        # words of a removed mention that no mark can recognise: only the query shows where they came from
+        ("by substr", json.dumps({"answer": "d", "sql": "SELECT upper(substr(text, 61)) FROM v_mentions", "rows": [["X"]]})),
+        ("by evidence", json.dumps({"answer": "e", "sql": "SELECT o.evidence FROM v_opinions o", "rows": [["mid quote"]]})),
+        ("by star", json.dumps({"answer": "f", "sql": "SELECT m.* FROM v_mentions m LIMIT 1", "rows": []})),
+        ("no query", json.dumps({"answer": "Orange mention number 0", "quotes": []})),
+        (
+            "kept",
+            json.dumps({
+                "answer": "Orange mention number 0",
+                "sql": "SELECT brand, 100.0 * SUM(sentiment = 'negative') / COUNT(*) FROM v_opinions GROUP BY brand",
+                "quotes": [],
+            }),
+        ),
     ]
     for question, response in rows:
         conn.execute(
@@ -497,7 +509,7 @@ def test_cached_chat_answers_that_quote_a_paused_source_are_left_out(seeded, con
         assert [r[0] for r in ro.execute("SELECT question FROM ask_cache")] == ["kept"]
     finally:
         ro.close()
-    assert conn.execute("SELECT COUNT(*) FROM ask_cache").fetchone()[0] == 4  # the live database is not touched
+    assert conn.execute("SELECT COUNT(*) FROM ask_cache").fetchone()[0] == 8  # the live database is not touched
 
 
 def test_a_kept_duplicate_of_a_paused_mention_loses_its_pointer(seeded, conn):
