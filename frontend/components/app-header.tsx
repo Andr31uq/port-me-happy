@@ -8,6 +8,7 @@ import { AppBreadcrumbs } from "@/components/app-breadcrumbs";
 import { findRoute } from "@/components/app-shared";
 import { CustomSidebarTrigger } from "@/components/custom-sidebar-trigger";
 import { FilterBar } from "@/components/filter-bar";
+import { RefreshLive } from "@/components/refresh-live";
 import { Separator } from "@/components/ui/separator";
 
 export function AppHeader() {
@@ -25,7 +26,10 @@ export function AppHeader() {
           />
           <AppBreadcrumbs title={route?.title} />
         </div>
-        <ApiStatus />
+        <div className="flex items-center gap-4">
+          <ApiStatus />
+          <RefreshLive />
+        </div>
       </div>
       <Suspense fallback={<div className="h-8" />}>
         <FilterBar />
