@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2Icon, SendIcon } from "lucide-react";
+import { InfoIcon, Loader2Icon, SendIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AskChart, planChart, ResultRows } from "@/components/ask-chart";
@@ -11,8 +11,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { CountyShape } from "@/components/viz/county-shapes";
 import { apiPost } from "@/lib/api";
-import { toTable, unpivotBrands, type Answer } from "@/lib/ask-data";
-import { formatDateTime } from "@/lib/format";
+import { splitAnswer, toTable, unpivotBrands, type Answer } from "@/lib/ask-data";
+import { formatCount, formatDateTime } from "@/lib/format";
 import { sourceLabel } from "@/lib/labels";
 
 const MAX_QUESTION = 500;
@@ -64,9 +64,23 @@ function AnswerBody({
   const chartTable = unpivotBrands(table);
   const plan = planChart(answer.chart, chartTable);
   const asTable = plan.kind === "table";
+  const { text, cutAt } = splitAnswer(answer.answer);
   return (
     <div className="flex flex-col gap-4">
-      <p className="max-w-3xl whitespace-pre-line">{answer.answer}</p>
+      <p className="max-w-3xl whitespace-pre-line">{text}</p>
+      {cutAt !== null ? (
+        <p className="flex max-w-3xl items-start gap-2 rounded-lg border px-3 py-2 text-sm">
+          <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <span>
+            <span className="font-medium">
+              Rezultat incomplet: doar {cutAt === 1 ? "primul rând" : `primele ${formatCount(cutAt, "rând", "rânduri")}`}.
+            </span>{" "}
+            <span className="text-muted-foreground">
+              Restul nu a încăput. Cere un total sau o perioadă mai scurtă ca să îl vezi întreg.
+            </span>
+          </span>
+        </p>
+      ) : null}
       {table.rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Interogarea nu a găsit niciun rând.</p>
       ) : asTable ? (

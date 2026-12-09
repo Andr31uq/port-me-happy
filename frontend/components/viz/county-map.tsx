@@ -7,8 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CountyShape } from "@/components/viz/county-shapes";
 import { COMPARE_MAX } from "@/lib/filters";
-import { formatCount, formatInteger, formatPercent, formatSentiment, isSmallSample } from "@/lib/format";
-import { categoryLabel } from "@/lib/labels";
+import {
+  formatCount,
+  formatInteger,
+  formatPercent,
+  formatSentiment,
+  isSmallSample,
+  MIN_SAMPLE,
+} from "@/lib/format";
+import { categoryLabel, sourceLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type { components } from "@/types/api";
 
@@ -85,12 +92,44 @@ export function sampleSize(
   return metric === "category" ? stats.top_negative_n : stats.n;
 }
 
+/** Too few mentions to trust the colour; "nothing negative" is worth as much as the mentions it was read in. */
+export function isSmall(stats: Pick<CountyStats, "n" | "top_negative_category" | "top_negative_n">, metric: Metric): boolean {
+  return isSmallSample(stats.top_negative_category ? sampleSize(stats, metric) : stats.n);
+}
+
+/** Stripes over a small sample: fading alone would read as a milder value on a colour scale. */
+const STRIPES = "small-sample";
+const STRIPE_COLOR = "#0a0a0a";
+
 function Swatch({ color, label }: { color: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden="true" className="size-3 rounded-sm" style={{ background: color }} />
+      <span
+        aria-hidden="true"
+        className="size-3 rounded-sm ring-1 ring-foreground/20"
+        style={{ background: color }}
+      />
       {label}
     </span>
+  );
+}
+
+/** How much of the map rests on small samples, in words: on one operator that is almost all of it. */
+function SampleNote({ counties, metric }: { counties: CountyStats[]; metric: Metric }) {
+  const small = counties.filter((c) => isSmall(c, metric)).length;
+  if (small === 0) return null;
+  return (
+    <p className="text-xs">
+      <span className="font-medium">
+        {small === counties.length
+          ? `Toate județele cu date (${small})`
+          : `${small} din ${formatCount(counties.length, "județ", "județe")} cu date`}
+      </span>{" "}
+      <span className="text-muted-foreground">
+        {small === 1 && counties.length > 1 ? "are" : "au"} sub {MIN_SAMPLE} mențiuni
+        {metric === "category" ? " despre problema dominantă" : ""}: culoarea lor e orientativă.
+      </span>
+    </p>
   );
 }
 
@@ -123,11 +162,19 @@ function Legend({ metric, scale }: { metric: Metric; scale: Scale }) {
           </span>
         </>
       )}
-      <span>
-        {metric === "category"
-          ? "Cu cod: cel puțin 10 mențiuni negative despre problemă. Estompat: sub 10. Negru: fără date."
-          : "Cu cod: n de cel puțin 10. Estompat: n sub 10. Negru: fără date."}
+      <span className="inline-flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className="size-3 rounded-sm"
+          style={{
+            background: `repeating-linear-gradient(135deg, #a3a3a3 0 2px, ${STRIPE_COLOR} 2px 4px)`,
+          }}
+        />
+        Hașurat: eșantion mic (
+        {metric === "category" ? `sub ${MIN_SAMPLE} mențiuni despre problemă` : `sub ${MIN_SAMPLE} mențiuni`}
+        )
       </span>
+      <Swatch color={NO_DATA} label="Fără date" />
     </div>
   );
 }
@@ -158,7 +205,7 @@ function CountyDetails({
     );
   }
   const rows: Array<[string, string]> = [
-    ["Mențiuni", `${formatInteger(stats.n)}${isSmallSample(stats.n) ? " (eșantion mic)" : ""}`],
+    ["Mențiuni", formatInteger(stats.n)],
     ["Sentiment", formatSentiment(stats.avg_sentiment)],
     ["% churn", formatPercent(stats.churn_pct)],
     [
@@ -171,6 +218,11 @@ function CountyDetails({
   return (
     <>
       <p className="font-medium">{shape.name}</p>
+      {isSmallSample(stats.n) ? (
+        <p className="text-xs text-muted-foreground">
+          Eșantion mic: sub {MIN_SAMPLE} mențiuni, cifrele sunt orientative.
+        </p>
+      ) : null}
       <dl className="mt-1 flex flex-col gap-1 text-sm">
         {rows.map(([label, value]) => (
           <div className="flex justify-between gap-3" key={label}>
@@ -217,6 +269,7 @@ export function CountyMap({
 
   const byCode = new Map(data.counties.map((c) => [c.county, c]));
   const scale = buildScale(data.counties, metric);
+  const source = data.coverage.by_source.at(0);
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -263,11 +316,22 @@ export function CountyMap({
             role="group"
             viewBox={viewBox}
           >
+            <defs>
+              <pattern
+                height={6}
+                id={STRIPES}
+                patternTransform="rotate(45)"
+                patternUnits="userSpaceOnUse"
+                width={6}
+              >
+                <rect fill={STRIPE_COLOR} fillOpacity={0.75} height={6} width={2.5} />
+              </pattern>
+            </defs>
             {shapes.map((shape) => {
               const stats = byCode.get(shape.code) ?? null;
               const fill = stats ? scale.color(stats) : null;
               const name = stats
-                ? `${shape.name}: ${formatCount(stats.n, "mențiune", "mențiuni")}, sentiment ${formatSentiment(stats.avg_sentiment)}, churn ${formatPercent(stats.churn_pct)}`
+                ? `${shape.name}: ${formatCount(stats.n, "mențiune", "mențiuni")}, sentiment ${formatSentiment(stats.avg_sentiment)}, churn ${formatPercent(stats.churn_pct)}${isSmallSample(stats.n) ? ", eșantion mic" : ""}`
                 : `${shape.name}: fără date`;
               const chosen = picked.includes(shape.code);
               const blocked = comparing && !chosen && picked.length >= COMPARE_MAX;
@@ -305,12 +369,7 @@ export function CountyMap({
                   )}
                   d={shape.d}
                   fill={fill ?? NO_DATA}
-                  fillOpacity={
-                    // Neutral grey means "nothing negative"; it is not a small sample of something.
-                    fill && fill !== MID && stats && isSmallSample(sampleSize(stats, metric))
-                      ? 0.45
-                      : 1
-                  }
+                  fillOpacity={fill && stats && isSmall(stats, metric) ? 0.6 : 1}
                   key={shape.code}
                   onBlur={() => setActive(null)}
                   onFocus={() => setActive(shape.code)}
@@ -321,6 +380,22 @@ export function CountyMap({
                   {...interactive}
                 />
               );
+            })}
+            {shapes.map((shape) => {
+              const stats = byCode.get(shape.code);
+              return stats && isSmall(stats, metric) ? (
+                <path
+                  aria-hidden="true"
+                  className="pointer-events-none"
+                  d={shape.d}
+                  fill={`url(#${STRIPES})`}
+                  key={shape.code}
+                  // The stripes cover the county's own outline, so it is drawn again on top.
+                  stroke={active === shape.code ? "#ffffff" : "#7a7a7a"}
+                  strokeLinejoin="round"
+                  strokeWidth={active === shape.code ? 1.8 : 0.8}
+                />
+              ) : null;
             })}
             {/* Above every county, or the neighbours would draw over half of the outline. */}
             {shapes
@@ -340,7 +415,7 @@ export function CountyMap({
             {/* Codes only where the sample is solid, so the eye goes there first, and on the compared counties. */}
             {shapes.map((shape) => {
               const stats = byCode.get(shape.code);
-              const solid = stats && !isSmallSample(sampleSize(stats, metric));
+              const solid = stats && !isSmall(stats, metric);
               return solid || picked.includes(shape.code) ? (
                 <text
                   aria-hidden="true"
@@ -363,6 +438,7 @@ export function CountyMap({
               ) : null;
             })}
           </svg>
+          <SampleNote counties={data.counties} metric={metric} />
           <Legend metric={metric} scale={scale} />
           {picked.length > 0 ? (
             <p className="text-xs text-muted-foreground">
@@ -386,6 +462,14 @@ export function CountyMap({
               Județul se pune doar când e spus în text sau vine din adresa magazinului; nu se
               ghicește.{county ? " Cifra e pe toată țara, nu doar pe județul ales." : ""}
             </p>
+            {source && source.n * 2 > data.coverage.with_county ? (
+              <p className="mt-2 text-xs text-muted-foreground">
+                {formatInteger(source.n)} dintre ele vin din {sourceLabel(source.source)}
+                {source.source === "google_maps"
+                  ? ", adică din recenziile magazinelor: harta arată mai ales experiența din magazin."
+                  : "."}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
         <Card className="min-h-44">

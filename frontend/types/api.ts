@@ -242,7 +242,8 @@ export interface paths {
          *     `opinions` are always all the mention's opinions, not only the matching ones. `q` is a
          *     case- and diacritic-insensitive substring search in the text and the summary. The `migration_*`
          *     parameters select the mentions behind one flow of /migrations (called without `brands`, which here
-         *     filters opinions, not the operators of the move).
+         *     filters opinions, not the operators of the move). `leaving` selects the mentions behind `leaving.n` of
+         *     /retention: their authors say they left, will leave or think about leaving that operator.
          */
         get: operations["mentions_api_mentions_get"];
         put?: never;
@@ -351,8 +352,10 @@ export interface paths {
          * Retention
          * @description Distribution of the reasons (categories) per driver for one operator, each with a real quote (§8).
          *
-         *     All four lists read opinions about `brand`: STAY = why its customers stay, PUSH = why they leave,
-         *     BARRIER = what keeps them from leaving, PULL = what attracts other operators' customers to it.
+         *     All four lists read opinions about `brand` (§6, the convention of prompt v2): PUSH = any complaint or bad
+         *     experience, which is not an intention to leave; STAY = satisfaction of its own customers; PULL = a positive
+         *     reason to choose it; BARRIER = what stops someone from leaving it or from moving to it.
+         *     Who says they leave is in `leaving`, read from `churn_intent` and `migration_from` (§8, % churn).
          *     `n` counts distinct mentions per (driver, category); `pct` = n / sum of n in the same driver.
          *     The quote is the opinion's `evidence` from the mention with the highest `confidence`; mentions with a
          *     link come first, so a reason has no link only when none of its mentions has one.
@@ -693,6 +696,8 @@ export interface components {
         };
         /** GeoCoverage */
         GeoCoverage: {
+            /** By Source */
+            by_source: components["schemas"]["SourceCount"][];
             /** Pct */
             pct: number | null;
             /** Relevant */
@@ -728,6 +733,22 @@ export interface components {
             mentions: number;
             /** Status */
             status: string;
+        };
+        /**
+         * Leaving
+         * @description Declared intent to leave the operator (`churn_intent`, `migration_from`), not complaints about it.
+         */
+        Leaving: {
+            /** Considering N */
+            considering_n: number;
+            /** Decided N */
+            decided_n: number;
+            /** Done N */
+            done_n: number;
+            /** N */
+            n: number;
+            /** Pct */
+            pct: number | null;
         };
         /** LlmUsage */
         LlmUsage: {
@@ -1036,6 +1057,7 @@ export interface components {
             brand: string;
             /** Label */
             label: string;
+            leaving: components["schemas"]["Leaving"];
             /** N */
             n: number;
             /** Pull */
@@ -1120,6 +1142,13 @@ export interface components {
             n: number;
             /** Reason */
             reason: string;
+        };
+        /** SourceCount */
+        SourceCount: {
+            /** N */
+            n: number;
+            /** Source */
+            source: string;
         };
         /** SourceVolume */
         SourceVolume: {
@@ -1537,6 +1566,8 @@ export interface operations {
                 migration_to?: string | null;
                 /** @description declared|considering */
                 migration_status?: string | null;
+                /** @description operator whose declared leavers to show */
+                leaving?: string | null;
                 /** @description text search in text and summary, diacritics ignored */
                 q?: string | null;
                 page?: number;
