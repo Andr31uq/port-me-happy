@@ -6,7 +6,7 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 17:40 (sesiunea din cloud) · **Faza:** 1, grupul 1A și runda 2 acceptate; tot ce cere chei (colectarea reală, prima analiză, probele Apify) e **neînceput** · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 19:00 (sesiunea de pe PC-ul de acasă, Docker) · **Faza:** 1, grupul 1A și runda 2 acceptate; Docker validat pe clona curată (R-28 închis); tot ce cere chei (colectarea reală, prima analiză, probele Apify) e **neînceput**: pe PC-ul de acasă `.env` nu are nicio cheie · **Planul:** aprobat de Andrei (mie 09.12)
 
 **Ramura de unit în `main`:** `claude/eloquent-archimedes-icm3yd` (sesiunea din cloud nu face push direct pe `main`).
 
@@ -15,7 +15,7 @@
 | 0.1 Repo git, `.gitignore`, `.claude/settings.json`, acest fișier, primul push | gata |
 | 0.2 Reconcilierea documentelor (CLAUDE.md, ARHITECTURE, RISKS R-25..R-42) | gata |
 | 0.3 Python 3.12 + venv pe D:, cache-uri pe D: | gata |
-| 0.4 Schelet monorepo, `requirements.txt`, Dockerfile-uri, `docker-compose.yml`, `.env.example` | gata; Docker rulat prima dată în sesiunea din cloud (mie 17:14): imaginile se construiesc, `docker compose up` pornește `api`, `worker` și `web` (R-28) |
+| 0.4 Schelet monorepo, `requirements.txt`, Dockerfile-uri, `docker-compose.yml`, `.env.example` | gata; Docker validat pe PC-ul de acasă (mie 18:45), pe clona curată, fără proxy și cu Dockerfile-urile comise (R-28 închis; detalii mai jos) |
 | 0.5 Contract DB (`schema.sql`, `models.py`, `db.py`) + pytest | gata (22 de teste trec) |
 | 0.6 Configuri (`brands`, `taxonomy`, `market`, `geo_ro` + GeoJSON județe) | gata; `sources.yaml` îl scrie Lane 1 |
 | 0.7 Template în `/frontend` pe npm, `gen:types`, dependențe viz | gata; conținutul demonstrativ al template-ului și comutatorul de temă sunt încă acolo (task 1.10) |
@@ -46,12 +46,30 @@ Capturi de ecran pe baza reală (51 de mențiuni, 0 analizate): `docs/screenshot
 
 Fiecare livrare a trecut prin `reviewer` (una sau două runde de reparații) și prin verificarea orchestratorului înainte de commit; retușurile orchestratorului au avut propriul `reviewer`. Verificările s-au făcut pe baze temporare din afara repo-ului, cu rânduri marcate `[TEST]`; în `data/` nu s-a scris nimic.
 
-**Pasul 2 (cu chei) nu a pornit:** mediul din cloud în care a rulat sesiunea („Default”) nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua lui nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
+**Sesiunea de pe PC-ul de acasă (mie 18:05 →), Windows 11 + Docker Desktop 29.8 (motor Linux prin WSL 2), clona pe `D:\HACK 2026\port-me-happy`, ramura `claude/eloquent-archimedes-icm3yd`:**
+
+| Verificare (Pasul 0) | Rezultat |
+|---|---|
+| `docker compose build` pe clona curată, fără proxy, Dockerfile-uri nemodificate | trece; `npm ci` și `pip install` merg direct |
+| `docker compose up -d` | `api`, `worker`, `web` pornesc; `/api/health` = 200 (`mentions: 0`); worker-ul face heartbeat și tick la 10 s; cele 9 pagini de pe :3000 răspund 200, randate pe server cu date din API prin `API_INTERNAL_URL` (cererile vin din containerul `web`), fără „API-ul nu răspunde” |
+| `docker compose run --rm worker pytest` | 373 din 374 trec; singurul eșec era al schimbării din aceeași sesiune (paginile Trustpilot confirmate, testul cerea `verified: false` peste tot) și e reparat |
+| SQLite WAL pe volumul montat de pe discul Windows | probă cu un proces care scrie și două care citesc read-only, 40 s, pe o bază temporară din afara repo-ului (`D:\pmh-tmp`): 5.850 de scrieri, ~240 de citiri, zero `database is locked`, zero erori de I/O. `api` + `worker` pornite deodată pe `data/voc.db`: fără erori; rutele răspund în 16–90 ms pe baza goală |
+| Sfârșituri de linie, căi cu spațiu | fără probleme (`.gitattributes` ține LF; calea cu spațiu merge în compose) |
+
+Adăugat în sesiune: serviciul `dev` din `docker-compose.yml` (profilul `dev`, nu pornește la `up`): aceeași imagine, cu `backend/` montat peste cod, ca testele să vadă schimbările necomise — `docker compose run --rm dev pytest`. Pe acest PC nu există Python 3.12 nativ; backend-ul se testează doar în Docker. Frontend-ul are `npm ci` făcut nativ (Node 24).
+
+**Împărțirea muncii (decizia lui Andrei, mie 18:20):** un al doilea agent local lucrează pe Lane 3, în clona `port-me-happy-lane3`, pe ramura `claude/lane3-screens`: rutele `POST /collect/{source}`, `GET /collect/requests/{id}`, `/retention`, `/migrations`, `/geo`, `/alerts`, `/quality`, `POST /ask`, butonul „Refresh live” și ecranele din Faza 2 și 3. `backend/openapi.json` și `frontend/types/api.ts` sunt doar ale lui: sesiunea aceasta nu rulează `export_openapi.py` și `gen:types`. Sesiunea aceasta păstrează Docker, cheile, colectarea, analiza, snapshot-ul și, fără chei, colectarea orară din worker, `analysis/anomalies.py` (cu backtest, scrie în `alerts`) și `analysis/ask.py`. Fiecare are cel mult 2 subagenți activi. El nu editează `docs/`: ce raportează se trece aici, în PRD §9 și în RISKS. **Integrare la fiecare punct de control:** `git fetch origin claude/lane3-screens && git merge --no-edit origin/claude/lane3-screens`, apoi suita de backend și `npm run typecheck && npm run lint` pe rezultat, înainte de push.
+
+Contractul public al `analysis/ask.py` e comis (`9db6b59`): `ask(question) -> AskResponse`, cu `AskInvalidQuestion`, `AskRejected`, `AskUnavailable(reason)`. Paginile Trustpilot au fost deschise: `orange.ro`, `digi.ro` și `vodafone.ro` există și sunt `verified: true`; `yoxo.ro` dă 404 și rămâne `false` (`6c46b4f`, R-50).
+
+**Pasul 1 (cu chei) nu a pornit nici pe PC-ul de acasă:** `.env` nu exista în clonă; a fost creat din `.env.example`, cu toate cheile goale. `check_env.py` arată lipsă `YOUTUBE_API_KEY`, `AUTHOR_HASH_SALT`, `APIFY_TOKEN` și `ANTHROPIC_API_KEY`. Andrei le completează în editor (nu în chat); sarea de pe laptop se poate refolosi, dar nu e obligatoriu (baza pornește goală).
+
+**Pasul 2 din sesiunea din cloud (cu chei) nu a pornit:** mediul din cloud în care a rulat sesiunea („Default”) nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua lui nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
 
 **Urmează (cu chei), în ordinea aceasta:** probă live YouTube ≤ 50 de comentarii → 🚩 prima colectare reală de ≥ 300 de mențiuni (1.4) → snapshot comis → prima analiză live pe 5 mențiuni (`analyze.py --pending --limit 5 --concurrency 1`: schema acceptată, `stop_reason`, tokeni reali pe mențiune, cache) → primele 300 și costul la 1.000 (1.6), **oprire înainte de tot volumul** → probe Apify ≤ 50 de rezultate pentru Reddit și Trustpilot (după confirmarea paginilor Trustpilot) → export + etichetare gold (1.7) → `gold_eval.py --models` live (1.8) → raportul Fazei 1 (1.12).
 **Urmează (fără chei):** rutele `POST /collect/{source}` și `GET /collect/requests/{id}` (worker-ul le execută deja) · ecranele din Faza 2 · `/quality` peste `analysis.gold_eval.accuracy_report`.
 
-**Ce nu e făcut:** niciun apel live la YouTube, Apify sau Claude (formatul cererii către Claude e testat doar cu transport fals, R-25; actorii Apify nu au rulat niciodată, R-49) · poarta de 300 de mențiuni e ratată · paginile Trustpilot ale operatorilor sunt neconfirmate (`verified: false`, colectorul refuză să pornească) · colectarea orară programată din worker (există doar coada „Refresh live”) · `docker compose up --build` pe o mașină fără proxy (R-28; în cloud imaginile se construiesc, serviciile pornesc și testele trec în imagine) · frontend-ul nu are teste automate.
+**Ce nu e făcut:** niciun apel live la YouTube, Apify sau Claude (formatul cererii către Claude e testat doar cu transport fals, R-25; actorii Apify nu au rulat niciodată, R-49) · poarta de 300 de mențiuni e ratată · frontend-ul nu are teste automate.
 
 **Softpedia e oprită:** `robots.txt` interzice crawlerele AI numite, dar permite `*`; colectorul intră la `*`. Până decide Andrei (R-43), sursa are `enabled: false` și `paused` în `sources.yaml`: `collect.py --source softpedia`, `--all` și worker-ul o refuză. Postările ei rămân doar în `data/voc.db` local: nu intră în snapshot și nici în eșantionul gold. Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
 
@@ -59,7 +77,7 @@ Fiecare livrare a trecut prin `reviewer` (una sau două runde de reparații) și
 
 **Stare în cloud:** container Linux fără `.env`; setările vin din variabilele mediului. Baza pornește goală și dispare odată cu sesiunea. Mie 17:45, cu aprobarea lui Andrei, a fost creat mediul personal **`port-me-happy`**, legat de acest repo: rețeaua permite `api.apify.com` (verificat: YouTube, Apify și API-ul Claude răspund), are setate modelele și cele opt prețuri din `.env.example` și un script de pornire care face `.venv`, instalează `backend/requirements.txt` și rulează `npm ci` (scriptul a fost rulat de mână pe o clonă curată; într-o sesiune nouă nu a fost încă văzut rulând). **Lipsesc din el doar secretele**, pe care le adaugă Andrei ca variabile de mediu: `YOUTUBE_API_KEY`, `AUTHOR_HASH_SALT`, `APIFY_TOKEN` și cheia Claude (`PMH_ANTHROPIC_API_KEY` sau `ANTHROPIC_API_KEY`, R-46). Variabilele ajung doar în sesiunile pornite după aceea, deci Pasul 2 se face într-o sesiune nouă, pornită pe mediul `port-me-happy`.
 
-**Aștept de la Andrei:** cheile, pe laptop în `.env` sau în cloud ca variabile ale mediului `port-me-happy`: `YOUTUBE_API_KEY` și `AUTHOR_HASH_SALT` (primele necesare), cheia Claude, `APIFY_TOKEN`; apoi o sesiune nouă pe acel mediu, sau o sesiune pe PC-ul de acasă, cu Docker (§2.1) · unirea ramurii `claude/eloquent-archimedes-icm3yd` în `main` · decizia pe Softpedia (R-43: continuăm la volum mic sau renunțăm la sursă) și dacă punem o adresă de contact în User-Agent (R-45) · confirmarea paginilor Trustpilot pentru Orange, YOXO, Digi și Vodafone (adresele din `sources.yaml`) · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane).
+**Aștept de la Andrei:** cheile în `.env` de pe PC-ul de acasă (`D:\HACK 2026\port-me-happy\.env`, completat în editor): `YOUTUBE_API_KEY` și `AUTHOR_HASH_SALT` (primele necesare), cheia Claude, `APIFY_TOKEN` · unirea ramurii `claude/eloquent-archimedes-icm3yd` în `main` · decizia pe Softpedia (R-43: continuăm la volum mic sau renunțăm la sursă) și dacă punem o adresă de contact în User-Agent (R-45) · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane).
 
 ## 2. Cum continui pe altă mașină (PC acasă / cloud)
 1. `git clone https://github.com/Andr31uq/port-me-happy` (repo **privat**) sau `git pull`.

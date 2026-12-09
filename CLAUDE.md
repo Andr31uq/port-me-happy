@@ -53,7 +53,8 @@ docker compose run --rm worker python scripts/collect.py --all
 docker compose run --rm worker python scripts/analyze.py --pending --batch-size 20
 docker compose run --rm worker python scripts/gold_eval.py --models claude-haiku-5-5,claude-sonnet-5-5
 docker compose run --rm worker python scripts/snapshot.py --export
-docker compose run --rm worker pytest
+docker compose run --rm worker pytest                             # codul din imagine (după build)
+docker compose run --rm dev pytest                                # codul din folderul de lucru, necomis (profil dev)
 docker compose run --rm worker python scripts/export_openapi.py   # după orice schimbare de rută în API, apoi:
 cd frontend && npm run gen:types
 cd frontend && npm run typecheck && npm run lint

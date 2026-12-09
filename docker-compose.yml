@@ -20,6 +20,17 @@ services:
     <<: *backend
     command: python -m worker.main
 
+  # Development only (profile `dev`, never started by `docker compose up`): the same image, but with the
+  # working tree mounted over the code baked into it, so tests and scripts see uncommitted changes.
+  #   docker compose run --rm dev pytest tests/test_settings.py -q
+  dev:
+    <<: *backend
+    profiles: [dev]
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+    command: pytest
+
   web:
     build:
       context: ./frontend

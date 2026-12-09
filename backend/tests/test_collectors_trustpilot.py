@@ -119,15 +119,17 @@ def test_no_verified_company_page_is_unavailable():
         trustpilot.build(config, client=FakeApify({}))
 
 
-def test_real_config_lists_unconfirmed_pages_as_unverified():
+def test_real_config_marks_only_confirmed_pages_as_verified(monkeypatch):
     cfg = base.source_config("trustpilot")
     assert "trustpilot" in base.implemented_sources() and cfg["enabled"] is False
     assert {c["domain"] for c in cfg["companies"]} == {"orange.ro", "yoxo.ro", "digi.ro", "vodafone.ro"}
-    assert all(c["verified"] is False and c["brand_hint"] for c in cfg["companies"])
+    assert all(isinstance(c["verified"], bool) and c["brand_hint"] for c in cfg["companies"])
+    # Opened on trustpilot.com on 2026-12-09: three profiles exist; yoxo.ro answers 404 (docs/RISKS.md R-50).
+    assert {c["domain"] for c in trustpilot.active_companies(cfg)} == {"orange.ro", "digi.ro", "vodafone.ro"}
     assert cfg["refresh_limit"] == 50 and cfg["pricing"]["verified_at"] == "2026-12-09"
-    assert trustpilot.active_companies(cfg) == []
+    monkeypatch.setattr(settings, "apify_token", None)  # the result must not depend on the machine's .env
     with pytest.raises(CollectorUnavailable):
-        base.get_collector("trustpilot")  # token missing or no verified page: never starts
+        base.get_collector("trustpilot")  # no token: never starts
 
 
 def test_full_pass_through_run_collector(conn):
