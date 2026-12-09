@@ -164,7 +164,7 @@ def test_registry_and_sources_yaml():
     assert set(base.implemented_sources()) >= {"youtube", "softpedia", "reddit", "trustpilot"}
     assert base.source_config("softpedia")["min_interval_seconds"] >= 2
     with pytest.raises(base.CollectorUnavailable, match="not implemented"):
-        base.get_collector("google_maps", cfg["sources"]["google_maps"])
+        base.get_collector("facebook", cfg["sources"]["facebook"])
 
 
 def test_collect_cli_reports_a_missing_youtube_key_cleanly(monkeypatch, capsys, tmp_path):
