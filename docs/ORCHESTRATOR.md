@@ -6,7 +6,7 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 20:50 (sesiunea de pe PC-ul de acasă, Docker) · **Faza:** 1 încheiată în afară de gold set, Faza 2 în lucru. Cheile sunt în `.env`; colectarea și analiza au rulat live; **primul snapshot real e comis**. Volumul relevant e mult sub țintă (459 față de ≥ 5.000: R-59) · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 21:20 (sesiunea de pe PC-ul de acasă, Docker) · **Faza:** 1 încheiată în afară de gold set, Faza 2 în lucru. Cheile sunt în `.env`; colectarea și analiza au rulat live; **primul snapshot real e comis**. Volumul relevant e mult sub țintă (459 față de ≥ 5.000: R-59) · **Planul:** aprobat de Andrei (mie 09.12)
 
 **Ramura de unit în `main`:** `claude/eloquent-archimedes-icm3yd` (sesiunea din cloud nu face push direct pe `main`).
 
@@ -97,16 +97,28 @@ Contractul public al `analysis/ask.py` e comis (`9db6b59`): `ask(question) -> As
 | A doua trecere de colectare | YouTube cu interogări noi (majoritatea au adus clipuri fără legătură și au fost scoase) și trei rulări Reddit. În bază: 1.813 mențiuni analizate, 581 relevante, 710 opinii, înainte de Google Maps și de ultimele două rulări Reddit |
 | Cheltuit | Claude: ~4,5 $ analiză + 0,43 $ evaluare + 0,09 $ chat, din plafonul de 70 $; Apify: ~1,5 $ din 10 $, înainte de Google Maps |
 
-**Agenți în lucru (mie 20:50), fiecare în clona și pe ramura lui:**
+**Mie 20:50 → 21:20:**
+
+| Ce | Rezultat |
+|---|---|
+| Google Maps | rularea pe toate cele 42 de județe s-a încheiat: 594 de recenzii citite, 564 noi, 451 de candidați, ~0,68 $ |
+| Promptul v2 | livrat de agent, unit. Trece toate pragurile din PRD §7 pe ambele modele, în două rulări (R-61); `EXTRACT_MODEL` rămâne Sonnet |
+| Re-analiza cu v2 | 1.433 de mențiuni, 0 eșuate, 3,88 $. În bază: 15.150 de mențiuni brute, 2.431 analizate, **1.184 relevante**, 1.512 opinii, 523 de mențiuni cu județ, 43 de migrări; drivere: 736 PUSH, 252 STAY, 120 PULL, 37 BARRIER, 367 NONE |
+| Alerte | 6 alerte săptămânale reale, cu rezumat, scrise în bază |
+| Reparațiile text-to-SQL | livrate de agent, verificate, comise (R-62) |
+| Lane 3 | comparația între județe e unită (`GET /api/geo/compare`, contract în ARHITECTURE §10) |
+| Brand24 | exportul e importat în baza principală: 48 de mențiuni, 26 relevante |
+| Snapshot | `voc_20261209T191339Z.db` comis, cu cele patru întrebări de demo re-puse și raportul gold v1 + v2 |
+| Cheltuit | Claude: 7,78 $ analiză + ~0,87 $ evaluare + ~0,2 $ chat și rezumate, din 70 $; Apify: ~1,9 $ din 10 $ |
+
+**Agenți în lucru (mie 21:20), fiecare în clona și pe ramura lui:**
 
 | Agent | Clonă · ramură | Ce face |
 |---|---|---|
-| analyst | clona principală, fără commit | reparațiile din reviewul text-to-SQL (`ask.py`, `ask_sql.py` și testele lor) |
-| analyst | `port-me-happy-lane2c` · `claude/lane2-prompt-v2` | promptul v2 din erorile de pe gold set, măsurat pe Haiku și Sonnet |
+| collector „Lane 1c” (sesiunea lui Andrei) | `port-me-happy-lane1c` · `claude/lane1-meta` | colectorii Facebook și Instagram prin Apify |
 | analyst | `port-me-happy-lane2d` · `claude/lane2-rag` | index vectorial + căutare semantică peste mențiunile relevante (RAG) |
-| Lane 3 (sesiunea lui Andrei) | `port-me-happy-lane3` · `claude/lane3-screens` | comparația între județe pe ecranul „Geografie” |
 
-Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`) și „Lane 2b” (`claude/lane2-anomalies`). Softpedia: agentul s-a oprit la blocajul Cloudflare (R-44).
+Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`), „Lane 2b” (`claude/lane2-anomalies`), promptul v2 (`claude/lane2-prompt-v2`), reparațiile text-to-SQL și comparația între județe de pe `claude/lane3-screens`. Softpedia: agentul s-a oprit la blocajul Cloudflare (R-44).
 
 **Făcut mie 19:57, la cererea agentului de Lane 3 (se repetă înaintea fiecărui snapshot nou):** după prima analiză, cele patru întrebări de demo se pun o dată prin `ask()` („Care sunt principalele motive pentru care clienții Vodafone trec la Digi?”, „Care operator are cel mai bun sentiment la calitatea rețelei mobile?”, „În ce județe sunt cele mai multe opinii negative despre Orange?”, „Cum a evoluat, pe săptămâni, numărul de mențiuni despre fiecare operator?”), apoi se exportă și se comite snapshot-ul, ca răspunsurile să fie în `ask_cache` la demo.
 
@@ -114,9 +126,9 @@ Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`) și „Lane 2b” (`clau
 
 **Pasul 2 din sesiunea din cloud (cu chei) nu a pornit:** mediul din cloud în care a rulat sesiunea („Default”) nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua lui nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
 
-**Urmează, în ordinea aceasta:** analiza recenziilor Google Maps și a ultimelor rulări Reddit → verificarea și unirea reparațiilor text-to-SQL → verificarea și unirea promptului v2, decizia `EXTRACT_MODEL`, re-analiza tuturor mențiunilor cu v2 → backtest-ul de anomalii scris în bază (`--write --summarize`), cu o alertă reală pentru demo → indexul vectorial, dacă măsurătoarea iese bine → unirea ramurii de Lane 3 → snapshot nou (după re-punerea celor patru întrebări) → test offline cu `DEMO_MODE=1` → pornirea worker-ului și „Refresh live” verificat cap-coadă.
+**Urmează, în ordinea aceasta:** stack-ul reconstruit pe codul unit și verificat cap-coadă (ecranul Alerte, „Rămân / Pleacă”, comparația între județe, chat, „Refresh live”) → test offline cu `DEMO_MODE=1` pe snapshot-ul nou → Lane 3 importă snapshot-ul și adaptează textele ecranului „Rămân / Pleacă” la noul sens al lui PUSH → indexul vectorial, dacă măsurătoarea iese bine, legat în chat → rularea mare Facebook / Instagram după livrarea colectorilor → analiză, alerte, întrebări, snapshot final → scenariul de demo și prezentarea.
 
-**Ce nu e făcut:** Facebook, Instagram · Softpedia de pe acest PC (blocată) · promptul v2 și re-analiza · alertele reale scrise în bază · „Refresh live” apăsat cap-coadă pe date reale · RAG legat în chat · frontend-ul nu are teste automate.
+**Ce nu e făcut:** Facebook, Instagram (în lucru) · Softpedia de pe acest PC (blocată) · „Refresh live” apăsat cap-coadă pe date reale · RAG legat în chat · scenariul de demo și prezentarea · frontend-ul nu are teste automate.
 
 **Softpedia e reluată, dar blocată de pe acest PC:** Andrei a decis reluarea (mie 19:30, R-43); sursa e `enabled: true`, fără `paused`. `robots.txt` permite `/forum/…` și `/topic/…` pentru `*`, dar Cloudflare răspunde 403 la toate paginile de forum de pe PC-ul de acasă (R-44); protecția nu se ocolește. Dacă se colectează de pe laptop, postările intră în snapshot și în eșantionul gold. Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
 
