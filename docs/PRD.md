@@ -81,18 +81,18 @@ Un radar care colectează **automat** mențiuni reale din 8 surse și extrage di
 > Deadline **joi 10.12, 17:00** · snapshot final la 13:00 · code freeze la 15:00. Lane-urile sunt descrise în CLAUDE.md.
 
 ### Faza 0 — Fundație (miercuri 13:15–14:45) · Orchestrator
-- [x] Monorepo + `.gitignore` + `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile` *(fișierele Docker sunt scrise, dar nerulate: RISKS R-28)*
-- [x] Template-ul Efferd `dashboard-3` în `/frontend` (TypeScript), pornește nativ *(pornirea în container se verifică pe PC-ul de acasă: RISKS R-28)*
+- [x] Monorepo + `.gitignore` + `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile` *(rulate prima dată mie 17:14, în sesiunea din cloud: imaginile se construiesc și `docker compose up` pornește cele trei servicii; de repetat pe o mașină fără proxy: RISKS R-28)*
+- [x] Template-ul Efferd `dashboard-3` în `/frontend` (TypeScript), pornește nativ *(pornește și în container, verificat în sesiunea din cloud: RISKS R-28)*
 - [x] `backend/db/schema.sql` + `models.py` + `db.py`; `config/brands.yaml`, `taxonomy.yaml`, `market.yaml`, `geo_ro.yaml`
-- [ ] `.env` cu cheile Anthropic, Apify și YouTube *(fișierul există, cheile lipsesc: RISKS R-31)*; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone *(pornit)*
+- [ ] `.env` cu cheile Anthropic, Apify și YouTube *(fișierul există pe laptop, cheile lipsesc; în mediul din cloud lipsesc toate variabilele: RISKS R-31, R-47)*; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone *(pornit)*
 - [x] Agenții sunt porniți cu: „Citește CLAUDE.md și docs/, lucrează doar în lane-ul tău, începe cu Faza 1” *(mie 15:50, cu brief complet pe agent)*
 
 ### Faza 1 — Primul flux cap-coadă (miercuri 14:45–19:00)
-- [ ] **L1:** interfața Collector + runner; YouTube; Reddit (Apify); Trustpilot (Apify) *(mie 16:17: interfața, runner-ul, pre-filtrul, `collect.py` și Softpedia sunt gata și testate; YouTube e doar cod + teste, nerulat live — lipsește cheia; Reddit și Trustpilot neîncepute)*
-- [ ] **L1 🚩 16:00:** ~300 de mențiuni reale în DB, anunțate în RISKS.md §6 *(ratat la 16:00: în DB sunt 51 de postări Softpedia de probă; colectarea reală așteaptă cheile și decizia R-43)*
+- [ ] **L1:** interfața Collector + runner; YouTube; Reddit (Apify); Trustpilot (Apify) *(mie 16:17: interfața, runner-ul, pre-filtrul, `collect.py` și Softpedia sunt gata și testate; YouTube e doar cod + teste, nerulat live — lipsește cheia. Mie 17:31: clientul Apify comun, Reddit și Trustpilot sunt scrise și testate cu client fals, tot nerulate live; ambele surse rămân `enabled: false` până la proba ≤ 50 de rezultate, iar paginile Trustpilot sunt neconfirmate)*
+- [ ] **L1 🚩 16:00:** ~300 de mențiuni reale în DB, anunțate în RISKS.md §6 *(ratat la 16:00: în DB-ul de pe laptop sunt 51 de postări Softpedia de probă; colectarea reală așteaptă cheile și decizia R-43; în sesiunea din cloud nu există nicio cheie, deci nici acolo nu s-a colectat nimic)*
 - [ ] **L2:** prompt v1 + `extract.py` + `analyze.py` pe primele 300 de mențiuni *(mie 16:17: codul și testele sunt gata, `--estimate` merge pe baza reală; niciun apel live la Claude — lipsește cheia)*
-- [ ] **L2 + echipa:** etichetarea gold set-ului de 150 de mențiuni (~45 min) → `gold_eval.py` Haiku vs Sonnet → decizia `EXTRACT_MODEL`
-- [x] **L3:** template adaptat (paletă Orange, sidebar cu 8 ecrane, filtre) + `/overview` și `/matrix` + generarea tipurilor TS *(mie 16:17; rămân pentru runda următoare: citatele la click pe celulă din Matrice și cardul cu datele de piață din Overview — RISKS §6)*
+- [ ] **L2 + echipa:** etichetarea gold set-ului de 150 de mențiuni (~45 min) → `gold_eval.py` Haiku vs Sonnet → decizia `EXTRACT_MODEL` *(mie 17:31: `gold_eval.py` e gata și testat cu client fals — `--import-labels`, `--models`, `--estimate`, `--report`; etichetarea și rularea live rămân)*
+- [x] **L3:** template adaptat (paletă Orange, sidebar cu 8 ecrane, filtre) + `/overview` și `/matrix` + generarea tipurilor TS *(mie 16:17; mie 17:31: livrate și citatele la click pe celulă din Matrice și cardul cu datele de piață din Overview)*
 
 ### Faza 2 — Volum + ecranele principale (miercuri 19:00–24:00)
 - [ ] **L1:** Google Maps (magazine din toate județele), Facebook, Instagram, Softpedia; colectare mare; dedup
@@ -102,11 +102,11 @@ Un radar care colectează **automat** mențiuni reale din 8 surse și extrage di
 ### Faza 3 — AI avansat + calitate (joi 08:00–12:00)
 - [ ] **L2:** `ask.py` (text-to-SQL) + `POST /ask`
 - [ ] **L3:** Întreabă datele + Calitatea datelor
-- [ ] **L1:** import Brand24 + scheduler orar + `POST /collect/{source}`
+- [ ] **L1:** import Brand24 + scheduler orar + `POST /collect/{source}` *(mie 17:31: worker-ul execută deja coada `collect_requests` și pornește analiza; lipsesc ruta din API, butonul și colectarea orară)*
 - [ ] Toți: tratarea stărilor goale și verificarea bugurilor din RISKS.md §4
 
 ### Faza 4 — Îngheț și pitch (joi 12:00–17:00)
-- [ ] 12:00 ultima colectare și analiză · 13:00 snapshot + test offline cu `DEMO_MODE=1`
+- [ ] 12:00 ultima colectare și analiză · 13:00 snapshot + test offline cu `DEMO_MODE=1` *(mie 17:31: `snapshot.py --export / --import` e gata și testat pe baze temporare; niciun snapshot real încă)*
 - [ ] 13:00–15:00 polish · **15:00 code freeze**
 - [ ] Slide-uri făcute din snapshot-ul final; 2 repetiții cronometrate
 - [ ] 17:00 predare

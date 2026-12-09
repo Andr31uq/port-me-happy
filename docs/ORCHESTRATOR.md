@@ -6,18 +6,20 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 16:17 · **Faza:** 1, grupul 1A acceptat; restul Fazei 1 așteaptă cheile API · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 17:35 (sesiunea din cloud) · **Faza:** 1, grupul 1A și runda 2 acceptate; tot ce cere chei (colectarea reală, prima analiză, probele Apify) e **neînceput** · **Planul:** aprobat de Andrei (mie 09.12)
+
+**Ramura de unit în `main`:** `claude/eloquent-archimedes-icm3yd` (sesiunea din cloud nu face push direct pe `main`).
 
 | Task | Stare |
 |---|---|
 | 0.1 Repo git, `.gitignore`, `.claude/settings.json`, acest fișier, primul push | gata |
 | 0.2 Reconcilierea documentelor (CLAUDE.md, ARHITECTURE, RISKS R-25..R-42) | gata |
 | 0.3 Python 3.12 + venv pe D:, cache-uri pe D: | gata |
-| 0.4 Schelet monorepo, `requirements.txt`, Dockerfile-uri, `docker-compose.yml`, `.env.example` | gata; fișierele Docker sunt **nerulate** (R-28) |
+| 0.4 Schelet monorepo, `requirements.txt`, Dockerfile-uri, `docker-compose.yml`, `.env.example` | gata; Docker rulat prima dată în sesiunea din cloud (mie 17:14): imaginile se construiesc, `docker compose up` pornește `api`, `worker` și `web` (R-28) |
 | 0.5 Contract DB (`schema.sql`, `models.py`, `db.py`) + pytest | gata (22 de teste trec) |
 | 0.6 Configuri (`brands`, `taxonomy`, `market`, `geo_ro` + GeoJSON județe) | gata; `sources.yaml` îl scrie Lane 1 |
 | 0.7 Template în `/frontend` pe npm, `gen:types`, dependențe viz | gata; conținutul demonstrativ al template-ului și comutatorul de temă sunt încă acolo (task 1.10) |
-| 0.8 Schelete minime (`/api/health`, worker, scripturi) + `.claude/agents/*.md` | gata; `collect.py`, `analyze.py`, `gold_eval.py`, `snapshot.py` sunt schelete care ies cu codul 2 |
+| 0.8 Schelete minime (`/api/health`, worker, scripturi) + `.claude/agents/*.md` | gata; scripturile sunt între timp implementate (1A și runda 2) |
 | 0.9 🚩 Poarta: stack-ul pornește nativ, push, raport Faza 0 | gata (mie 15:22): `api`, `worker` și `web` pornesc nativ |
 
 **Grupul 1A (lansat mie 15:50, fără chei API; acceptat mie 16:17 după verificare — toate cele 189 de teste de backend trec):**
@@ -31,16 +33,33 @@
 
 Capturi de ecran pe baza reală (51 de mențiuni, 0 analizate): `docs/screenshots/1a-overview.png`, `docs/screenshots/1a-matrice.png`.
 
-**Urmează (fără chei):** runda 2 a colectorului — worker-ul care cheamă `analysis.extract.run_pending`, clientul Apify, Reddit, Trustpilot (1.3) · runda de UI — citate la click în Matrice, cardul cu datele de piață, eticheta „Județ” (RISKS §4, §6).
-**Urmează (cu chei):** probă live YouTube → 🚩 prima colectare reală de ≥ 300 de mențiuni (1.4) → prima analiză live pe 5 mențiuni (`analyze.py --pending --limit 5 --concurrency 1`) → măsurarea costului pe primele 300 (1.6) → export + etichetare gold (1.7) → `gold_eval.py --models` (1.8) → `reviewer` + raportul Fazei 1 (1.12).
+**Runda 2 (sesiunea din cloud, Linux, fără chei; lansată mie 16:50, acceptată mie 17:31 — toate cele 371 de teste de backend trec; `typecheck`, `lint` și `build` de frontend trec):**
 
-**Ce nu e făcut:** Docker nu a fost rulat nicăieri (R-28) · cele trei chei lipsesc din `.env` (R-31) · niciun apel live la YouTube, Apify sau Claude (formatul cererii către Claude e testat doar cu transport fals, R-25) · poarta de 300 de mențiuni de la 16:00 e ratată (în DB sunt doar 51 de postări de probă) · Reddit, Trustpilot și worker-ul neîncepute · `gold_eval.py --models` neimplementat · trecerea `reviewer` pe 1A nefăcută încă (planificată la 1.12).
+| Agent | Ce a livrat | Stare |
+|---|---|---|
+| collector (A) | 1.3: clientul Apify comun (`maxItems` obligatoriu, `personalData=false`, plafon de taxare pe rulare, cost în `collection_runs`, oprire la `APIFY_BUDGET_USD`), colectorii Reddit și Trustpilot; cheia `paused` în `sources.yaml`. Doar cod și teste cu client fals | acceptat, `98bc614` |
+| collector (B) | `snapshot.py --export / --import` (fără `raw_json`, fără `author_hash`, fără sursele oprite); worker-ul care execută `collect_requests` și pornește `analysis.extract.run_pending(batch_size=20, concurrency=5)` | acceptat, `8e75df2` |
+| analyst | 1.8: `gold_eval.py` — `--import-labels`, `--models`, `--estimate`, `--report`; teste cu client fals, niciun apel live | acceptat, `cef3b9f` |
+| api-builder | `/market` întoarce și `segments_meta` (data, unitatea și sursa segmentelor) | acceptat, `34dd0a8` |
+| ui-builder | citate la click pe celulă în Matrice, cardul cu datele de piață în Overview (sursă și dată), eticheta „Toate județele” | acceptat, `9bc5375` + `c29b3e0` |
+| orchestrator | cheile nu mai pot ajunge în loguri sau în coloanele de eroare (`a50f72a`); `API_INTERNAL_URL` pentru paginile randate pe server în container (`c29b3e0`, `9c9e7cd`); `PMH_ANTHROPIC_API_KEY` și `CLAUDE_API_BASE_URL` (`6355fce`); bugete validate (`bd00b7b`); sursele oprite nu intră în eșantionul gold (`4424662`) | comis |
 
-**Softpedia e oprită:** `robots.txt` interzice crawlerele AI numite, dar permite `*`; colectorul intră la `*`. Până decide Andrei (R-43), nu se mai rulează `collect.py --source softpedia` și nici `--all` (sursa e `enabled: true` în `sources.yaml`, deci `--all` ar porni-o). Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
+Fiecare livrare a trecut prin `reviewer` (una sau două runde de reparații) și prin verificarea orchestratorului înainte de commit. Verificările s-au făcut pe baze temporare din afara repo-ului, cu rânduri marcate `[TEST]`; în `data/` nu s-a scris nimic.
 
-**Stare pe mașina de lucru (laptop):** `.env` există, cu `AUTHOR_HASH_SALT` generat; `scripts/check_env.py` arată lipsă doar `YOUTUBE_API_KEY`, `ANTHROPIC_API_KEY`, `APIFY_TOKEN`. Definițiile din `.claude/agents/` se încarcă la următoarea pornire a sesiunii; până atunci agenții se lansează ca `general-purpose`, cu modelul și efortul din definiție și cu trimitere la fișierul de definiție în brief (R-38). Cât rulează mai mulți agenți în paralel, ei nu editează `docs/`: cererile și bugurile vin în raport.
+**Pasul 2 (cu chei) nu a pornit:** mediul din cloud nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua mediului nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
 
-**Aștept de la Andrei:** cele trei chei completate în `.env`-ul existent: `YOUTUBE_API_KEY` (prima necesară), `ANTHROPIC_API_KEY`, `APIFY_TOKEN` · decizia pe Softpedia (R-43: continuăm la volum mic sau renunțăm la sursă) și dacă punem o adresă de contact în User-Agent (R-45) · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane) · opțional 10 GB liberi pe C: pentru Docker.
+**Urmează (cu chei), în ordinea aceasta:** probă live YouTube ≤ 50 de comentarii → 🚩 prima colectare reală de ≥ 300 de mențiuni (1.4) → snapshot comis → prima analiză live pe 5 mențiuni (`analyze.py --pending --limit 5 --concurrency 1`: schema acceptată, `stop_reason`, tokeni reali pe mențiune, cache) → primele 300 și costul la 1.000 (1.6), **oprire înainte de tot volumul** → probe Apify ≤ 50 de rezultate pentru Reddit și Trustpilot (după confirmarea paginilor Trustpilot) → export + etichetare gold (1.7) → `gold_eval.py --models` live (1.8) → raportul Fazei 1 (1.12).
+**Urmează (fără chei):** rutele `POST /collect/{source}` și `GET /collect/requests/{id}` (worker-ul le execută deja) · ecranele din Faza 2 · `/quality` peste `analysis.gold_eval.accuracy_report`.
+
+**Ce nu e făcut:** niciun apel live la YouTube, Apify sau Claude (formatul cererii către Claude e testat doar cu transport fals, R-25; actorii Apify nu au rulat niciodată, R-49) · poarta de 300 de mențiuni e ratată · paginile Trustpilot ale operatorilor sunt neconfirmate (`verified: false`, colectorul refuză să pornească) · colectarea orară programată din worker (există doar coada „Refresh live”) · `docker compose up --build` pe o mașină fără proxy și `docker compose run --rm worker pytest` (R-28) · frontend-ul nu are teste automate.
+
+**Softpedia e oprită:** `robots.txt` interzice crawlerele AI numite, dar permite `*`; colectorul intră la `*`. Până decide Andrei (R-43), sursa are `enabled: false` și `paused` în `sources.yaml`: `collect.py --source softpedia`, `--all` și worker-ul o refuză. Postările ei rămân doar în `data/voc.db` local: nu intră în snapshot și nici în eșantionul gold. Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
+
+**Stare pe mașina de lucru (laptop):** `.env` există, cu `AUTHOR_HASH_SALT` generat; `scripts/check_env.py` arată lipsă doar `YOUTUBE_API_KEY`, `ANTHROPIC_API_KEY`, `APIFY_TOKEN`. Baza locală are cele 51 de postări Softpedia de probă; `snapshot.py --export` pe ea va spune că nu are nimic de exportat (toate sunt dintr-o sursă oprită). Cât rulează mai mulți agenți în paralel, ei nu editează `docs/`: cererile și bugurile vin în raport.
+
+**Stare în cloud:** container Linux fără `.env`; setările vin din variabilele mediului, care acum lipsesc toate. Baza pornește goală și dispare odată cu sesiunea. Cheia Claude se poate da și ca `PMH_ANTHROPIC_API_KEY` (R-46). Variabilele adăugate unui mediu ajung doar în sesiunile pornite după aceea.
+
+**Aștept de la Andrei:** cheile, pe laptop în `.env` sau în cloud ca variabile ale mediului: `YOUTUBE_API_KEY` și `AUTHOR_HASH_SALT` (primele necesare), `ANTHROPIC_API_KEY`, `APIFY_TOKEN`; în cloud și `api.apify.com` pe lista de rețea a mediului · unirea ramurii `claude/eloquent-archimedes-icm3yd` în `main` · decizia pe Softpedia (R-43: continuăm la volum mic sau renunțăm la sursă) și dacă punem o adresă de contact în User-Agent (R-45) · confirmarea paginilor Trustpilot pentru Orange, YOXO, Digi și Vodafone (adresele din `sources.yaml`) · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane).
 
 ## 2. Cum continui pe altă mașină (PC acasă / cloud)
 1. `git clone https://github.com/Andr31uq/port-me-happy` (repo **privat**) sau `git pull`.

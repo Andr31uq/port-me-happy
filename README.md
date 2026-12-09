@@ -59,11 +59,18 @@ Toate se rulează din `backend/`. În Docker, pune în față `docker compose ru
 ```powershell
 ..\.venv\Scripts\python scripts\collect.py --source youtube --limit 500
 ..\.venv\Scripts\python scripts\collect.py --all
+..\.venv\Scripts\python scripts\analyze.py --pending --estimate                 # costul, fără apel
 ..\.venv\Scripts\python scripts\analyze.py --pending --batch-size 20
+..\.venv\Scripts\python scripts\gold_eval.py --export-sample 150                # fișierul de etichetat
+..\.venv\Scripts\python scripts\gold_eval.py --import-labels ..\data\gold\gold_sample.csv
 ..\.venv\Scripts\python scripts\gold_eval.py --models claude-haiku-5-5,claude-sonnet-5-5
+..\.venv\Scripts\python scripts\gold_eval.py --report
 ..\.venv\Scripts\python scripts\snapshot.py --export
+..\.venv\Scripts\python scripts\snapshot.py --import                            # pe o mașină nouă
 ..\.venv\Scripts\python -m pytest
 ```
+
+`collect.py --all` pornește doar sursele cu `enabled: true` din `backend/config/sources.yaml`; o sursă cu `paused` nu pornește deloc.
 
 După orice schimbare de rută în API:
 
@@ -77,7 +84,7 @@ cd frontend; npm run gen:types
 ## 4. Date
 
 - `data/voc.db` este baza de date locală (SQLite). Nu se comite.
-- `data/snapshots/` conține copiile care se comit, fără payload-ul brut al surselor. Cu `DEMO_MODE=true` în `.env`, API-ul citește ultimul snapshot și nu face niciun apel în rețea.
+- `data/snapshots/` conține copiile care se comit: fără payload-ul brut al surselor, fără hash-urile de autor și fără sursele oprite. Cu `DEMO_MODE=true` în `.env`, API-ul citește ultimul snapshot și nu face niciun apel în rețea. Pe o mașină nouă, `snapshot.py --import` instalează ultimul snapshot ca `data/voc.db`.
 - `data/imports/` este pentru exporturile primite manual (de exemplu Brand24). Nu se comite.
 
 ## 5. Surse pentru geografie

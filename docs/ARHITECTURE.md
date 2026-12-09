@@ -29,7 +29,7 @@ Totul rulează **local**, în 3 procese (`web`, `api`, `worker`) care împart fo
 | Containere | `docker-compose.yml`: `web` (port 3000), `api` (port 8000), `worker` (scheduler + CLI). `backend/Dockerfile` e comun pentru api și worker; `frontend/Dockerfile` e separat |
 
 ## 3. Surse de date (Lane 1)
-Se configurează în `backend/config/sources.yaml` (`enabled`, `tier`, `actor`, `fallback_actor`, `input`, `maxItems`). Restricție geografică și de limbă: **doar România, doar limba română**.
+Se configurează în `backend/config/sources.yaml` (`enabled`, `paused`, `tier`, `actor`, `fallback_actor`, prețuri, `max_items_cap`, `refresh_limit`). O sursă cu `paused` (un text cu motivul) nu poate fi pornită de niciun apelant, iar rândurile ei nu intră în snapshot și nici în eșantionul gold; Softpedia e în starea asta (RISKS R-43). Restricție geografică și de limbă: **doar România, doar limba română**.
 
 | # | Tier | Sursă | Metodă | Actor / endpoint (principal → rezervă) | Restricție RO |
 |---|---|---|---|---|---|
@@ -43,6 +43,8 @@ Se configurează în `backend/config/sources.yaml` (`enabled`, `tier`, `actor`, 
 | 8 | 2 | **Forum Softpedia** | Scraper propriu (httpx + BeautifulSoup), respectă robots.txt, ≤ 1 req/2 s, User-Agent identificabil | — | implicit RO |
 
 > Prețurile actorilor (USD per 1.000 de rezultate) se verifică în Apify Store înainte de rulare și se trec în `sources.yaml` (`price_per_1k`) pentru estimarea costului.
+
+**Clientul Apify comun** (`collectors/apify.py`) e singurul loc din care pornește o rulare de actor. Fiecare rulare primește `max_items` (obligatoriu; fără el rularea e refuzată), `personalData=false` în input și un plafon de taxare (`max_total_charge_usd`). Înainte de rulare se verifică `APIFY_BUDGET_USD` față de costurile deja logate; după rulare, costul real raportat de platformă (sau estimarea: taxa de pornire + rezultate × preț) se scrie în `collection_runs.est_cost_usd`, inclusiv la rulările eșuate. Dacă actorul principal eșuează, pornește o singură dată actorul de rezervă. Din payload-ul salvat în `raw_json` se scot câmpurile de autor, profil și media. Reddit face o singură rulare cu URL-uri de căutare (câte unul pe pereche interogare–subreddit); Trustpilot face câte o rulare pe pagină de companie și pornește doar pentru paginile marcate `verified: true`.
 
 ### Branduri (`backend/config/brands.yaml`)
 ```yaml
@@ -233,14 +235,16 @@ JOIN analyses a ON a.mention_id = o.mention_id
 WHERE a.is_relevant = 1;
 ```
 
-**Gold set și mențiunile cu mai multe opinii.** `gold_labels` are un rând per câmp și descrie **opinia principală** a mențiunii (cea despre care e, în principal, comentariul). Câmpurile: `is_relevant`, `brand`, `category`, `sentiment` în 3 clase (`neg` < −0,3 · `neu` · `pos` > 0,3), `driver` și `migration` (`from>to` sau `none`). `eval_predictions` folosește aceleași câmpuri, pentru fiecare model comparat; regula de potrivire dintre opinia etichetată și opiniile prezise stă în `gold_eval.py`.
+**Gold set și mențiunile cu mai multe opinii.** `gold_labels` are un rând per câmp și descrie **opinia principală** a mențiunii (cea despre care e, în principal, comentariul). Câmpurile: `is_relevant`, `brand`, `category`, `sentiment` în 3 clase (`neg` < −0,3 · `neu` · `pos` > 0,3), `driver` și `migration` (`from>to` sau `none`). `eval_predictions` folosește aceleași câmpuri, pentru fiecare model comparat; regula de potrivire dintre opinia etichetată și opiniile prezise stă în `analysis/gold_eval.py`: dintre opiniile prezise se alege cea cu brandul din gold, apoi cu categoria din gold, apoi cu sentimentul cel mai puternic. Forme canonice: un rând nerelevant se salvează doar ca `is_relevant=0`; latura nenumită a unei migrări e `unknown` (`unknown>digi`); o predicție „nerelevant” e greșită pe celelalte cinci câmpuri; o mențiune fără predicție rămâne în numitor. `is_relevant` se măsoară pe toate mențiunile gold, celelalte câmpuri pe cele etichetate relevante.
 
 **Cine scrie unde.**
 - Worker-ul (colectare și analiză) e singurul care scrie în tabelele de date.
 - API-ul citește printr-o conexiune read-only (`db.connect(read_only=True)`) și scrie doar în trei tabele tehnice: `collect_requests`, `llm_usage` și `ask_cache`.
-- `raw_json` rămâne doar în `data/voc.db` de pe calculatorul local. Nu apare în snapshot-urile comise, în răspunsurile API sau în view-uri.
+- `raw_json` rămâne doar în `data/voc.db` de pe calculatorul local. Nu apare în snapshot-urile comise, în răspunsurile API sau în view-uri. Snapshot-ul nu conține nici `author_hash`.
 
-**Funcțiile comune** stau în `backend/db/db.py` și se folosesc de toate lane-urile, ca să nu existe SQL de scriere duplicat: `connect`, `init_db`, `mention_id`, `author_hash`, `normalize_text`, `text_norm_hash`, `to_utc_iso`, `upsert_raw_mention`, `start_collection_run` / `finish_collection_run`, `save_analysis` (idempotent: rescrie analiza și opiniile mențiunii), `mark_analysis_failed`, `log_llm_usage`, `llm_spend_usd`. Setările se citesc cu `from settings import settings` (`backend/settings.py`), nu direct din `os.environ`.
+**Funcțiile comune** stau în `backend/db/db.py` și se folosesc de toate lane-urile, ca să nu existe SQL de scriere duplicat: `connect`, `init_db`, `mention_id`, `author_hash`, `normalize_text`, `text_norm_hash`, `to_utc_iso`, `upsert_raw_mention`, `start_collection_run` / `finish_collection_run`, `collection_spend_usd` (costul Apify logat), `enqueue_collect_request` / `claim_collect_request` / `finish_collect_request` / `fail_interrupted_collect_requests` (coada „Refresh live”), `save_analysis` (idempotent: rescrie analiza și opiniile mențiunii), `mark_analysis_failed`, `save_gold_labels`, `save_eval_predictions`, `log_llm_usage`, `llm_spend_usd`. Textul scris în coloanele `error` trece prin redactarea cheilor. Setările se citesc cu `from settings import settings` (`backend/settings.py`), nu direct din `os.environ`.
+
+**Chei și loguri.** `settings.redact()` înlocuiește cu `***` valorile cheilor configurate și parametrii de tip `key=` / `token=` din URL-uri. `install_log_redaction()` pune un filtru pe handler-ele de log, care acoperă mesajele și traceback-urile; îl apelează `scripts/_bootstrap.py` și worker-ul (RISKS R-48).
 
 ## 6. Taxonomie și drivere (`backend/config/taxonomy.yaml`)
 | Cheie | Etichetă UI | Ce include |
@@ -304,7 +308,7 @@ WHERE a.is_relevant = 1;
 - Output invalid → retry o dată → `analysis_status='failed'`.
 
 ### 7.4 Alegerea modelului (Faza 1)
-**Decizia echipei (09.12):** extracția pornește direct pe `EXTRACT_MODEL=claude-sonnet-5-5`. `scripts/gold_eval.py --models claude-haiku-5-5,claude-sonnet-5-5` rulează în continuare ambele modele pe gold set și compară acuratețea pe brand, categorie, sentiment, driver și migrare, plus costul per 1.000 de mențiuni. Rezultatul apare pe ecranul „Calitatea datelor” și pe slide-ul „Utilizare AI”. Dacă Sonnet nu încape în buget pentru volumul țintă, orchestratorul propune trecerea pe Haiku (RISKS R-26).
+**Decizia echipei (09.12):** extracția pornește direct pe `EXTRACT_MODEL=claude-sonnet-5-5`. `scripts/gold_eval.py --models claude-haiku-5-5,claude-sonnet-5-5` rulează în continuare ambele modele pe gold set și compară acuratețea pe brand, categorie, sentiment, driver și migrare, plus costul per 1.000 de mențiuni. Pașii: `--import-labels <csv>` (validează tot fișierul și salvează totul sau nimic), `--models <id-uri> --estimate` (costul, fără apel), `--models <id-uri>` (aceeași cerere ca în producție, scrie doar în `eval_predictions`, apelurile se loghează cu `purpose=eval` și intră în `ANALYSIS_BUDGET_USD`), `--report [--json]` (acuratețe pe câmp față de pragurile din PRD §7, cost la 1.000 de mențiuni, matrice de confuzie, recomandare). Rezultatul apare pe ecranul „Calitatea datelor” și pe slide-ul „Utilizare AI”. Dacă Sonnet nu încape în buget pentru volumul țintă, orchestratorul propune trecerea pe Haiku (RISKS R-26).
 
 ### 7.5 Buget
 Fiecare apel scrie în `llm_usage` prin `db.log_llm_usage()`, cu tokenii din `response.usage`. `input_tokens` nu include tokenii din cache; aceștia se trec separat în `cache_read_tokens` și `cache_write_tokens`. Prețurile stau în `.env`, în USD per milion de tokeni, verificate pe pagina de prețuri Anthropic la 09.12.2026:
@@ -350,9 +354,9 @@ Costul fiecărui apel intră în `llm_usage` cu `purpose='chat'`, iar ruta refuz
 | GET | `/alerts?hours=24` | alerte |
 | GET | `/mentions?brand&category&driver&source&county&q&page&page_size` | `{items[], total, page, page_size, pages}`: mențiuni relevante și analizate, cele mai noi întâi, fiecare cu toate opiniile ei. `brand`, `category` și `driver` trebuie să se potrivească pe aceeași opinie; `q` caută fără diacritice în text și în rezumat; `page_size` implicit 20, maximum 100 |
 | POST | `/ask` `{question}` | `{answer, sql, rows, chart, quotes[]}` |
-| POST | `/collect/{source}` | „Refresh live”: inserează o cerere în `collect_requests` și răspunde imediat cu `{request_id, status}`. Worker-ul o preia și face colectarea și analiza |
+| POST | `/collect/{source}` | „Refresh live”: inserează o cerere în `collect_requests` și răspunde imediat cu `{request_id, status}`. Worker-ul o preia și face colectarea și analiza *(ruta nu e scrisă încă; partea de worker există)* |
 | GET | `/collect/requests/{id}` | starea cererii: `queued|running|done|failed`, `items_new`, `items_analyzed`, `error` |
-| GET | `/market` | conținutul `market.yaml` |
+| GET | `/market` | conținutul `market.yaml`, plus `segments_meta` = `{as_of, unit, source}` pentru cifrele pe segmente (`null` dacă blocul lipsește) |
 | GET | `/quality` | metrici gold set, comparația de modele, `collection_runs`, `llm_usage` |
 | GET | `/health` | `{status, demo_mode, mentions, analyzed}` (există din Faza 0) |
 
@@ -384,11 +388,16 @@ Structura (fără folder `src/`): `frontend/app/` (rutele), `frontend/components
 Filtrele globale (perioadă, branduri, surse, județ) stau în header și se păstrează în URL. Paleta: fundal `#000000` / `#0A0A0A`, suprafețe `#141414`, borduri `#262626`, accent `#FF7900`, text `#FFFFFF` / `#A3A3A3`.
 
 ## 12. Snapshot și demo offline
-`scripts/snapshot.py --export`:
-1. copiază `voc.db` în `data/snapshots/voc_<timestamp>.db`;
-2. în copie, golește coloana `raw_json` și rulează `VACUUM`, ca payload-ul brut să nu ajungă în git;
+`scripts/snapshot.py --export [--keep 2]` (logica e în `worker/snapshot.py`):
+1. copiază `voc.db` prin API-ul de backup al SQLite într-un fișier temporar din `data/` (în afara folderului comis); merge și cât worker-ul scrie;
+2. în copie, scoate sursele oprite (`paused` în `sources.yaml`) cu analizele, opiniile, etichetele, alertele și rulările lor, golește `raw_json` și `author_hash` și rulează `VACUUM`;
 3. trece copia în `journal_mode=DELETE`, ca să fie un singur fișier care se poate deschide read-only;
-4. scrie `data/snapshots/latest.json` = `{"file": "voc_<timestamp>.db"}`.
+4. verifică copia: numărătorile pe tabele, `integrity_check`, niciun rând cu `raw_json` sau `author_hash`, nicio valoare scoasă care să se mai poată citi în octeții fișierului;
+5. abia apoi mută fișierul în `data/snapshots/voc_<timestamp UTC>.db` și scrie `data/snapshots/latest.json` = `{"file", "created_at", "counts", "excluded_sources"}`; păstrează ultimele `--keep` snapshot-uri.
+
+Un export întrerupt sau cu verificarea eșuată nu lasă nimic în `data/snapshots/`. O bază fără mențiuni (sau doar cu mențiuni din surse oprite) dă eroare și niciun fișier.
+
+`scripts/snapshot.py --import [--file voc_<timestamp>.db] [--force]` instalează un snapshot ca `voc.db`, ca punct de pornire pe altă mașină. Refuză să înlocuiască o bază care are mențiuni fără `--force`; cu `--force`, baza veche rămâne ca `data/voc.bak-<timestamp>.db`. Se oprește fără să mute nimic dacă baza e folosită de alt proces (worker sau API pornit).
 
 Cu `DEMO_MODE=true`, API-ul citește snapshot-ul indicat de `latest.json` (`db.read_path()`), nu face niciun apel în rețea, iar „Întreabă datele” răspunde din `ask_cache` (§9). Frontend-ul nu are dependențe externe la rulare: fonturile și harta sunt locale.
 
@@ -398,8 +407,11 @@ Fișierul real e `docker-compose.yml` din rădăcină. Pe scurt:
 services:
   api:    {build: ./backend, command: uvicorn api.main:app --host 0.0.0.0 --port 8000, env_file: .env, environment: {DB_PATH: /app/data/voc.db}, volumes: ["./data:/app/data"], ports: ["8000:8000"]}
   worker: {build: ./backend, command: python -m worker.main, env_file: .env, environment: {DB_PATH: /app/data/voc.db}, volumes: ["./data:/app/data"]}
-  web:    {build: {context: ./frontend, args: {NEXT_PUBLIC_API_URL: "http://localhost:8000/api"}}, ports: ["3000:3000"], depends_on: [api]}
+  web:    {build: {context: ./frontend, args: {NEXT_PUBLIC_API_URL: "http://localhost:8000/api"}}, environment: {API_INTERNAL_URL: "http://api:8000/api"}, ports: ["3000:3000"], depends_on: [api]}
 ```
+Browserul cheamă API-ul la `NEXT_PUBLIC_API_URL` (fixat la build). Paginile randate pe server rulează în containerul `web`, unde `localhost` nu e API-ul, așa că serverul Next.js folosește `API_INTERNAL_URL`, citit la rulare; nativ variabila lipsește și se folosește aceeași adresă ca în browser.
+
+**Worker-ul** (`python -m worker.main`) închide la pornire cererile rămase `running`, apoi verifică la 10 secunde coada `collect_requests`: pentru fiecare cerere colectează sursa (`refresh_limit`, `refresh_since_days` din `sources.yaml`), apoi pornește `analysis.extract.run_pending(batch_size=20, concurrency=5)` pe mențiunile în așteptare și scrie starea finală (`done` / `failed`, `items_new`, `items_analyzed`, `error`). Cu `DEMO_MODE=true` nu colectează și nu analizează.
 **Nativ, fără Docker** (așa se lucrează pe laptopul de dezvoltare): un mediu virtual Python 3.12 în `.venv/` din rădăcină și `npm install` în `frontend/`, apoi trei terminale:
 ```powershell
 cd backend; ..\.venv\Scripts\python -m uvicorn api.main:app --port 8000 --reload
@@ -411,7 +423,8 @@ Scripturile din `backend/scripts/` încep cu `import _bootstrap`, care pune `bac
 ## 14. Variabile de mediu (`.env.example`)
 Sursa de adevăr e `.env.example` din rădăcină. Se citesc prin `backend/settings.py`; o valoare goală înseamnă „nesetat”.
 ```
-ANTHROPIC_API_KEY=
+ANTHROPIC_API_KEY=                    # se acceptă și sub numele PMH_ANTHROPIC_API_KEY
+CLAUDE_API_BASE_URL=                  # implicit https://api.anthropic.com; dat explicit clientului (RISKS R-46)
 APIFY_TOKEN=
 YOUTUBE_API_KEY=
 BRAND24_API_KEY=                      # opțional: Brand24 intră ca export Excel în data/imports/brand24/
@@ -425,5 +438,7 @@ APIFY_BUDGET_USD=10
 DEMO_MODE=false
 DB_PATH=                              # implicit <repo>/data/voc.db; docker-compose pune /app/data/voc.db
 NEXT_PUBLIC_API_URL=http://localhost:8000/api   # citit de Next.js la build
+API_INTERNAL_URL=                     # doar în Docker: adresa API-ului văzută din containerul web (§13)
 ```
+Bugetele trebuie să fie numere finite, ≥ 0.
 `scripts/check_env.py` afișează numele setărilor care lipsesc, niciodată valorile.
