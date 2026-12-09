@@ -1,0 +1,44 @@
+# --- Secrets (never committed) ---
+.env
+.env.*
+!.env.example
+
+# --- Data ---
+# voc.db holds raw_json (full source payloads, personal data) -> local only.
+# data/snapshots/ IS committed (exported without raw_json).
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.db-journal
+# Manual imports (Brand24 exports contain author names)
+data/imports/
+
+# --- Frontend template archive (licensed, not redistributable) ---
+dashboard-3-v1.zip
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+npm-debug.log*
+
+# --- Claude Code ---
+.claude/settings.local.json
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.log

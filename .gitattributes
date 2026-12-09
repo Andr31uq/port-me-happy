@@ -1,0 +1,9 @@
+# LF everywhere: the same files run natively on Windows and inside Linux containers.
+* text=auto eol=lf
+
+*.db binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.xlsx binary

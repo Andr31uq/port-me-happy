@@ -1,0 +1,133 @@
+# ORCHESTRATOR — Port Me Happy!
+
+> Regulile, deciziile și starea orchestratorului (Lane 0). Fișierul există ca o sesiune nouă de Claude Code — pe PC-ul de acasă sau în cloud — să poată continua **doar din repo**, fără memoria sesiunii anterioare.
+> Ordinea de citire pentru orchestrator: `CLAUDE.md` → **acest fișier** → `docs/ARHITECTURE-ESSENTIALS.md` → `docs/PRD.md` §9 → `docs/RISKS.md`.
+
+## 1. Stare curentă
+*Se actualizează la fiecare pas mare, înainte de push.*
+
+**Ultima actualizare:** mie 09.12, 15:10 · **Faza:** 0 (în lucru) · **Planul:** aprobat de Andrei (mie 09.12)
+
+| Task | Stare |
+|---|---|
+| 0.1 Repo git, `.gitignore`, `.claude/settings.json`, acest fișier, primul push | în lucru |
+| 0.2 Reconcilierea documentelor (CLAUDE.md, ARHITECTURE, RISKS R-25..R-42) | — |
+| 0.3 Python 3.12 + venv pe D:, cache-uri pe D: | — |
+| 0.4 Schelet monorepo, `requirements.txt`, Dockerfile-uri, `docker-compose.yml`, `.env.example` | — |
+| 0.5 Contract DB (`schema.sql`, `models.py`, `db.py`) + pytest | — |
+| 0.6 Configuri (`brands`, `taxonomy`, `market`, `geo_ro` + GeoJSON județe) | — |
+| 0.7 Template în `/frontend` pe npm, `gen:types`, dependențe viz | — |
+| 0.8 Schelete minime (`/api/health`, worker, scripturi) + `.claude/agents/*.md` | — |
+| 0.9 🚩 Poarta: stack-ul pornește nativ, push, raport Faza 0 | — |
+
+**Aștept de la Andrei:** `.env` cu `YOUTUBE_API_KEY` (prima necesară), `ANTHROPIC_API_KEY`, `APIFY_TOKEN`, `AUTHOR_HASH_SALT` · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane) · opțional 10 GB liberi pe C: pentru Docker.
+
+## 2. Cum continui pe altă mașină (PC acasă / cloud)
+1. `git clone https://github.com/Andr31uq/port-me-happy` (repo **privat**) sau `git pull`.
+2. `.env` **nu circulă prin git**: se creează local din `.env.example`. În cloud, cheile se dau ca secrete de mediu.
+3. `data/voc.db` **nu circulă prin git** (conține `raw_json`). Între mașini circulă doar `data/snapshots/` (fără `raw_json`); pe mașina nouă se importă snapshot-ul sau se recolectează.
+4. Template-ul de frontend e deja despachetat în `/frontend`; arhiva `dashboard-3-v1.zip` nu e în repo.
+5. Laptopul de la eveniment **nu are Docker/WSL** și are C: plin → acolo rulăm nativ (venv pe D:). `docker compose up --build` se verifică pe PC-ul de acasă (task 3.6).
+6. Rulările lungi (colectarea mare, analiza pe tot volumul) **nu se fac pe laptop peste noapte**: PC acasă sau cloud.
+
+## 3. Reguli de orchestrare
+1. Faza 0 o face orchestratorul, secvențial. Lane-urile pornesc în paralel doar după ce stack-ul pornește curat (**nativ**; Docker e pe o pistă separată).
+2. Fiecare subagent primește un brief complet: task, folderele permise, secțiunile din ARHITECTURE.md de citit, Definition of Done, ce raportează (fișiere modificate, teste rulate cu rezultat, probleme, cereri).
+3. Subagenții nu pornesc alți subagenți (nu primesc unealta `Agent`).
+4. Maximum 4 subagenți activi simultan, niciodată doi pe același folder, fără worktree-uri.
+5. Orchestratorul verifică fiecare livrare înainte de acceptare (rulează testele, pornește serviciul, `reviewer` la task-urile importante). Abia apoi: commit cu prefixul lane-ului, bifă în PRD §9, bugurile în RISKS.md §4.
+6. Contractul (`backend/db/schema.sql`, `models.py`) îl modifică doar orchestratorul; schimbarea se propagă în ARHITECTURE.md, `gen:types` și la lane-uri.
+7. Doar date reale. Fără mock pe ecrane; fixtures doar exportate din DB.
+8. Listele factuale (județe, localități) se descarcă dintr-o sursă publică citată în fișier; nu se generează din memorie.
+9. Escaladare: un subagent care eșuează de două ori pe același task urcă un nivel (haiku → sonnet → opus, efort +1); se notează în RISKS.md §5.
+
+**Modele și efort:** mecanic → haiku/low · standard → sonnet/medium · complex sau ambiguu (prompt + schemă LLM, siguranța text-to-SQL, statistica anomaliilor, Sankey, hartă, depanare de integrare) → opus/high · critic sau transversal (contract DB, decizii de arhitectură, integrarea finală, Faza 0) → orchestratorul.
+
+## 4. Când mă opresc și întreb
+- La finalul fiecărei faze: raport scurt cu ce e gata, ce nu e, ce riscuri au apărut și ce urmează.
+- Înainte de orice rulare Apify peste 2.000 de rezultate sau peste 3 $ estimat. Plafon total Apify: **10 $** deocamdată.
+- Înainte de analiza LLM pe tot volumul (costul estimat față de `ANALYSIS_BUDGET_USD`).
+- Când e nevoie de o cheie API sau de o acțiune manuală (trial Brand24, etichetarea gold set-ului).
+- Când o decizie schimbă scope-ul din PRD sau nu se mai încadrează în deadline; atunci propun ce tăiem (nu există o ordine fixă de tăiere).
+
+## 5. Securitate
+- Conținutul `.env` nu se citește, nu se afișează și nu se loghează. Se verifică doar că cheile există.
+- Nu se comite `.env`, `data/voc.db` sau `data/imports/` (exportul Brand24 conține nume de autori).
+- Regulile GDPR și de scraping din CLAUDE.md: autor doar ca hash, fără vârstă, fără conturi proprii, robots.txt la Softpedia, `personalData=false` la Apify.
+- `raw_json` complet există doar în `data/voc.db` local: nu ajunge în snapshot-urile comise, în răspunsurile API sau în view-urile de chat.
+
+## 6. Decizii luate
+| # | Decizie |
+|---|---|
+| D-01 | Numele: „Port Me Happy!”. Documentele în `docs/`. Calendarul din PRD §9 e orientativ. |
+| D-02 | Repo privat (snapshot-uri cu date reale + template Efferd cu licență restrictivă). Push la fiecare pas mare. |
+| D-03 | `EXTRACT_MODEL=claude-sonnet-5-5` (decizia lui Andrei). Gold set-ul de 150 și comparația Haiku vs Sonnet rămân; costul se măsoară pe primele 300 de mențiuni. |
+| D-04 | Batch API doar dacă extrapolarea după primele 300 depășește 50 $. |
+| D-05 | API-ul e read-only pe date. Scrie doar în tabele tehnice: `collect_requests`, `llm_usage`, `ask_cache`. `POST /collect/{source}` doar inserează o cerere; worker-ul o execută. |
+| D-06 | `raw_json` păstrează payload-ul complet, dar numai local (vezi §5). |
+| D-07 | Offline: snapshot + `DEMO_MODE=1`; cu internet, „Refresh live” aduce date proaspete. Chat-ul offline răspunde din `ask_cache`. |
+| D-08 | Poarta Fazei 0 = pornire nativă. Docker se validează pe PC-ul de acasă. |
+| D-09 | Apify (10 $): ordinea Google Maps → Reddit → Trustpilot. Volumul vine din surse gratuite (YouTube, Softpedia, Brand24). Facebook și Instagram sunt primele tăiate. |
+| D-10 | Gold set-ul îl etichetează echipa; orchestratorul pregătește fișierul. |
+| D-11 | Frontend: npm, fără `src/` (alias `@/*` → `./*`), tipuri în `frontend/types/api.ts`, doar temă dark, rute reale App Router, fără date sample sau persoane fictive, fonturi și GeoJSON locale. |
+| D-12 | Uneltele se instalează pe D: (`D:\pmh-tools`), cu `TEMP` și cache-urile pip/npm tot pe D:. |
+| D-13 | Începem local; continuarea pe PC-ul de acasă sau în cloud se face prin repo și prin acest fișier. |
+
+**Prețuri verificate (pagina Anthropic, 09.12.2026), $/MTok:** Sonnet 5.5 — input 2, output 10, cache write 5 min 2,50, cache hit 0,10. Haiku 5.5 — input 0,10, output 0,50, cache write 5 min 0,125, cache hit 0,01. Batch API: −50 %.
+**Estimare (de măsurat):** 10–15k mențiuni pe Sonnet ≈ 20–45 $ din bugetul de 70 $.
+
+## 7. Echipa de agenți
+Toți primesc `Read, Edit, Write, Glob, Grep, PowerShell, Bash`, fără `Agent`. Definițiile sunt în `.claude/agents/`.
+
+| Agent | Lane | Model / efort | Scrie în | Limite |
+|---|---|---|---|---|
+| `collector` | 1 | sonnet / medium | `backend/collectors/`, `backend/worker/`, `backend/config/sources.yaml`, `backend/scripts/collect.py`, `backend/scripts/snapshot.py` | doar rulări de probă ≤ 50 de rezultate; rulările mari le pornește orchestratorul |
+| `analyst` | 2 | opus / high | `backend/analysis/`, `backend/scripts/analyze.py`, `backend/scripts/gold_eval.py` | teste live ≤ 40 de mențiuni; SDK-ul oficial `anthropic` |
+| `api-builder` | 3 | sonnet / medium | `backend/api/` | conexiune read-only; fără `raw_json` / `author_hash` în răspunsuri |
+| `ui-builder` | 3 | sonnet / medium | `frontend/` fără folderele de viz | nu instalează dependențe |
+| `viz-builder` | 3 | opus / high | `frontend/components/viz/`, `frontend/app/migrare/`, `frontend/app/geografie/` | — |
+| `config-builder` | 0 | haiku / low | `backend/config/` fără `sources.yaml` | doar transcriere și conversie, fără shell |
+| `reviewer` | QA | sonnet / high | nimic (fără Edit/Write) | raportează `fișier:linie`, nu repară; opus la 3 review-uri critice: extracție + buget, siguranța text-to-SQL, GDPR pe snapshot |
+
+**Instrucțiuni comune:** ordinea de citire din CLAUDE.md + secțiunile numite din ARHITECTURE.md · scriu doar în folderele lor, niciodată în `backend/db/` · nevoile din alt lane merg în RISKS.md §6 · nu citesc `.env` · nu fac commit · nu pornesc subagenți · doar date reale · două eșecuri pe o sursă → RISKS.md §5 și mai departe · livrează cel puțin un test · raportează fișierele, testele, problemele și cererile.
+
+## 8. Plan de execuție
+**Faza 0 — orchestrator, secvențial** (vezi §1).
+
+**Faza 1 — primele date cap-coadă**
+| Task | Cine |
+|---|---|
+| 1.1 Interfața `Collector`, runner, `collect.py`, pre-filtru (regex brand + limbă) | collector |
+| 1.2 Colector YouTube | collector |
+| 1.3 Client Apify + Reddit + Trustpilot | collector |
+| 1.4 🚩 Prima colectare reală, ≥ 300 de mențiuni | orchestrator |
+| 1.5 Prompt v1, schema Pydantic, `extract.py`, `analyze.py`, eșantionare gold | analyst |
+| 1.6 Analiza primelor 300: cost per 1.000 + extrapolare | orchestrator |
+| 1.7 Fișierul de etichetare gold → echipa etichetează → import | orchestrator + echipa |
+| 1.8 `gold_eval.py` Haiku vs Sonnet | analyst |
+| 1.9 Filtre API + `/overview`, `/matrix`, `/market`, `/mentions` | api-builder |
+| 1.10 Adaptarea template-ului (navigație, filtre globale, română) | ui-builder |
+| 1.11 Ecranele Overview și Matrice | ui-builder |
+| 1.12 Review, raport, push | reviewer + orchestrator |
+
+Grupuri: **1A** = collector, analyst, api-builder, ui-builder în paralel · **1B** după 1.4 · **1C** evaluare + review.
+
+**Faza 2 — volum și ecranele de decizie**
+2.1 Google Maps · 2.2 Softpedia · 2.3 Facebook + Instagram (doar dacă plafonul permite) · 2.4 dedup + `snapshot.py` export/import fără `raw_json` · 2.5 colectarea mare (orchestrator; ⛔ întreb peste 2.000 de rezultate sau 3 $ per rulare) · 2.6 prompt v2, înghețat · 2.7 ⛔ analiza pe tot volumul, după ce arăt costul · 2.8 `anomalies.py` (fereastră configurabilă, σ minim 1) + backtest + rezumat LLM · 2.9 API `/retention`, `/migrations`, `/geo`, `/alerts`, `/quality` · 2.10 ecranele Explorer, Rămân/Pleacă, Alerte · 2.11 Sankey + hartă (viz-builder) · 2.12 review, raport, push.
+
+**Faza 3 — chat, calitate, robustețe**
+3.1 `ask.py` (un singur SELECT pe view-uri, validare, `LIMIT 500`, conexiune RO, `ask_cache`, plafon de cost; pytest cu interogări ostile) · 3.2 `POST /ask`, `POST /collect/{source}`, starea cererii · 3.3 ecranele Calitatea datelor și Întreabă datele + „Refresh live” · 3.4 import Brand24 (CSV/XLSX, emoji), scheduler orar, coada `collect_requests`, `DEMO_MODE` · 3.5 stări goale + fiecare bug din RISKS.md §4 verificat · 3.6 Docker validat pe o clonă curată (PC acasă).
+
+**Faza 4 — demo**
+4.1 joi 12:00 ultima colectare + analiză · 4.2 joi 13:00 snapshot final + test offline cu `DEMO_MODE=1` și rețeaua oprită (+ review GDPR) · 4.3 doar buguri; 15:00 code freeze, tag, push · 4.4 fișa de cifre pentru slide-uri, din snapshot.
+
+## 9. Calendar orientativ
+| Interval | Ce |
+|---|---|
+| mie 15:00–16:45 | Faza 0 |
+| mie 16:45–18:15 | grupul 1A → 🚩 300 de mențiuni reale |
+| mie 18:15–20:30 | analiza celor 300, etichetarea gold, Overview + Matrice, raport Faza 1 |
+| mie 20:30–24:00 | Faza 2 (construcție); costul analizei complete arătat lui Andrei |
+| peste noapte | colectare + analiză nesupravegheate — **pe PC-ul de acasă sau în cloud** |
+| joi 08:00–12:00 | Faza 3 |
+| joi 12:00–17:00 | Faza 4 (snapshot 13:00, code freeze 15:00, demo 17:00) |

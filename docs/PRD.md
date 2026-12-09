@@ -1,0 +1,119 @@
+# PRD — Port Me Happy!
+
+## 0. Descriere (500 de caractere)
+> Transformăm vocea clienților din social media în avantaj competitiv. Analizăm comportamentul de migrare între DIGI, Orange și Vodafone pentru a înțelege de ce clienții rămân, pleacă și ce îi atrage către concurență. Identificăm tipare de migrare, factori de loialitate și semnale timpurii ale intenției de plecare. Proiectul oferă o bază concretă pentru strategii proactive de retenție, atragere și recâștigare a clienților, valorificând oportunități comerciale reale direct din vocea consumatorilor.
+
+## 1. Problema
+Orange Romania are nevoie de o imagine clară și continuă asupra percepției clienților despre ea și despre competitori (Digi, Vodafone), pornind de la ce spun oamenii online. Un raport de tipul „38% negativ” nu ajută la decizii: nu spune **despre ce** se plâng clienții, **de ce** rămân sau pleacă și **încotro** pleacă.
+
+**Provocarea:** „Construiți o soluție care colectează, analizează și interpretează Voice of Customer din social media, oferind o imagine clară asupra percepției clienților despre compania noastră și despre competitori.”
+
+**Context de piață** (date furnizate de echipă, `config/market.yaml`):
+- Clienți de telefonie mobilă: Orange 9 mil. (30.06.2026), Digi 8,8 mil. (30.09.2026), Vodafone 7,548 mil. (30.09.2026).
+- Segmente, estimare din cotele ANCOM pentru finalul lui 2025: Digi domină B2C (6,9 mil.), iar Orange domină B2B (1,28 mil.) și prepay (2,5 mil.).
+- Piața a trecut de la 4 la 3 jucători după preluarea Telekom Mobile (1 octombrie 2025), deci migrările sunt un subiect fierbinte.
+
+## 2. Soluția
+Un radar care colectează **automat** mențiuni reale din 8 surse și extrage din fiecare, cu un LLM, **brandul, serviciul, categoria, sentimentul, rolul în decizia de a rămâne sau a pleca (PUSH / PULL / STAY / BARRIER), migrarea declarată și localizarea**. Rezultatele devin comparații competitive, fluxuri de migrare, hărți pe județe și alerte timpurii.
+
+## 3. Utilizatori
+| Persona | Ce vrea să afle |
+|---|---|
+| Retenție / Churn | De ce pleacă clienții, la cine se duc, ce barieră îi mai ține |
+| Customer Care | Ce probleme cresc acum, ce e urgent, în ce județe |
+| Marketing / Produs | Ce laudă clienții la competitori, ce oferte atrag (PULL) |
+| Rețea / NOC | Vârfuri de plângeri pe semnal sau internet pe județe, adică semnale timpurii de avarie |
+
+## 4. Criteriile juriului
+| Criteriu | Ce arătăm |
+|---|---|
+| Inovare și originalitate | Analiză pe aspecte + cadrul PUSH / PULL / STAY / BARRIER + Sankey de migrare (inclusiv efectul Telekom) + hartă pe județe |
+| Relevanță pentru provocare | Date reale din România, în română, despre Orange, Digi și Vodafone; 15 categorii specifice telecom |
+| Fezabilitate tehnică și operațională | Docker, pipeline idempotent, colectare programată, cost per 1.000 de mențiuni, acuratețe pe gold set, GDPR by design |
+| Valoare adăugată și potențial | Alerte timpurii, motive de churn acționabile, zgomot normalizat la 1M clienți, citate reale ca dovezi |
+| Utilizare AI și tehnologie | Extracție structurată validată, comparație Haiku vs Sonnet pe gold set, text-to-SQL, rezumate automate ale anomaliilor, dezvoltare cu agenți în paralel |
+| Pitch și demonstrație | Demo live, „Refresh live”, întrebare pusă de juriu direct în chat |
+
+## 5. Scope
+
+### MVP (obligatoriu până joi la 15:00)
+1. Colectare reală din **Tier 1 + Tier 2** (ARHITECTURE.md §3), cât mai multe mențiuni (țintă ≥ 5.000 relevante), din ultimele 6–12 luni, doar în română și doar din România.
+2. Analiză LLM pe fiecare mențiune candidat (ARHITECTURE.md §7).
+3. Gold set de 150 de mențiuni + comparația Haiku vs Sonnet + acuratețea afișată.
+4. Dashboard cu 8 ecrane (§6), rulat local cu Docker.
+5. Snapshot pentru demo offline + „Refresh live”.
+
+### Nice-to-have
+- Alerte pe județe; export PDF al unui raport săptămânal; TikTok.
+
+### Out of scope
+- Deploy online, autentificare, răspuns automat la comentarii, date private sau DM-uri, **vârsta autorilor** (RISKS.md R-07), alte țări sau limbi.
+
+## 6. Ecrane și criterii de acceptare
+| # | Ecran | Ce conține | Acceptare |
+|---|---|---|---|
+| 6.1 | **Overview** | KPI per brand: volum, sentiment, % churn, share of voice, **zgomot / 1M clienți**; trend săptămânal; subiecte în creștere; cardul cu datele de piață | Filtrele (perioadă, branduri, surse, județ) actualizează toate cardurile; datele de piață au sursa și data afișate |
+| 6.2 | **Matrice competitivă** | Heatmap brand × 15 categorii (sentiment + n); click → citate | n < 10 estompat cu tooltip „eșantion mic” |
+| 6.3 | **Rămân / Pleacă** | Pentru fiecare operator: De ce rămân (STAY), De ce pleacă (PUSH), Ce îi atrage (PULL), Ce îi ține (BARRIER), cu % și citate | Fiecare motiv are n și cel puțin un citat real cu link |
+| 6.4 | **Migrare** | Sankey origine → destinație (inclusiv Telekom → Vodafone/Digi) + tabel Migrare / Cazuri / Motiv dominant / Status | Doar migrări declarate explicit; click pe un flux → comentariile sursă |
+| 6.5 | **Geografie** | Hartă choropleth pe județe (sentiment, % churn, categoria negativă dominantă) + top județe cu probleme per brand | Afișează „% mențiuni cu județ cunoscut”; județele cu n < 10 estompate |
+| 6.6 | **Alerte** | Anomalii pe brand × categorie și brand × județ, cu z-score, rezumat LLM și citate | Recalculate la fiecare colectare; în demo arătăm o anomalie reală din istoric (backtest), fără să o fabricăm |
+| 6.7 | **Explorer + Întreabă datele** | Tabel filtrabil; chat → SQL (vizibil la cerere) → răspuns + grafic + 3 citate | „Care sunt principalele motive pentru care clienții Vodafone trec la Digi?” primește un răspuns corect cu cifre din DB |
+| 6.8 | **Calitatea datelor** | Volum per sursă, rulări, cost Apify și Claude, acuratețea per câmp, Haiku vs Sonnet | Cifrele se potrivesc cu `collection_runs` și `llm_usage` |
+
+## 7. Metrici de succes
+- ≥ 5.000 de mențiuni relevante analizate, din ≥ 6 surse.
+- Acuratețe pe gold set: brand ≥ 90%, sentiment ≥ 80%, categorie ≥ 70%, driver ≥ 70%.
+- Cost Claude total ≤ 70 $ pentru analiză.
+- Chat < 10 s; dashboard < 2 s din snapshot.
+
+## 8. Scenariul de demo (5 minute)
+1. **Problema** (30 s): „Orange nu are nevoie să afle că 38% sunt negative, ci de ce pleacă clienții și încotro.”
+2. **Overview** (30 s): X mențiuni reale din Y surse, normalizate la numărul de clienți. Apăsăm „Refresh live”.
+3. **Matrice** (40 s): unde câștigă și unde pierde Orange.
+4. **Rămân/Pleacă + Migrare** (60 s): fluxurile reale, inclusiv efectul Telekom, cu motivul dominant pe fiecare.
+5. **Geografie + Alertă** (40 s): un județ cu probleme și o anomalie reală cu rezumatul generat automat.
+6. **Chat** (40 s): juriul pune o întrebare.
+7. **Fezabilitate** (40 s): Docker, cost per 1.000 de mențiuni, Haiku vs Sonnet pe gold set, GDPR.
+8. **Next steps** (20 s): integrare cu ticketing, alerte în Teams, extindere la alte piețe Orange.
+
+## 9. Plan de execuție
+> Deadline **joi 10.12, 17:00** · snapshot final la 13:00 · code freeze la 15:00. Lane-urile sunt descrise în CLAUDE.md.
+
+### Faza 0 — Fundație (miercuri 13:15–14:45) · Orchestrator
+- [ ] Monorepo + `.gitignore` + `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile`
+- [ ] Template-ul 21st.dev în `/frontend` (TypeScript), pornește în container
+- [ ] `backend/db/schema.sql` + `models.py` + `db.py`; `config/brands.yaml`, `taxonomy.yaml`, `market.yaml`, `geo_ro.yaml`
+- [ ] `.env` cu cheile Anthropic, Apify și YouTube; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone
+- [ ] Agenții sunt porniți cu: „Citește CLAUDE.md și docs/, lucrează doar în lane-ul tău, începe cu Faza 1”
+
+### Faza 1 — Primul flux cap-coadă (miercuri 14:45–19:00)
+- [ ] **L1:** interfața Collector + runner; YouTube; Reddit (Apify); Trustpilot (Apify)
+- [ ] **L1 🚩 16:00:** ~300 de mențiuni reale în DB, anunțate în RISKS.md §6
+- [ ] **L2:** prompt v1 + `extract.py` + `analyze.py` pe primele 300 de mențiuni
+- [ ] **L2 + echipa:** etichetarea gold set-ului de 150 de mențiuni (~45 min) → `gold_eval.py` Haiku vs Sonnet → decizia `EXTRACT_MODEL`
+- [ ] **L3:** template adaptat (paletă Orange, sidebar cu 8 ecrane, filtre) + `/overview` și `/matrix` + generarea tipurilor TS
+
+### Faza 2 — Volum + ecranele principale (miercuri 19:00–24:00)
+- [ ] **L1:** Google Maps (magazine din toate județele), Facebook, Instagram, Softpedia; colectare mare; dedup
+- [ ] **L2:** prompt v2 pe erorile găsite; analiză pe tot volumul cu bugetul monitorizat; `anomalies.py` + backtest
+- [ ] **L3:** Rămân/Pleacă, Migrare (Sankey), Geografie (hartă), Alerte, Explorer
+
+### Faza 3 — AI avansat + calitate (joi 08:00–12:00)
+- [ ] **L2:** `ask.py` (text-to-SQL) + `POST /ask`
+- [ ] **L3:** Întreabă datele + Calitatea datelor
+- [ ] **L1:** import Brand24 + scheduler orar + `POST /collect/{source}`
+- [ ] Toți: tratarea stărilor goale și verificarea bugurilor din RISKS.md §4
+
+### Faza 4 — Îngheț și pitch (joi 12:00–17:00)
+- [ ] 12:00 ultima colectare și analiză · 13:00 snapshot + test offline cu `DEMO_MODE=1`
+- [ ] 13:00–15:00 polish · **15:00 code freeze**
+- [ ] Slide-uri făcute din snapshot-ul final; 2 repetiții cronometrate
+- [ ] 17:00 predare
+
+### Checklist demo
+- [ ] Cifrele de pe slide-uri sunt identice cu cele din dashboard
+- [ ] O alertă reală pregătită pentru prezentare
+- [ ] 3 întrebări de chat testate + una lăsată pentru juriu
+- [ ] „Refresh live” testat pe rețeaua de la eveniment
+- [ ] `docker compose up` pornește curat după un restart al laptopului
