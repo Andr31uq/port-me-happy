@@ -28,7 +28,7 @@ export const FEATURES: readonly Feature[] = [
     id: "Retention",
     clip: "03-retention",
     title: "Rămân / Pleacă",
-    caption: "De ce pleacă clienții, de ce rămân, ce îi atrage și ce îi ține",
+    caption: "Cine spune că pleacă, ce reclamă clienții și ce îi mulțumește",
     reel: { mark: null, offset: 0.6, seconds: 10 },
   },
   {
@@ -65,6 +65,13 @@ export const FEATURES: readonly Feature[] = [
     title: "Întreabă datele",
     caption: "Întrebi în română, primești răspuns, grafic, citate și SQL-ul",
     reel: { mark: "question", offset: 1.6, seconds: 12.8 },
+  },
+  {
+    id: "Rag",
+    clip: "10-rag",
+    title: "Căutare semantică (RAG)",
+    caption: "Găsește comentariile după sens, nu doar după cuvinte",
+    reel: { mark: null, offset: 0, seconds: 7.2 },
   },
   {
     id: "Quality",

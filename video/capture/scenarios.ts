@@ -99,33 +99,39 @@ const retention: Scenario = {
   async play(s) {
     const card = (driver: string) =>
       s.page.locator('[data-slot="card"]').filter({ has: s.page.getByText(driver, { exact: true }) }).first();
-    await s.wait(1);
-    s.mark("push");
-    await s.shot({ x: 270, y: 180, w: 1630, h: 620 }, 0);
-    await s.highlight(card("PUSH"), 2.8);
-    await s.move(card("PUSH"), 1, { x: 0.45, y: 0.2 });
-    await s.wait(2);
-    s.mark("stay");
-    await s.highlight(card("STAY"), 2.6);
-    await s.move(card("STAY"), 0.9, { x: 0.45, y: 0.2 });
-    await s.wait(2);
-    s.mark("pull");
-    await s.scrollTo(card("PULL"), 1.4, 20);
+    const leaving = s.page
+      .locator('[data-slot="card"]')
+      .filter({ has: s.page.getByRole("heading", { name: /^Cine spune că pleacă/ }) });
+    await s.wait(0.9);
+    s.mark("leaving");
     await s.shot(CONTENT, 0);
-    await s.highlight(card("PULL"), 2.2);
-    await s.move(card("PULL"), 0.7, { x: 0.45, y: 0.15 });
+    await s.highlight(leaving, 2.8);
+    await s.move(leaving, 1, { x: 0.25, y: 0.5 });
+    await s.wait(2);
+    s.mark("push");
+    await s.highlight(card("PUSH"), 2.4);
+    await s.move(card("PUSH"), 0.9, { x: 0.45, y: 0.25 });
+    await s.wait(1.6);
+    s.mark("stay");
+    await s.highlight(card("STAY"), 2.2);
+    await s.move(card("STAY"), 0.8, { x: 0.45, y: 0.25 });
     await s.wait(1.5);
+    s.mark("pull");
+    await s.scrollTo(card("PULL"), 1.3, 20);
+    await s.highlight(card("PULL"), 1.9);
+    await s.move(card("PULL"), 0.6, { x: 0.45, y: 0.15 });
+    await s.wait(1.3);
     s.mark("barrier");
-    await s.highlight(card("BARRIER"), 2.4);
-    await s.move(card("BARRIER"), 0.9, { x: 0.45, y: 0.15 });
-    await s.wait(1.8);
+    await s.highlight(card("BARRIER"), 1.9);
+    await s.move(card("BARRIER"), 0.7, { x: 0.45, y: 0.15 });
+    await s.wait(1.2);
     s.mark("operator");
     const tabs = s.page.getByRole("navigation", { name: "Operator" });
     await s.shot(null);
-    await s.scrollTo(tabs, 1, 40);
-    await s.click(tabs.getByRole("link", { name: "Digi" }), 0.8);
+    await s.scrollTo(tabs, 0.9, 40);
+    await s.click(tabs.getByRole("link", { name: "Digi" }), 0.7);
     await s.page.getByText("cu opinii despre Digi").waitFor();
-    await s.wait(1.8);
+    await s.wait(1.6);
   },
 };
 
@@ -167,7 +173,7 @@ const geography: Scenario = {
     await s.wait(0.9);
     s.mark("map");
     await s.shot({ x: 440, y: 225, w: 1460, h: 820 }, 0);
-    await s.highlight({ x: 1567, y: 406, w: 322, h: 202 }, 4.2, 4);
+    await s.highlight({ x: 1567, y: 462, w: 322, h: 204 }, 4.2, 4);
     await s.move(county("Timiș"), 1);
     await s.wait(0.8);
     await s.move(county("Cluj"), 0.8);
@@ -325,4 +331,27 @@ const quality: Scenario = {
   },
 };
 
-export const SCENARIOS = [overview, matrix, retention, migration, geography, alerts, explorer, ask, quality];
+const rag: Scenario = {
+  name: "10-rag",
+  url: "/explorer?q=coada",
+  async play(s) {
+    const field = s.page.getByRole("search").getByLabel("Caută în text");
+    await s.wait(0.6);
+    s.mark("search");
+    await s.shot({ x: 262, y: 150, w: 1240, h: 697 }, 0);
+    await s.click(field, 0.8, { x: 0.3 });
+    await s.page.keyboard.press("Control+A");
+    // The same words as in src/data/rag.json. The word-by-word search finds no text with exactly these words.
+    await s.type("m-am săturat să aștept la coadă în magazin", 48);
+    await s.wait(0.2);
+    await s.page.keyboard.press("Enter");
+    const empty = s.page.getByText("Nicio mențiune pentru filtrele alese");
+    await empty.waitFor();
+    s.mark("empty");
+    await s.wait(0.2);
+    await s.highlight(empty, 1.3, 8);
+    await s.wait(1.6);
+  },
+};
+
+export const SCENARIOS = [overview, matrix, retention, migration, geography, alerts, explorer, ask, quality, rag];

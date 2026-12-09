@@ -3,6 +3,7 @@ import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } fr
 import type { Feature } from "./features";
 import { SANS } from "./fonts";
 import { Logo } from "./Logo";
+import { RagBody } from "./RagScene";
 import { Recording } from "./Recording";
 import { COLORS, WINDOW } from "./theme";
 import type { Track } from "./track";
@@ -77,7 +78,13 @@ export const FeatureScene: React.FC<FeatureProps> = ({ feature, track, startAt, 
     <AbsoluteFill style={{ backgroundColor: COLORS.background }}>
       <AbsoluteFill style={{ opacity }}>
         <Header feature={feature} />
-        {track ? <Recording clip={feature.clip} startAt={startAt} track={track} /> : null}
+        {track ? (
+          feature.id === "Rag" ? (
+            <RagBody onlyMap={!fadeOut} track={track} />
+          ) : (
+            <Recording clip={feature.clip} startAt={startAt} track={track} />
+          )
+        ) : null}
       </AbsoluteFill>
     </AbsoluteFill>
   );

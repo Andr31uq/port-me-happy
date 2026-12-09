@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Port Me Maybe… Port Me Happy!</title>
+    <style>
+        /* ===========================================
+           FONT
+           Red Hat Display (OFL), kept next to the page: nothing is loaded from the internet.
+           =========================================== */
+        @font-face {
+            font-family: 'Red Hat Display';
+            font-weight: 300 900;
+            font-display: block;
+            src: url('assets/fonts/red-hat-display-latin-ext-wght-normal.woff2') format('woff2');
+            unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
+        }
+        @font-face {
+            font-family: 'Red Hat Display';
+            font-weight: 300 900;
+            font-display: block;
+            src: url('assets/fonts/red-hat-display-latin-wght-normal.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+
+        /* ===========================================
+           THEME
+           Change these to change the whole look
+           =========================================== */
+        :root {
+            --stage-bg: #000;
+            --slide-bg: #000;
+            --orange: #ff7900;
+            --white: #fff;
+            --soft: #d4d4d4;
+            --muted: #a3a3a3;
+            --surface: #101010;
+            --line: #2c2c2c;
+            --good: #4ad34a;
+            --bad: #ff5a5f;
+
+            --font: 'Red Hat Display', sans-serif;
+            --title: 84px;
+            --text: 46px;
+
+            --ease: cubic-bezier(0.16, 1, 0.3, 1);
+            --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* ===========================================
+           FIXED 16:9 STAGE: MANDATORY BASE STYLES
+           Include this ENTIRE file in every presentation.
+           Slides are authored at 1920×1080 and scaled as a whole.
+           =========================================== */
+
+        /* 1. Lock the browser viewport */
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #000);
+        }
+
+        /* 2. Full-window deck viewport */
+        .deck-viewport {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #000);
+        }
+
+        /* 3. Fixed 16:9 design canvas.
+           JavaScript sets transform: translate(...) scale(...). */
+        .deck-stage {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            transform-origin: 0 0;
+            background: var(--slide-bg, #fff);
+        }
+
+        /* 4. Slides stack inside the fixed stage.
+           Content must be laid out at 1920×1080, not reflowed per device. */
+        .slide {
+            position: absolute;
+            inset: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            display: block;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            background: var(--slide-bg, #fff);
+        }
+
+        .slide.active,
+        .slide.visible {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 1;
+        }
+
+        /* 5. Keep media inside authored slide bounds */
+        img,
+        video,
+        canvas,
+        svg {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* 6. Presentation chrome stays outside the slide design system */
+        .deck-controls {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        /* 7. Print one fixed-size slide per page */
+        @media print {
+            html,
+            body {
+                width: 1920px;
+                height: auto;
+                overflow: visible;
+                background: #fff;
+            }
+
+            .deck-viewport {
+                position: static;
+                overflow: visible;
+                background: #fff;
+            }
+
+            .deck-stage {
+                position: static;
+                width: auto;
+                height: auto;
+                transform: none !important;
+                background: none;
+            }
+
+            .slide {
+                position: relative;
+                display: block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
+                width: 1920px;
+                height: 1080px;
+                break-after: page;
+                page-break-after: always;
+            }
+
+            .slide:last-child {
+                break-after: auto;
+                page-break-after: auto;
+            }
+
+            .deck-controls {
+                display: none !important;
+            }
+        }
+
+        /* 8. Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+        }
+
+        /* ===========================================
+           TYPE AND SHARED PIECES
+           =========================================== */
+        body { font-family: var(--font); color: var(--white); -webkit-font-smoothing: antialiased; }
+        h1, h2 { font-weight: 800; line-height: 1.08; letter-spacing: -0.014em; }
+        h2 { font-size: var(--title); }
+        p { font-size: var(--text); font-weight: 500; line-height: 1.25; color: var(--white); }
+        b, strong { font-weight: 800; }
+        em, .o { font-style: normal; color: var(--orange); }
+        .abs { position: absolute; }
+        .dash { display: block; width: 180px; height: 12px; border-radius: 6px; background: var(--orange); }
+
+        /* Orange light on the floor, and the band of dots, as in the original slides */
+        .slide::before {
+            content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 460px; pointer-events: none;
+            background: radial-gradient(52% 78% at var(--light, 62%) 100%, rgba(255, 121, 0, 0.26), rgba(255, 121, 0, 0.07) 48%, transparent 72%);
+        }
+        .dots {
+            position: absolute; left: 0; right: 0; height: 110px; pointer-events: none;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='110'%3E%3Cg fill='%23ff7900'%3E%3Ccircle cx='11' cy='11' r='2'/%3E%3Ccircle cx='11' cy='33' r='3.6'/%3E%3Ccircle cx='11' cy='55' r='5'/%3E%3Ccircle cx='11' cy='77' r='3.6'/%3E%3Ccircle cx='11' cy='99' r='2'/%3E%3C/g%3E%3C/svg%3E") repeat-x;
+            -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.15), #000 30%, rgba(0,0,0,.25) 55%, #000 80%, rgba(0,0,0,.2));
+            mask-image: linear-gradient(90deg, rgba(0,0,0,.15), #000 30%, rgba(0,0,0,.25) 55%, #000 80%, rgba(0,0,0,.2));
+            opacity: .8;
+        }
+
+        .pill {
+            display: inline-flex; align-items: center; gap: 18px; padding: 14px 30px 15px 24px;
+            border: 3px solid var(--orange); border-radius: 20px; background: #0b0603;
+            box-shadow: 0 0 26px rgba(255, 121, 0, .45), inset 0 0 18px rgba(255, 121, 0, .18);
+            font-size: 36px; font-weight: 700; color: var(--white); text-decoration: none; white-space: nowrap;
+        }
+        .pill svg { width: 46px; height: 40px; flex: none; }
+
+        /* Mascots: an entrance on the wrapper, a slow idle move on the picture */
+        .mascot { position: absolute; }
+        .mascot img { display: block; width: 100%; max-width: none; max-height: none; transform-origin: 50% 100%; animation: idle 4.2s ease-in-out infinite; }
+        .mascot.alt img { animation-duration: 5.1s; animation-delay: -1.7s; }
+        .mascot.party img { animation: party 1.1s ease-in-out infinite; }
+        .mascot.lean img { animation: lean 2.6s ease-in-out infinite; }
+        .mascot::after {
+            content: ''; position: absolute; left: 12%; right: 12%; bottom: -14px; height: 34px; z-index: -1; border-radius: 50%;
+            background: radial-gradient(closest-side, rgba(255, 121, 0, .55), transparent);
+        }
+        .mascot.air::after { display: none; }
+        @keyframes idle { 0%, 100% { transform: rotate(-.8deg) scale(1, 1); } 50% { transform: rotate(.9deg) scale(.988, 1.016); } }
+        @keyframes party { 0%, 100% { transform: translateY(0) scale(1.02, .98); } 45% { transform: translateY(-26px) scale(.985, 1.02) rotate(1.6deg); } }
+        @keyframes lean { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(10px) rotate(1.2deg); } }
+
+        .rays { position: absolute; width: 130px; height: 110px; overflow: visible; }
+        .rays line { stroke: var(--orange); stroke-width: 13; stroke-linecap: round; animation: ray 1.5s ease-in-out infinite; }
+        .rays line:nth-child(2) { animation-delay: .12s; }
+        .rays line:nth-child(3) { animation-delay: .24s; }
+        @keyframes ray { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+        /* ===========================================
+           ENTRANCES: they play when a slide becomes .visible; --d is the delay
+           =========================================== */
+        .reveal, .pop, .from-left, .from-right { opacity: 0; }
+        .reveal { transform: translateY(36px); }
+        .from-left { transform: translateX(-80px); }
+        .from-right { transform: translateX(80px); }
+        .pop { transform: translateY(60px) scale(.55); transform-origin: 50% 100%; }
+        .slide.visible .reveal, .slide.visible .from-left, .slide.visible .from-right {
+            opacity: 1; transform: none;
+            transition: opacity .7s var(--ease) var(--d, .1s), transform .9s var(--ease) var(--d, .1s);
+        }
+        .slide.visible .pop {
+            opacity: 1; transform: none;
+            transition: opacity .25s linear var(--d, .3s), transform .7s var(--bounce) var(--d, .3s);
+        }
+        .slide { transition: opacity .35s linear, visibility 0s linear .35s; }
+        .slide.active { transition: opacity .35s linear; }
+
+        /* ===========================================
+           DEMO SLIDES: title, video, one message, one mascot
+           =========================================== */
+        .demo h2 { position: absolute; left: 80px; top: 58px; font-size: 66px; white-space: nowrap; }
+        .demo .dash { position: absolute; left: 80px; top: 156px; }
+        .demo .pill { position: absolute; right: 72px; top: 56px; }
+        .demo .clip { left: 72px; top: 214px; }
+        .demo .say { position: absolute; left: 1512px; width: 350px; top: 236px; }
+        .demo.flip .clip { left: 448px; }
+        .demo.flip .say { left: 72px; width: 344px; }
+        .say .big { display: block; font-size: 100px; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--orange); margin-bottom: 18px; white-space: nowrap; }
+        .say p { font-size: 38px; line-height: 1.22; font-weight: 600; }
+
+        /* A recording: the title bar drawn inside the video is cropped away; a click shows the whole video. */
+        .clip {
+            --w: 1400px; position: absolute; z-index: 2; width: var(--w); height: calc(var(--w) * .5625); overflow: hidden; cursor: zoom-in;
+            border-radius: 18px; background: #0a0a0a; box-shadow: 0 0 0 3px var(--orange), 0 0 60px rgba(255, 121, 0, .38);
+            transition: left .5s var(--ease), top .5s var(--ease), width .5s var(--ease), height .5s var(--ease), border-radius .5s;
+        }
+        .clip video {
+            position: absolute; max-width: none; max-height: none; border: 0;
+            width: calc(var(--w) * 1.17647); height: calc(var(--w) * .66176); left: calc(var(--w) * -.08824); top: calc(var(--w) * -.08456);
+            transition: left .5s var(--ease), top .5s var(--ease), width .5s var(--ease), height .5s var(--ease);
+        }
+        .clip.whole video { inset: 0; width: 100%; height: 100%; }
+        .slide .clip.full { --w: 1920px; left: 0; top: 0; z-index: 50; border-radius: 0; cursor: zoom-out; transform: none; }
+        .clip.full video { left: 0; top: 0; width: 1920px; height: 1080px; }
+
+        /* ===========================================
+           SLIDE-SPECIFIC
+           =========================================== */
+        .title-slide h1 { font-size: 150px; white-space: nowrap; }
+        .corner { position: absolute; right: 0; bottom: 0; width: 118px; height: 98px; background: var(--orange); }
+
+        .glass { mix-blend-mode: lighten; }
+
+        .step { position: absolute; display: flex; gap: 28px; }
+        .step p { white-space: nowrap; font-size: 50px; line-height: 1.16; font-weight: 600; }
+        .num { display: grid; place-items: center; flex: none; width: 92px; height: 92px; border-radius: 50%; background: var(--orange); font-size: 56px; font-weight: 800; }
+        .num span { margin-top: -6px; }
+        .chev { position: absolute; width: 40px; height: 70px; }
+        .sources { position: absolute; left: 80px; right: 80px; bottom: 44px; display: flex; align-items: center; gap: 24px; font-size: 34px; font-weight: 700; }
+        .sources .pill { font-size: 33px; padding: 11px 26px 12px 18px; gap: 14px; border-width: 2px; border-radius: 40px; }
+        .sources .pill svg { width: 38px; height: 38px; }
+
+        .flow { position: absolute; top: 496px; height: 350px; border-radius: 28px; border: 2px solid var(--line); background: rgba(16, 16, 16, .92); padding: 0 34px; display: flex; flex-direction: column; justify-content: center; }
+        .flow.hot { border: 3px solid var(--orange); box-shadow: 0 0 44px rgba(255, 121, 0, .35); }
+        .flow .big { font-size: 104px; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--orange); }
+        .flow p { margin-top: 20px; white-space: nowrap; font-size: 36px; font-weight: 600; line-height: 1.2; }
+
+        .why { position: absolute; left: 80px; top: 236px; width: 1330px; border-collapse: collapse; }
+        .why th { text-align: left; font-size: 38px; font-weight: 800; padding: 0 0 14px 0; }
+        .why td { border-top: 2px solid #555; vertical-align: middle; height: 190px; padding: 0 24px 0 0; }
+        .why tr:first-child td { border-top: 0; }
+        .why ul { list-style: none; }
+        .why li { font-size: 36px; font-weight: 600; line-height: 1.36; white-space: nowrap; }
+        .why li::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 18px; background: var(--orange); vertical-align: 4px; }
+        .why li b { color: var(--orange); }
+        .why .logo { width: 230px; }
+        .why .logo img { display: block; mix-blend-mode: lighten; }
+        .why .go { font-size: 64px; font-weight: 800; letter-spacing: -.02em; text-align: center; white-space: nowrap; width: 250px; padding: 0; }
+        .why th.c { text-align: center; }
+
+        .sankey { position: absolute; left: 80px; top: 226px; width: 1110px; height: 760px; max-width: none; max-height: none; font-family: var(--font); }
+        .sankey .link { fill: none; stroke-opacity: .72; stroke-dasharray: 1; stroke-dashoffset: 1; }
+        .slide.visible .sankey .link { stroke-dashoffset: 0; transition: stroke-dashoffset 1.3s var(--ease) var(--d, .4s); }
+        .sankey text { fill: #fff; font-weight: 800; }
+
+        .note { position: absolute; left: 1250px; width: 600px; }
+        .note .row { display: flex; gap: 26px; align-items: flex-start; margin-bottom: 30px; }
+        .note .row p { font-size: 36px; line-height: 1.2; font-weight: 600; }
+        .note .row b { color: var(--orange); }
+        .badge { display: grid; place-items: center; flex: none; width: 92px; height: 92px; border: 3px solid var(--orange); border-radius: 18px; color: var(--orange); font-size: 46px; font-weight: 800; box-shadow: 0 0 22px rgba(255, 121, 0, .3); }
+
+        .bars { position: absolute; left: 80px; top: 470px; width: 830px; }
+        .bar { display: grid; grid-template-columns: 250px 1fr 130px; align-items: center; gap: 22px; height: 70px; font-size: 38px; font-weight: 700; }
+        .bar i { display: block; height: 30px; border-radius: 15px; background: #222; overflow: hidden; }
+        .bar i::before { content: ''; display: block; height: 100%; width: 0; border-radius: 15px; background: linear-gradient(90deg, #ff9d45, var(--orange)); }
+        .slide.visible .bar i::before { width: var(--v); transition: width 1.3s var(--ease) var(--d, .5s); }
+        .bar b { text-align: right; }
+        .footnote { position: absolute; font-size: 28px; font-weight: 500; color: var(--muted); }
+
+        .stat { position: absolute; top: 320px; width: 500px; }
+        .stat .big { font-size: 190px; font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--orange); white-space: nowrap; }
+        .stat .big small { font-size: 80px; font-weight: 800; }
+        .stat p { margin-top: 20px; font-size: 44px; line-height: 1.2; }
+
+        .holo { position: absolute; border: 3px solid var(--orange); border-radius: 24px; background: rgba(255, 121, 0, .07); box-shadow: 0 0 34px rgba(255, 121, 0, .5), inset 0 0 24px rgba(255, 121, 0, .22); animation: hover 4.5s ease-in-out infinite; }
+        .holo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        @keyframes hover { 0%, 100% { translate: 0 0; } 50% { translate: 0 -16px; } }
+        .ring { position: absolute; border-radius: 50%; border: 4px solid var(--orange); box-shadow: 0 0 34px rgba(255, 121, 0, .8), inset 0 0 34px rgba(255, 121, 0, .5); }
+
+        .closing h2 { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; }
+        .verbs { position: absolute; left: 0; right: 0; bottom: 104px; display: flex; justify-content: center; font-size: 48px; font-weight: 700; }
+        .verbs span { padding: 0 44px; border-left: 3px solid #555; }
+        .verbs span:first-child { border-left: 0; }
+
+        /* The balloon slide: the canvas draws the mascot, then the tool takes its place */
+        #boom canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 5; pointer-events: none; }
+        #boom .flash { position: absolute; inset: 0; z-index: 6; background: #fff; opacity: 0; pointer-events: none; }
+        #boom .clip { --w: 1456px; left: 232px; top: 190px; opacity: 0; transform: scale(.2); transition: opacity .2s, transform .9s var(--bounce), left .5s var(--ease), top .5s var(--ease), width .5s var(--ease), height .5s var(--ease); }
+        #boom.done .clip { opacity: 1; transform: none; }
+        #boom .clip.full { transform: none; }
+        #boom h2 { position: absolute; left: 0; right: 0; top: 56px; text-align: center; opacity: 0; transform: translateY(-30px); }
+        #boom.done h2 { opacity: 1; transform: none; transition: all .7s var(--ease) .35s; }
+        #boom .mascot { z-index: 3; opacity: 0; transform: translateY(120px) scale(.5); }
+        #boom.done .mascot { opacity: 1; transform: none; transition: all .7s var(--bounce) .6s; }
+
+        /* ===========================================
+           CHROME OUTSIDE THE STAGE: progress, page number, edit button
+           =========================================== */
+        .progress { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; z-index: 1000; background: rgba(255, 255, 255, .08); }
+        .progress i { display: block; height: 100%; width: 0; background: var(--orange); transition: width .4s var(--ease); }
+        .count { position: fixed; right: 18px; bottom: 14px; z-index: 1000; font: 600 14px var(--font); color: #fff; background: rgba(0, 0, 0, .6); padding: 5px 11px; border-radius: 12px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+        .chrome .count { opacity: .85; }
+        .edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+        .edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; font: 700 15px var(--font); color: #fff; background: var(--orange); border: 0; border-radius: 20px; padding: 10px 18px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+        .edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+        .editing [contenteditable]:hover { outline: 3px dashed rgba(255, 121, 0, .7); outline-offset: 8px; }
+        .editing [contenteditable]:focus { outline: 3px solid var(--orange); outline-offset: 8px; }
+        body.idle { cursor: none; }
+
+        @media print {
+            .reveal, .pop, .from-left, .from-right, #boom .clip, #boom h2, #boom .mascot { opacity: 1 !important; transform: none !important; }
+            .progress, .count, .edit-hotzone, .edit-toggle, #boom canvas { display: none !important; }
+            .sankey .link { stroke-dashoffset: 0 !important; }
+            .bar i::before { width: var(--v) !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .mascot img, .holo, .rays line { animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Icons used more than once -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-demo" viewBox="0 0 46 40"><rect x="2" y="2" width="42" height="28" rx="4" fill="none" stroke="#ff7900" stroke-width="3"/><path d="M19 9.5v13l11-6.500z" fill="#ff7900"/><path d="M14 38h18M23 30v8" stroke="#ff7900" stroke-width="3" stroke-linecap="round"/></symbol>
+        <symbol id="i-rays" viewBox="0 0 130 110"><line x1="14" y1="66" x2="26" y2="14"/><line x1="58" y1="80" x2="94" y2="36"/><line x1="76" y1="106" x2="122" y2="92"/></symbol>
+        <symbol id="i-chev" viewBox="0 0 40 70"><path d="M8 6l26 29L8 64" fill="none" stroke="#ff7900" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </svg>
+
+    <div class="deck-viewport">
+        <main class="deck-stage" id="deckStage">
+            <!-- === 1. TITLE === -->
+            <section class="slide title-slide" style="--light: 75%">
+                <div class="dots" style="top: 668px"></div>
+                <div class="mascot air pop" style="left: 935px; top: 18px; width: 500px; --d: .55s"><img src="assets/mascots/maybe.webp" alt="Două mascote stau pe gânduri"></div>
+                <span class="abs o reveal" style="left: 1092px; top: 24px; font-size: 92px; font-weight: 900; rotate: -14deg; --d: 1s">?</span>
+                <span class="abs o reveal" style="left: 1392px; top: 4px; font-size: 80px; font-weight: 900; rotate: 14deg; --d: 1.15s">?</span>
+                <h1 class="abs from-left" style="left: 136px; top: 322px; --d: .25s">Port me <em>Maybe…</em></h1>
+                <h1 class="abs from-left" style="left: 136px; top: 524px; --d: 1.5s">Port me <em>Happy</em></h1>
+                <div class="mascot party pop" style="left: 1262px; top: 500px; width: 350px; --d: 1.8s"><img src="assets/mascots/happy-short.webp" alt="Mascotă veselă, la telefon"></div>
+                <div class="mascot party pop" style="left: 1508px; top: 350px; width: 408px; --d: 1.95s"><img src="assets/mascots/happy-tall.webp" alt="Mascotă veselă, cu pumnul ridicat" style="animation-delay: -.5s"></div>
+                <svg class="rays reveal" style="left: 1240px; top: 478px; width: 90px; scale: -1 1; --d: 2.3s"><use href="#i-rays"/></svg>
+                <i class="dash abs reveal" style="left: 140px; top: 838px; --d: 2.1s"></i>
+                <p class="abs reveal" style="left: 138px; top: 880px; font-size: 56px; --d: 2.2s">Echipa: <b>Ideas Factory</b></p>
+                <div class="corner"></div>
+            </section>
+
+            <!-- === 2. THE CUSTOMERS TALK === -->
+            <section class="slide">
+                <div class="dots" style="bottom: 46px; opacity: .4"></div>
+                <svg class="abs" style="left: 1185px; top: 0; width: 150px; height: 910px" viewBox="0 0 150 910">
+                    <defs><linearGradient id="wallLit" x1="0" x2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset=".5" stop-color="#ff7900"/><stop offset="1" stop-color="#e86a00"/></linearGradient><linearGradient id="wallDark" x1="0" x2="1"><stop offset="0" stop-color="#a84c00"/><stop offset="1" stop-color="#5c2900"/></linearGradient></defs>
+                    <path d="M0 0H110V910L0 845Z" fill="url(#wallLit)"/><path d="M110 0H150V884L110 910Z" fill="url(#wallDark)"/>
+                </svg>
+                <div class="mascot lean from-left" style="left: 722px; top: 264px; width: 486px; --d: .6s"><img src="assets/mascots/listen.webp" alt="Mascotă care ascultă la perete cu un pahar"></div>
+                <svg class="rays" style="left: 716px; top: 286px; scale: -1 1"><use href="#i-rays"/></svg>
+                <div class="mascot alt pop" style="left: 1392px; top: 336px; width: 480px; --d: .95s"><img src="assets/mascots/talk.webp" alt="Mascotă care vorbește la telefon"></div>
+                <svg class="rays" style="left: 1764px; top: 268px"><use href="#i-rays"/></svg>
+                <h2 class="abs reveal" style="left: 80px; top: 66px; font-size: 98px">Clienții vorbesc!<br><em>Orange</em> îi ascultă?</h2>
+                <p class="abs reveal" style="left: 82px; top: 348px; width: 640px; font-size: 54px; --d: .4s">Câți oameni îți trebuie<br>ca să monitorizezi<br>conversațiile din<br>Social Media?</p>
+                <i class="dash abs reveal" style="left: 84px; top: 690px; --d: .55s"></i>
+            </section>
+
+            <!-- === 3. NOISE === -->
+            <section class="slide" style="--light: 64%">
+                <img class="abs reveal glass" src="assets/mascots/stress.webp" alt="Două mascote copleșite de comentarii și hârtii" style="left: 413px; top: 0; width: 1507px; height: 1080px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%); mask-image: linear-gradient(90deg, transparent, #000 16%); max-width: none; max-height: none; --d: .35s">
+                <h2 class="abs reveal" style="left: 80px; top: 62px; font-size: 68px">În fiecare zi, clienții își<br>exprimă opiniile,<br>nemulțumirile și nevoile<br>pe <em>rețelele sociale.</em></h2>
+                <p class="abs reveal" style="left: 82px; top: 410px; font-size: 52px; --d: .6s">Nu lipsa datelor este<br>problema! Ci cum<br>transformi <b class="o">„zgomotul”</b><br>în <b class="o">decizii clare!</b></p>
+                <i class="dash abs reveal" style="left: 84px; top: 724px; --d: .75s"></i>
+            </section>
+
+            <!-- === 4. THE PROPOSAL === -->
+            <section class="slide" style="--light: 50%">
+                <h2 class="abs reveal" style="left: 80px; top: 58px">Propunerea:</h2>
+                <i class="dash abs reveal" style="left: 82px; top: 172px; --d: .2s"></i>
+
+                <div class="mascot pop" style="left: 96px; top: 238px; width: 486px; --d: .35s"><img src="assets/mascots/collect.webp" alt="Mascotă care adună comentarii"></div>
+                <div class="step reveal" style="left: 80px; top: 752px; --d: .45s"><b class="num"><span>1</span></b><p>Colectăm datele<br>din mai multe surse<br><em>specializate.</em></p></div>
+                <svg class="chev reveal" style="left: 650px; top: 776px; --d: .7s"><use href="#i-chev"/></svg>
+
+                <div class="mascot alt pop" style="left: 712px; top: 250px; width: 530px; --d: .8s"><img src="assets/mascots/inspect.webp" alt="Mascotă cu lupa, care citește comentarii"></div>
+                <div class="step reveal" style="left: 726px; top: 752px; --d: .9s"><b class="num"><span>2</span></b><p>Interpretăm<br>și <em>sortăm</em> datele.</p></div>
+                <svg class="chev reveal" style="left: 1254px; top: 776px; --d: 1.15s"><use href="#i-chev"/></svg>
+
+                <div class="mascot pop" style="left: 1282px; top: 280px; width: 580px; --d: 1.25s"><img src="assets/mascots/report.webp" alt="Mascotă lângă un panou cu grafice"></div>
+                <div class="step reveal" style="left: 1334px; top: 752px; --d: 1.35s"><b class="num"><span>3</span></b><p>Redăm<br><em>esențialul!</em></p></div>
+
+                <div class="sources reveal" style="--d: 1.6s">
+                    <span>Sursele noastre:</span>
+                    <span class="pill"><svg viewBox="0 0 38 38"><rect x="1" y="6" width="36" height="26" rx="8" fill="#ff0033"/><path d="M15 13v12l11-6z" fill="#fff"/></svg>YouTube</span>
+                    <span class="pill"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="18" fill="#ff4500"/><ellipse cx="19" cy="22" rx="11" ry="8" fill="#fff"/><circle cx="15" cy="21" r="2.4" fill="#ff4500"/><circle cx="23" cy="21" r="2.4" fill="#ff4500"/><path d="M14.5 25.5q4.5 3 9 0" stroke="#ff4500" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="26" cy="11" r="2.3" fill="#fff"/><path d="M19 14l2-5 5 1.5" stroke="#fff" stroke-width="1.6" fill="none"/></svg>Reddit</span>
+                    <span class="pill"><svg viewBox="0 0 38 38"><path d="M19 2a13 13 0 0 0-13 13c0 9 13 21 13 21s13-12 13-21A13 13 0 0 0 19 2z" fill="#34a853"/><circle cx="19" cy="15" r="5.5" fill="#fff"/></svg>Google Maps</span>
+                    <span class="pill"><svg viewBox="0 0 38 38"><path d="M19 2l5 11.5 12.5 1.2-9.4 8.3 2.8 12.2L19 28.8 8.1 35.2l2.8-12.2L1.5 14.7 14 13.5z" fill="#00b67a"/></svg>Trustpilot</span>
+                    <span class="pill"><svg viewBox="0 0 38 38"><rect x="3" y="22" width="8" height="13" rx="2" fill="#4ad34a"/><rect x="15" y="13" width="8" height="22" rx="2" fill="#4ad34a"/><rect x="27" y="4" width="8" height="31" rx="2" fill="#4ad34a"/></svg>Brand24</span>
+                </div>
+            </section>
+
+            <!-- === 5. HOW IT WORKS (figures: snapshot of 9 December 2026) === -->
+            <section class="slide" style="--light: 50%">
+                <div class="dots" style="bottom: 60px; opacity: .4"></div>
+                <h2 class="abs reveal" style="left: 80px; top: 58px">Din <em>zgomot</em>, doar ce contează</h2>
+                <i class="dash abs reveal" style="left: 82px; top: 172px; --d: .2s"></i>
+                <div class="mascot pop" style="left: 118px; top: 216px; width: 270px; --d: .6s"><img src="assets/mascots/talk.webp" alt=""></div>
+                <div class="mascot alt pop" style="left: 1504px; top: 200px; width: 290px; --d: 1.7s"><img src="assets/mascots/graph.webp" alt=""></div>
+                <div class="flow reveal" style="left: 80px; width: 404px; --d: .3s"><span class="big">15.150</span><p>comentarii publice<br>din 5 surse</p></div>
+                <svg class="chev reveal" style="left: 502px; top: 636px; --d: .6s"><use href="#i-chev"/></svg>
+                <div class="flow reveal" style="left: 560px; width: 380px; --d: .7s"><span class="big">2.431</span><p>despre operatori,<br>citite de Claude</p></div>
+                <svg class="chev reveal" style="left: 958px; top: 636px; --d: 1s"><use href="#i-chev"/></svg>
+                <div class="flow hot reveal" style="left: 1016px; width: 380px; --d: 1.1s"><span class="big">1.184</span><p>relevante: părerea<br>clienților</p></div>
+                <svg class="chev reveal" style="left: 1414px; top: 636px; --d: 1.4s"><use href="#i-chev"/></svg>
+                <div class="flow reveal" style="left: 1472px; width: 368px; --d: 1.5s"><span class="big">9</span><p>ecrane, de la<br>hartă la chat</p></div>
+            </section>
+
+            <!-- === 6. DEMO: OVERVIEW === -->
+            <section class="slide demo" style="--light: 88%">
+                <h2 class="reveal"><em>Overview:</em> toți operatorii, dintr-o privire</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-left" data-clip="01-overview" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">39 %</span><p>din conversație e despre Orange. Despre Digi: 43 %.</p></div>
+                <div class="mascot pop" style="left: 1500px; top: 602px; width: 346px; --d: .8s"><img src="assets/mascots/happy-short.webp" alt=""></div>
+            </section>
+
+            <!-- === 7. DEMO: MATRIX === -->
+            <section class="slide demo flip" style="--light: 12%">
+                <h2 class="reveal"><em>Matrice competitivă:</em> cine câștigă și la ce</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-right" data-clip="02-matrix" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">1 click</span><p>de la notă la comentariul real.</p></div>
+                <div class="mascot pop" style="left: 78px; top: 520px; width: 330px; --d: .8s"><img src="assets/mascots/brains-tall.webp" alt="" style="scale: -1 1"></div>
+            </section>
+
+            <!-- === 8. CONCLUSIONS: STAY OR LEAVE === -->
+            <section class="slide" style="--light: 85%">
+                <h2 class="abs reveal" style="left: 80px; top: 48px; font-size: 64px"><em>Concluzii:</em> Ce îi determină pe clienți<br>să rămână sau să plece?</h2>
+                <i class="dash abs reveal" style="left: 82px; top: 204px; --d: .2s"></i>
+                <a class="pill abs reveal" href="#9" style="right: 72px; top: 56px; --d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></a>
+                <table class="why reveal" style="top: 248px; --d: .4s">
+                    <thead><tr><th></th><th style="color: var(--good)">Ce îi mulțumește</th><th style="color: var(--bad)">Ce reclamă</th><th class="c">Spun că pleacă</th></tr></thead>
+                    <tbody>
+                        <tr><td class="logo"><img src="assets/logos/orange.png" alt="Orange" width="136"></td>
+                            <td><ul><li>Customer care <b>63 %</b></li><li>Internet <b>11 %</b></li><li>Rețea mobilă <b>10 %</b></li></ul></td>
+                            <td><ul><li>Customer care <b>41 %</b></li><li>Internet <b>13 %</b></li><li>Încredere <b>12 %</b></li></ul></td>
+                            <td class="go">6,9 %</td></tr>
+                        <tr><td class="logo"><img src="assets/logos/digi.png" alt="Digi" width="166"></td>
+                            <td><ul><li>Customer care <b>32 %</b></li><li>Internet <b>21 %</b></li><li>Preț <b>21 %</b></li></ul></td>
+                            <td><ul><li>Customer care <b>32 %</b></li><li>Internet <b>21 %</b></li><li>Rețea mobilă <b>11 %</b></li></ul></td>
+                            <td class="go">3,7 %</td></tr>
+                        <tr><td class="logo"><img src="assets/logos/vodafone.png" alt="Vodafone" width="190"></td>
+                            <td><ul><li>Customer care <b>83 %</b></li><li>Încredere <b>6 %</b></li><li>Oferte <b>4 %</b></li></ul></td>
+                            <td><ul><li>Customer care <b>39 %</b></li><li>Facturare <b>15 %</b></li><li>Încredere <b>13 %</b></li></ul></td>
+                            <td class="go">9,2 %</td></tr>
+                    </tbody>
+                </table>
+                <p class="abs reveal" style="left: 82px; top: 936px; font-size: 42px; font-weight: 700; --d: .9s"><em>Customer care</em> e motivul nr. 1: și de laudă, și de reclamație.</p>
+                <p class="footnote reveal" style="left: 82px; top: 1000px; --d: 1s">Procent din opiniile de fiecare fel; „spun că pleacă”: din mențiunile operatorului.</p>
+                <div class="mascot pop" style="left: 1450px; top: 356px; width: 440px; --d: .7s"><img src="assets/mascots/duo.webp" alt="Două mascote cu lupa și tableta"></div>
+            </section>
+
+            <!-- === 9. DEMO: STAY / LEAVE === -->
+            <section class="slide demo" style="--light: 88%">
+                <h2 class="reveal"><em>Rămân / Pleacă:</em> motivele clienților</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-left" data-clip="03-retention" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">6,9 %</span><p>din mențiunile despre Orange spun că pleacă.</p></div>
+                <div class="mascot pop" style="left: 1488px; top: 684px; width: 410px; --d: .8s"><img src="assets/mascots/maybe.webp" alt=""></div>
+            </section>
+
+            <!-- === 10. CONCLUSIONS: MIGRATION (figures: snapshot of 9 December 2026) === -->
+            <section class="slide" style="--light: 84%">
+                <h2 class="abs reveal" style="left: 80px; top: 58px; font-size: 64px; white-space: nowrap"><em>Concluzii:</em> Migrarea clienților între operatori</h2>
+                <i class="dash abs reveal" style="left: 82px; top: 152px; --d: .2s"></i>
+                <a class="pill abs reveal" href="#11" style="right: 56px; top: 56px; --d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></a>
+                <svg class="sankey" viewBox="0 0 1110 760" role="img" aria-label="Mutări între operatori: 10 Orange spre Digi, 8 Vodafone spre Digi, 5 Digi spre Orange">
+                    <text class="reveal" x="0" y="26" font-size="32" font-weight="600" style="--d: .3s">Pleacă de la</text>
+                    <text class="reveal" x="1110" y="26" font-size="32" font-weight="600" text-anchor="end" style="--d: .3s">Ajung la</text>
+                    <path class="link" pathLength="1" d="M246 131.0C555 131.0 555 131.0 864 131.0" stroke="#FF7900" stroke-width="142.0" style="--d: 0.5s"><title>Orange → Digi: 10</title></path>
+                    <path class="link" pathLength="1" d="M246 349.7C555 349.7 555 258.8 864 258.8" stroke="#E60000" stroke-width="113.6" style="--d: 0.6s"><title>Vodafone → Digi: 8</title></path>
+                    <path class="link" pathLength="1" d="M246 547.0C555 547.0 555 454.4 864 454.4" stroke="#1E88E5" stroke-width="71.0" style="--d: 0.7s"><title>Digi → Orange: 5</title></path>
+                    <path class="link" pathLength="1" d="M246 618.0C555 618.0 555 571.9 864 571.9" stroke="#1E88E5" stroke-width="71.0" style="--d: 0.8s"><title>Digi → Altul: 5</title></path>
+                    <path class="link" pathLength="1" d="M246 738.0C555 738.0 555 336.9 864 336.9" stroke="#E20074" stroke-width="42.6" style="--d: 0.9s"><title>Telekom → Digi: 3</title></path>
+                    <path class="link" pathLength="1" d="M246 420.7C555 420.7 555 404.7 864 404.7" stroke="#E60000" stroke-width="28.4" style="--d: 1.0s"><title>Vodafone → Orange: 2</title></path>
+                    <path class="link" pathLength="1" d="M246 209.1C555 209.1 555 529.3 864 529.3" stroke="#FF7900" stroke-width="14.2" style="--d: 1.1s"><title>Orange → Altul: 1</title></path>
+                    <path class="link" pathLength="1" d="M246 223.3C555 223.3 555 661.7 864 661.7" stroke="#FF7900" stroke-width="14.2" style="--d: 1.2s"><title>Orange → Vodafone: 1</title></path>
+                    <path class="link" pathLength="1" d="M246 442.0C555 442.0 555 738.0 864 738.0" stroke="#E60000" stroke-width="14.2" style="--d: 1.3s"><title>Vodafone → YOXO: 1</title></path>
+                    <rect x="0" y="60.0" width="250" height="170.4" rx="14" fill="#FF7900"/><text x="20" y="157.1" font-size="34" style="fill: #fff">Orange</text><text x="230" y="157.1" font-size="34" text-anchor="end" style="fill: #fff">12</text>
+                    <rect x="0" y="292.9" width="250" height="156.2" rx="14" fill="#E60000"/><text x="20" y="382.9" font-size="34" style="fill: #fff">Vodafone</text><text x="230" y="382.9" font-size="34" text-anchor="end" style="fill: #fff">11</text>
+                    <rect x="0" y="511.5" width="250" height="142.0" rx="14" fill="#1E88E5"/><text x="20" y="594.4" font-size="34" style="fill: #fff">Digi</text><text x="230" y="594.4" font-size="34" text-anchor="end" style="fill: #fff">10</text>
+                    <rect x="0" y="716.0" width="250" height="44.0" rx="14" fill="#E20074"/><text x="20" y="747.1" font-size="26" style="fill: #fff">Telekom</text><text x="230" y="747.1" font-size="26" text-anchor="end" style="fill: #fff">3</text>
+                    <rect x="860" y="60.0" width="250" height="298.2" rx="14" fill="#1E88E5"/><text x="880" y="221.0" font-size="34" style="fill: #fff">Digi</text><text x="1090" y="221.0" font-size="34" text-anchor="end" style="fill: #fff">21</text>
+                    <rect x="860" y="390.5" width="250" height="99.4" rx="14" fill="#FF7900"/><text x="880" y="452.1" font-size="34" style="fill: #fff">Orange</text><text x="1090" y="452.1" font-size="34" text-anchor="end" style="fill: #fff">7</text>
+                    <rect x="860" y="522.2" width="250" height="85.2" rx="14" fill="#8a8a8a"/><text x="880" y="576.7" font-size="34" style="fill: #fff">Altul</text><text x="1090" y="576.7" font-size="34" text-anchor="end" style="fill: #fff">6</text>
+                    <rect x="860" y="639.7" width="250" height="44.0" rx="14" fill="#E60000"/><text x="880" y="670.8" font-size="26" style="fill: #fff">Vodafone</text><text x="1090" y="670.8" font-size="26" text-anchor="end" style="fill: #fff">1</text>
+                    <rect x="860" y="716.0" width="250" height="44.0" rx="14" fill="#FFB066"/><text x="880" y="747.1" font-size="26" style="fill: #000">YOXO</text><text x="1090" y="747.1" font-size="26" text-anchor="end" style="fill: #000">1</text>
+                </svg>
+                <div class="note" style="top: 226px">
+                    <h2 class="reveal" style="font-size: 50px; margin-bottom: 30px; --d: .5s">Ce observăm?</h2>
+                    <div class="row reveal" style="--d: .7s"><span class="badge">10</span><p><b>Orange → Digi:</b> cel mai mare flux, mai ales din cauza internetului</p></div>
+                    <div class="row reveal" style="--d: .85s"><span class="badge">8</span><p><b>Vodafone → Digi:</b><br>al doilea flux</p></div>
+                    <div class="row reveal" style="--d: 1s"><span class="badge">5</span><p><b>Digi → Orange:</b> drumul invers, tot pentru internet</p></div>
+                </div>
+                <div class="mascot pop" style="left: 1456px; top: 700px; width: 324px; --d: 1.1s"><img src="assets/mascots/graph.webp" alt="Două mascote arată spre grafic"></div>
+                <p class="footnote reveal" style="left: 82px; top: 1014px; --d: 1.1s">36 de mutări spuse explicit, cu ambii operatori numiți. Eșantion mic.</p>
+            </section>
+
+            <!-- === 11. DEMO: MIGRATION === -->
+            <section class="slide demo flip" style="--light: 12%">
+                <h2 class="reveal"><em>Migrare:</em> de la cine, la cine</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-right" data-clip="04-migration" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">0</span><p>mutări ghicite. Doar ce spun clienții.</p></div>
+                <div class="mascot alt pop" style="left: 84px; top: 540px; width: 342px; --d: .8s"><img src="assets/mascots/happy-tall.webp" alt=""></div>
+            </section>
+
+            <!-- === 12. DEMO: GEOGRAPHY === -->
+            <section class="slide demo flip" style="--light: 12%">
+                <h2 class="reveal"><em>Geografie:</em> unde se plâng clienții</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-right" data-clip="05-geography" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">507</span><p>mențiuni puse pe hartă, pe județe.</p></div>
+                <div class="mascot lean pop" style="left: 34px; top: 540px; width: 404px; --d: .8s"><img src="assets/mascots/listen.webp" alt=""></div>
+            </section>
+
+            <!-- === 13. DEMO: ALERTS === -->
+            <section class="slide demo" style="--light: 88%">
+                <h2 class="reveal"><em>Alerte:</em> când plângerile sar peste normal</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-left" data-clip="06-alerts" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">7</span><p>plângeri de internet la Orange într-o săptămână. Normal e una.</p></div>
+                <div class="mascot pop" style="left: 1496px; top: 620px; width: 386px; --d: .8s"><img src="assets/mascots/talk.webp" alt=""></div>
+            </section>
+
+            <!-- === 14. DEMO: EXPLORER === -->
+            <section class="slide demo flip" style="--light: 12%">
+                <h2 class="reveal"><em>Explorer:</em> fiecare cifră are o dovadă</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-right" data-clip="07-explorer" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">1.184</span><p>mențiuni reale, de citit una câte una.</p></div>
+                <div class="mascot pop" style="left: 34px; top: 612px; width: 420px; --d: .8s"><img src="assets/mascots/collect.webp" alt=""></div>
+            </section>
+
+            <!-- === 15. DEMO: ASK THE DATA === -->
+            <section class="slide demo" style="--light: 88%">
+                <h2 class="reveal"><em>Întreabă datele:</em> pe românește</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-left" data-clip="08-ask" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big" style="font-size: 88px">Întrebi.</span><p>Primești cifra, graficul și dovada.</p></div>
+                <div class="mascot pop" style="left: 1498px; top: 560px; width: 382px; --d: .8s"><img src="assets/mascots/brains-short.webp" alt=""></div>
+            </section>
+
+            <!-- === 16. DEMO: SEMANTIC SEARCH (RAG) === -->
+            <section class="slide demo flip" style="--light: 12%">
+                <h2 class="reveal"><em>RAG:</em> caută după sens, nu după cuvânt</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-right" data-clip="10-rag" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><p style="font-size: 35px">Cauți <em>„m-am săturat să aștept la coadă”</em> și găsești „Am așteptat 50 minute până mi-a venit rândul”.</p></div>
+                <div class="mascot alt pop" style="left: 42px; top: 600px; width: 486px; --d: .8s"><img src="assets/mascots/inspect.webp" alt=""></div>
+            </section>
+
+            <!-- === 17. ACCURACY (figures: gold set, prompt v2) === -->
+            <section class="slide" style="--light: 74%">
+                <h2 class="abs reveal" style="left: 80px; top: 58px">Validarea <em>acurateții</em> soluției</h2>
+                <i class="dash abs reveal" style="left: 82px; top: 172px; --d: .2s"></i>
+                <p class="abs reveal" style="left: 82px; top: 236px; font-size: 42px; --d: .35s">Am pus AI-ul la test pe 150 de comentarii<br>etichetate de echipă. Cât de des are dreptate:</p>
+                <div class="bars" style="top: 386px">
+                    <div class="bar reveal" style="--d: .5s; --v: 96.1%"><span>Operator</span><i></i><b>96 %</b></div>
+                    <div class="bar reveal" style="--d: .6s; --v: 94%"><span>Relevanță</span><i></i><b>94 %</b></div>
+                    <div class="bar reveal" style="--d: .7s; --v: 92.2%"><span>Motiv</span><i></i><b>92 %</b></div>
+                    <div class="bar reveal" style="--d: .8s; --v: 92.2%"><span>Migrare</span><i></i><b>92 %</b></div>
+                    <div class="bar reveal" style="--d: .9s; --v: 87.4%"><span>Sentiment</span><i></i><b>87 %</b></div>
+                    <div class="bar reveal" style="--d: 1s; --v: 80.6%"><span>Subiect</span><i></i><b>81 %</b></div>
+                </div>
+                <div class="pill abs reveal" style="left: 80px; top: 862px; font-size: 42px; --d: 1.2s"><svg viewBox="0 0 46 46" style="height: 46px"><circle cx="23" cy="23" r="20" fill="none" stroke="#ff7900" stroke-width="3"/><path d="M14 24l7 7 12-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Peste <em>toate</em> pragurile propuse</span></div>
+                <div class="mascot air from-right" style="left: 976px; top: 246px; width: 900px; --d: .5s"><img src="assets/mascots/mirror.webp" alt="Mascotă care se compară cu reflexia ei în oglindă" style="animation: none"></div>
+                <p class="footnote reveal" style="left: 82px; top: 1000px; --d: 1.4s">* Regulile AI-ului au fost reglate pe același set, deci cifrele pot fi optimiste.</p>
+            </section>
+
+            <!-- === 18. DEMO: DATA QUALITY === -->
+            <section class="slide demo" style="--light: 88%">
+                <h2 class="reveal"><em>Calitatea datelor:</em> totul la vedere</h2>
+                <i class="dash reveal" style="--d: .2s"></i>
+                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <div class="clip from-left" data-clip="09-quality" style="--d: .25s"></div>
+                <div class="say reveal" style="--d: .6s"><span class="big">5 surse</span><p>Volum, acuratețe și cost, într-un singur loc.</p></div>
+                <div class="mascot pop" style="left: 1484px; top: 690px; width: 420px; --d: .8s"><img src="assets/mascots/report.webp" alt=""></div>
+            </section>
+
+            <!-- === 19. COST AND PRIVACY (figures: llm_usage, snapshot of 9 December 2026) === -->
+            <section class="slide" style="--light: 50%">
+                <div class="dots" style="bottom: 60px; opacity: .4"></div>
+                <h2 class="abs reveal" style="left: 80px; top: 58px">Costă puțin. <em>Respectă clientul.</em></h2>
+                <i class="dash abs reveal" style="left: 82px; top: 172px; --d: .2s"></i>
+                <div class="stat reveal" style="left: 82px; width: 560px; --d: .4s"><span class="big">3,20 <small>$</small></span><p>analiza a 1.000<br>de mențiuni</p></div>
+                <div class="stat reveal" style="left: 702px; width: 560px; --d: .6s"><span class="big">8,79 <small>$</small></span><p>tot costul cu AI-ul<br>pentru aceste date</p></div>
+                <div class="stat reveal" style="left: 1322px; width: 560px; --d: .8s"><span class="big">0</span><p>nume de autori<br>salvate</p></div>
+                <div class="mascot pop" style="left: 1480px; top: 616px; width: 340px; --d: 1.1s"><img src="assets/mascots/happy-short.webp" alt=""></div>
+            </section>
+
+            <!-- === 20. NOT JUST COMMENTS === -->
+            <section class="slide" style="--light: 68%">
+                <div class="dots" style="bottom: 20px; opacity: .45"></div>
+                <h2 class="abs reveal" style="left: 80px; top: 56px; font-size: 72px">Nu doar analiză de comentarii.<br>Un sistem <em>inteligent, live,</em><br>pentru <em>direcții de business.</em></h2>
+                <i class="dash abs reveal" style="left: 84px; top: 330px; --d: .25s"></i>
+                <p class="abs reveal" style="left: 82px; top: 392px; width: 660px; font-size: 42px; line-height: 1.28; --d: .4s">Transformăm conversațiile din Social Media în insight-uri valoroase, oferind mai mult decât o analiză punctuală: identificăm <b class="o">direcții de dezvoltare</b> și evaluăm <b class="o">poziționarea</b> față de concurență.</p>
+                <div class="pill abs reveal" style="left: 80px; top: 868px; font-size: 42px; white-space: normal; line-height: 1.15; padding: 20px 40px 24px; --d: .6s"><span>Află cum ești perceput<br>în raport cu concurența!</span></div>
+
+                <div class="ring" style="left: 760px; top: 880px; width: 1120px; height: 150px; opacity: .9"></div>
+                <div class="ring" style="left: 880px; top: 902px; width: 880px; height: 106px; opacity: .5"></div>
+                <div class="holo reveal" style="left: 1076px; top: 250px; width: 210px; height: 150px; rotate: 5deg; --d: 1s"><svg viewBox="0 0 210 150"><path d="M26 30h64v34H50l-12 14V64H26z" fill="#ff7900"/><g stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M112 38h70M112 60h44"/></g><path d="M30 122l40-18 34 8 44-34 34 6" stroke="#ff7900" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="holo reveal" style="left: 1222px; top: 472px; width: 276px; height: 214px; animation-delay: -1.5s; --d: 1.15s"><svg viewBox="0 0 276 214"><text x="138" y="46" text-anchor="middle" fill="#fff" font-size="36" font-weight="800">Concurență</text><rect x="58" y="134" width="42" height="56" rx="5" fill="#fff"/><rect x="117" y="110" width="42" height="80" rx="5" fill="#fff"/><rect x="176" y="92" width="42" height="98" rx="5" fill="#ff7900"/><path d="M178 84l-4-22 12 9 11-14 11 14 12-9-4 22z" fill="#ffb066"/></svg></div>
+                <div class="holo reveal" style="left: 1330px; top: 44px; width: 250px; height: 170px; rotate: -5deg; animation-delay: -3s; --d: 1.3s"><svg viewBox="0 0 250 170"><g fill="none" stroke="#ff7900" stroke-width="7"><circle cx="190" cy="52" r="32"/><circle cx="190" cy="52" r="13"/></g><g stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M34 52h88M34 88h70M34 124h92"/></g><path d="M166 122l14 13 24-28" fill="none" stroke="#ff7900" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="mascot pop" style="left: 806px; top: 420px; width: 440px; --d: .5s"><img src="assets/mascots/brains-short.webp" alt="Mascotă cu creier strălucitor și tabletă"></div>
+                <div class="mascot alt pop" style="left: 1384px; top: 212px; width: 496px; --d: .75s"><img src="assets/mascots/brains-tall.webp" alt="Mascotă cu creier strălucitor, care explică"></div>
+                <svg class="rays" style="left: 762px; top: 396px; scale: -1 1"><use href="#i-rays"/></svg>
+            </section>
+
+            <!-- === 21. THE BALLOON, THEN THE REAL TOOL === -->
+            <section class="slide" id="boom" style="--light: 50%">
+                <h2>Și acum, <em>unealta reală</em></h2>
+                <div class="clip whole" data-clip="showreel"></div>
+                <div class="mascot party" style="left: 24px; top: 690px; width: 262px"><img src="assets/mascots/happy-short.webp" alt=""></div>
+                <div class="mascot party" style="left: 1608px; top: 600px; width: 296px"><img src="assets/mascots/happy-tall.webp" alt="" style="animation-delay: -.5s"></div>
+                <canvas width="1920" height="1080" aria-label="O mascotă se umflă ca un balon și explodează"></canvas>
+                <div class="flash"></div>
+            </section>
+
+            <!-- === 22. CLOSING === -->
+            <section class="slide closing" style="--light: 50%">
+                <svg class="abs" style="left: 0; top: 560px; width: 1920px; height: 420px; max-width: none; max-height: none" viewBox="0 0 1920 420" fill="none"><g stroke="#ff7900" stroke-width="4"><path opacity=".9" style="filter: drop-shadow(0 0 14px #ff7900)" d="M0 250C240 150 420 190 640 300S1180 380 1400 260 1720 60 1920 40"/><path opacity=".4" d="M0 290C260 180 440 230 660 330S1200 400 1420 280 1740 110 1920 80"/></g></svg>
+                <div class="dots" style="bottom: 0; opacity: .4"></div>
+                <div class="ring" style="left: 570px; top: 806px; width: 780px; height: 84px"></div>
+                <h2 class="reveal" style="top: 34px; font-size: 96px">De la Port me Maybe…</h2>
+                <h2 class="reveal" style="top: 138px; font-size: 128px; --d: .5s"><em>la Port me Happy!</em></h2>
+                <svg class="rays" style="left: 1500px; top: 120px"><use href="#i-rays"/></svg>
+                <svg class="rays" style="left: 290px; top: 120px; scale: -1 1"><use href="#i-rays"/></svg>
+                <i class="dash abs reveal" style="left: 870px; top: 296px; --d: .7s"></i>
+                <div class="mascot air party pop" style="left: 590px; top: 304px; width: 740px; --d: .9s"><img src="assets/mascots/highfive.webp" alt="Cele două mascote bat palma"></div>
+                <div class="verbs reveal" style="--d: 1.3s"><span>Ascultăm.</span><span>Înțelegem.</span><span>Anticipăm.</span><span>Acționăm.</span></div>
+                <p class="abs reveal" style="left: 0; right: 0; bottom: 40px; text-align: center; font-size: 40px; font-weight: 700; --d: 1.5s"><span class="o">———</span>&ensp;Ideas Factory&ensp;<span class="o">———</span></p>
+            </section>
+        </main>
+    </div>
+
+    <!-- === OUTSIDE THE STAGE === -->
+    <div class="progress"><i id="progress"></i></div>
+    <div class="count" id="count"></div>
+    <div class="edit-hotzone"></div>
+    <button class="edit-toggle" id="editToggle" title="Editează textele (E)">Editează</button>
+
+    <script>
+        /* ===========================================
+           SLIDE PRESENTATION CONTROLLER
+           Arrows, Space, Page Up / Page Down, wheel or swipe: move. Home / End: first and last slide.
+           F: full screen. E: edit the texts. Click on a video: enlarge it (Esc: back).
+           =========================================== */
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        class SlidePresentation {
+            constructor() {
+                this.slides = [...document.querySelectorAll('.slide')];
+                this.stage = document.getElementById('deckStage');
+                this.currentSlide = -1;
+                this.setupClips();
+                this.balloon = new Balloon(document.getElementById('boom'));
+                this.setupStageScale();
+                this.setupKeyboardNav();
+                this.setupTouchNav();
+                this.setupWheelNav();
+                this.setupChrome();
+                window.addEventListener('hashchange', () => this.showSlide(this.fromHash()));
+                this.showSlide(this.fromHash());
+            }
+
+            fromHash() {
+                return (parseInt(location.hash.slice(1), 10) || 1) - 1;
+            }
+
+            /* --- Stage: one transform scales the whole 1920 x 1080 canvas --- */
+            setupStageScale() {
+                const scale = () => {
+                    const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+                    const x = (window.innerWidth - 1920 * factor) / 2;
+                    const y = (window.innerHeight - 1080 * factor) / 2;
+                    this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+                };
+                scale();
+                window.addEventListener('resize', scale);
+            }
+
+            /* --- Navigation --- */
+            next() { this.showSlide(this.currentSlide + 1); }
+            previous() { this.showSlide(this.currentSlide - 1); }
+
+            setupKeyboardNav() {
+                document.addEventListener('keydown', (e) => {
+                    const writing = e.target.isContentEditable;
+                    if (e.ctrlKey || e.metaKey || e.altKey) return;
+                    if (e.key === 'Escape' && this.closeClip()) return;
+                    if (writing && !['PageDown', 'PageUp'].includes(e.key)) return;
+                    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) this.next();
+                    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) this.previous();
+                    else if (e.key === 'Home') this.showSlide(0);
+                    else if (e.key === 'End') this.showSlide(this.slides.length - 1);
+                    else if (e.key.toLowerCase() === 'f') {
+                        if (document.fullscreenElement) document.exitFullscreen();
+                        else document.documentElement.requestFullscreen();
+                    } else return;
+                    e.preventDefault();
+                });
+            }
+
+            setupTouchNav() {
+                let from = null;
+                document.addEventListener('touchstart', (e) => { from = e.changedTouches[0]; }, { passive: true });
+                document.addEventListener('touchend', (e) => {
+                    if (!from || e.target.isContentEditable) return;
+                    const to = e.changedTouches[0];
+                    const dx = to.clientX - from.clientX;
+                    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(to.clientY - from.clientY)) {
+                        if (dx < 0) this.next();
+                        else this.previous();
+                    }
+                    from = null;
+                }, { passive: true });
+            }
+
+            setupWheelNav() {
+                let quietUntil = 0;
+                window.addEventListener('wheel', (e) => {
+                    const now = performance.now();
+                    if (now < quietUntil || Math.abs(e.deltaY) < 20) return;
+                    quietUntil = now + 800;
+                    if (e.deltaY > 0) this.next();
+                    else this.previous();
+                }, { passive: true });
+            }
+
+            /* --- Pointer and page number hide when the mouse rests --- */
+            setupChrome() {
+                let timer = null;
+                const wake = () => {
+                    document.body.classList.remove('idle');
+                    document.body.classList.add('chrome');
+                    clearTimeout(timer);
+                    timer = setTimeout(() => {
+                        document.body.classList.remove('chrome');
+                        document.body.classList.add('idle');
+                    }, 2500);
+                };
+                document.addEventListener('mousemove', wake);
+            }
+
+            /* --- Recordings: only the slide on screen plays, the next one is loaded in advance --- */
+            setupClips() {
+                document.querySelectorAll('.clip[data-clip]').forEach((clip) => {
+                    const video = document.createElement('video');
+                    video.muted = true;
+                    video.loop = true;
+                    video.playsInline = true;
+                    video.preload = 'none';
+                    video.poster = `assets/posters/${clip.dataset.clip}.jpg`;
+                    video.src = `videos/${clip.dataset.clip}.mp4`;
+                    clip.append(video);
+                    clip.addEventListener('click', () => {
+                        clip.classList.toggle('full');
+                        video.play().catch(() => {});
+                    });
+                });
+            }
+
+            closeClip() {
+                const open = document.querySelector('.clip.full');
+                if (open) open.classList.remove('full');
+                return Boolean(open);
+            }
+
+            showSlide(index) {
+                const target = Math.max(0, Math.min(index, this.slides.length - 1));
+                if (target === this.currentSlide) return;
+                this.closeClip();
+                this.currentSlide = target;
+                this.slides.forEach((slide, i) => {
+                    const on = i === target;
+                    slide.classList.toggle('active', on);
+                    slide.classList.toggle('visible', on);
+                    const video = slide.querySelector('.clip video');
+                    if (!video) return;
+                    if (i === target + 1) video.preload = 'auto';
+                    if (!on) video.pause();
+                    else if (slide.id !== 'boom') {
+                        video.currentTime = 0;
+                        video.play().catch(() => {});
+                    }
+                });
+                if (this.slides[target].id === 'boom') this.balloon.start();
+                else this.balloon.stop();
+                history.replaceState(null, '', `#${target + 1}`);
+                document.getElementById('progress').style.width = `${((target + 1) / this.slides.length) * 100}%`;
+                document.getElementById('count').textContent = `${target + 1} / ${this.slides.length}`;
+            }
+        }
+
+        /* ===========================================
+           THE BALLOON
+           The mascot swells in four puffs, bursts, and the real tool takes its place.
+           BURST is in seconds; FLOOR is where the mascot stands, in stage pixels;
+           SCREEN is the second of the montage (after its title) it starts from.
+           =========================================== */
+        class Balloon {
+            constructor(slide) {
+                this.slide = slide;
+                this.canvas = slide.querySelector('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.flash = slide.querySelector('.flash');
+                this.video = slide.querySelector('.clip video');
+                this.mascot = new Image();
+                this.mascot.src = 'assets/mascots/talk.webp';
+                this.run = 0;
+            }
+
+            start() {
+                const run = ++this.run;
+                this.slide.classList.remove('done');
+                this.bits = null;
+                this.video.preload = 'auto';
+                if (calm) return this.reveal();
+                const begin = performance.now();
+                let last = begin;
+                const frame = (now) => {
+                    if (run !== this.run) return;
+                    const t = (now - begin) / 1000;
+                    const dt = Math.min(0.04, (now - last) / 1000);
+                    last = now;
+                    this.ctx.clearRect(0, 0, 1920, 1080);
+                    if (t < Balloon.BURST) this.drawMascot(t);
+                    else {
+                        if (!this.bits) this.burst();
+                        this.drawBits(dt, t - Balloon.BURST);
+                    }
+                    if (t < Balloon.BURST + 4.5) requestAnimationFrame(frame);
+                    else this.ctx.clearRect(0, 0, 1920, 1080);
+                };
+                requestAnimationFrame(frame);
+            }
+
+            stop() {
+                this.run++;
+                this.slide.classList.remove('done');
+                this.ctx.clearRect(0, 0, 1920, 1080);
+                this.video.pause();
+            }
+
+            reveal() {
+                this.slide.classList.add('done');
+                this.video.currentTime = Balloon.SCREEN;
+                this.video.play().catch(() => {});
+            }
+
+            /* How swollen it is at a moment: 0 = normal, 1 = about to burst; every puff overshoots a little. */
+            swelling(t) {
+                const from = 0.7;
+                const puff = (Balloon.BURST - 0.35 - from) / 4;
+                const k = Math.max(0, (t - from) / puff);
+                const n = Math.min(4, Math.floor(k));
+                if (n === 4) return 1;
+                const x = k - n;
+                const step = x < 0.55 ? 1 + 2.6 * (x / 0.55 - 1) ** 3 + 1.6 * (x / 0.55 - 1) ** 2 : 1;
+                return (n + Math.max(0, step)) / 4;
+            }
+
+            drawMascot(t) {
+                const { ctx, mascot } = this;
+                if (!mascot.complete || !mascot.naturalWidth) return;
+                const fill = this.swelling(t);
+                const arrive = Math.min(1, t / 0.45);
+                const entering = 1 - (1 - arrive) ** 3;
+                const height = 520 * (1 + 0.78 * fill) * entering;
+                const width = height * (mascot.naturalWidth / mascot.naturalHeight);
+                const shake = fill ** 2 * 13;
+                const cx = 960 + Math.sin(t * 61) * shake;
+                const top = Balloon.FLOOR - height + Math.cos(t * 53) * shake * 0.5;
+
+                ctx.save();
+                ctx.translate(cx, Balloon.FLOOR);
+                ctx.rotate(Math.sin(t * 34) * 0.035 * fill);
+                ctx.translate(-cx, -Balloon.FLOOR);
+                // Thin strips, each stretched sideways: widest in the middle, like a balloon.
+                const strips = 345;
+                const sh = mascot.naturalHeight / strips;
+                for (let i = 0; i < strips; i++) {
+                    const v = (i + 0.5) / strips;
+                    const w = width * (1 + 0.62 * fill * Math.sin(Math.PI * Math.min(1, v * 1.04)) ** 0.8);
+                    ctx.drawImage(mascot, 0, i * sh, mascot.naturalWidth, sh, cx - w / 2, top + (i * height) / strips, w, height / strips + 0.6);
+                }
+                ctx.globalCompositeOperation = 'source-atop';
+                ctx.fillStyle = `rgba(255, 84, 0, ${0.42 * fill ** 1.5})`;
+                ctx.fillRect(0, 0, 1920, 1080);
+                ctx.globalCompositeOperation = 'destination-over';
+                const glow = ctx.createRadialGradient(960, 620, 60, 960, 620, 520 + 420 * fill);
+                glow.addColorStop(0, `rgba(255, 121, 0, ${0.18 + 0.4 * fill})`);
+                glow.addColorStop(1, 'rgba(255, 121, 0, 0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(-100, -100, 2120, 1280);
+                ctx.restore();
+            }
+
+            burst() {
+                const any = (a, b) => a + Math.random() * (b - a);
+                const fling = (slow, fast) => {
+                    const angle = any(0, Math.PI * 2);
+                    const speed = any(slow, fast);
+                    return { x: 960 + Math.cos(angle) * 140, y: 560 + Math.sin(angle) * 160, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 380 };
+                };
+                const colors = ['#ffffff', '#f4efe9', '#ffffff', '#ff7900', '#ffb066'];
+                this.bits = Array.from({ length: 230 }, (_, i) => ({ ...fling(260, 1900), kind: 'blob', r: any(5, i % 9 ? 20 : 46), color: colors[i % colors.length], life: any(1.1, 2.4) }));
+                // What is left of it: two eyes, the mouth and the phone.
+                this.bits.push({ ...fling(700, 900), x: 880, vx: -620, vy: -900, kind: 'eye', r: 62, life: 4, spin: -5 });
+                this.bits.push({ ...fling(700, 900), x: 1040, vx: 560, vy: -1040, kind: 'eye', r: 62, life: 4, spin: 5 });
+                this.bits.push({ ...fling(300, 400), x: 960, vx: 120, vy: -1250, kind: 'mouth', r: 54, life: 3.6, spin: 7 });
+                this.bits.push({ ...fling(300, 400), x: 820, vx: -880, vy: -1150, kind: 'phone', r: 60, life: 3.2, spin: -9 });
+                this.flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+                this.reveal();
+            }
+
+            drawBits(dt, age) {
+                const { ctx } = this;
+                // The shock wave
+                if (age < 0.7) {
+                    ctx.globalAlpha = 1 - age / 0.7;
+                    ctx.strokeStyle = '#ff7900';
+                    ctx.lineWidth = 60 * (1 - age / 0.7);
+                    ctx.beginPath();
+                    ctx.arc(960, 580, 120 + age * 1900, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                for (const bit of this.bits) {
+                    if (age > bit.life) continue;
+                    bit.vy += 1900 * dt;
+                    bit.x += bit.vx * dt;
+                    bit.y += bit.vy * dt;
+                    if (bit.y > 1050 - bit.r && bit.vy > 0) {
+                        bit.y = 1050 - bit.r;
+                        bit.vy *= bit.kind === 'blob' ? -0.25 : -0.66;
+                        bit.vx *= 0.8;
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = Math.min(1, (bit.life - age) / 0.5);
+                    ctx.translate(bit.x, bit.y);
+                    if (bit.spin) ctx.rotate(age * bit.spin);
+                    this.drawBit(bit);
+                    ctx.restore();
+                }
+            }
+
+            drawBit({ kind, r, color }) {
+                const { ctx } = this;
+                const disc = (x, y, radius, style) => {
+                    ctx.fillStyle = style;
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                };
+                if (kind === 'blob') disc(0, 0, r, color);
+                else if (kind === 'eye') {
+                    const white = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.2, 0, 0, r);
+                    white.addColorStop(0, '#ffffff');
+                    white.addColorStop(1, '#cfcac5');
+                    disc(0, 0, r, white);
+                    disc(r * 0.2, 0, r * 0.48, '#1e88d1');
+                    disc(r * 0.24, 0, r * 0.27, '#0a0a0a');
+                    disc(r * 0.08, -r * 0.2, r * 0.12, '#ffffff');
+                } else if (kind === 'mouth') {
+                    ctx.strokeStyle = '#ff7900';
+                    ctx.lineWidth = 34;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, r, r * 0.8, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = '#161616';
+                    ctx.strokeStyle = '#ff7900';
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.roundRect(-r * 0.5, -r, r, r * 2, 14);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            }
+        }
+        Balloon.BURST = 3.6;
+        Balloon.SCREEN = 4.4;
+        Balloon.FLOOR = 1010;
+
+        /* ===========================================
+           INLINE EDITING
+           E, or the button that appears in the top-left corner. Changes are kept in this browser;
+           Ctrl+S downloads the page with them, to be put back in the same folder.
+           =========================================== */
+        class Editor {
+            constructor() {
+                this.isActive = false;
+                this.key = 'port-me-happy-deck-1';
+                this.toggle = document.getElementById('editToggle');
+                this.texts = [...document.querySelectorAll('.slide h1, .slide h2, .slide p, .slide li, .slide th, .slide .big, .slide .go, .slide .badge, .slide .pill > span, .slide .verbs span')];
+                this.restore();
+                this.setupControls();
+            }
+
+            restore() {
+                let saved = {};
+                try { saved = JSON.parse(localStorage.getItem(this.key)) || {}; } catch { saved = {}; }
+                this.texts.forEach((el, i) => { if (saved[i] !== undefined) el.innerHTML = saved[i]; });
+                this.saved = saved;
+            }
+
+            setupControls() {
+                const hotzone = document.querySelector('.edit-hotzone');
+                let hideTimeout = null;
+                const show = () => { clearTimeout(hideTimeout); this.toggle.classList.add('show'); };
+                const hide = () => { hideTimeout = setTimeout(() => { if (!this.isActive) this.toggle.classList.remove('show'); }, 400); };
+                hotzone.addEventListener('mouseenter', show);
+                hotzone.addEventListener('mouseleave', hide);
+                this.toggle.addEventListener('mouseenter', show);
+                this.toggle.addEventListener('mouseleave', hide);
+                hotzone.addEventListener('click', () => this.toggleEditMode());
+                this.toggle.addEventListener('click', () => this.toggleEditMode());
+                document.addEventListener('keydown', (e) => {
+                    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                        e.preventDefault();
+                        this.download();
+                    } else if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.isContentEditable) {
+                        this.toggleEditMode();
+                    } else if (e.key === 'Escape' && e.target.isContentEditable) e.target.blur();
+                });
+                this.texts.forEach((el, i) => el.addEventListener('input', () => {
+                    this.saved[i] = el.innerHTML;
+                    try { localStorage.setItem(this.key, JSON.stringify(this.saved)); } catch { /* private window: nothing is kept */ }
+                }));
+            }
+
+            toggleEditMode() {
+                this.isActive = !this.isActive;
+                document.body.classList.toggle('editing', this.isActive);
+                this.toggle.classList.toggle('active', this.isActive);
+                this.toggle.textContent = this.isActive ? 'Gata (Ctrl+S descarcă)' : 'Editează';
+                this.texts.forEach((el) => {
+                    if (this.isActive) el.setAttribute('contenteditable', 'true');
+                    else el.removeAttribute('contenteditable');
+                });
+                if (!this.isActive) this.toggle.classList.remove('show');
+            }
+
+            /* The page as it is now, without what the script adds while it runs */
+            download() {
+                const page = document.documentElement.cloneNode(true);
+                page.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+                page.querySelectorAll('.slide').forEach((el) => el.classList.remove('active', 'visible', 'done'));
+                page.querySelectorAll('.clip').forEach((el) => { el.classList.remove('full'); el.replaceChildren(); });
+                page.querySelector('#deckStage').removeAttribute('style');
+                page.querySelector('#progress').removeAttribute('style');
+                page.querySelector('#count').textContent = '';
+                page.querySelector('#editToggle').textContent = 'Editează';
+                page.querySelector('#editToggle').className = 'edit-toggle';
+                page.querySelector('body').removeAttribute('class');
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([`<!DOCTYPE html>\n${page.outerHTML}`], { type: 'text/html' }));
+                link.download = 'index.html';
+                link.click();
+                URL.revokeObjectURL(link.href);
+            }
+        }
+
+        const editor = new Editor();
+        const deck = new SlidePresentation();
+    </script>
+</body>
+</html>
