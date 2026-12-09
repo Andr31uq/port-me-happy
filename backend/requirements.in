@@ -1,0 +1,17 @@
+# Direct dependencies. Pinned versions live in requirements.txt:
+#   uv pip compile requirements.in -o requirements.txt --universal --python-version 3.12
+fastapi
+uvicorn[standard]
+pydantic>=2
+pydantic-settings
+python-dotenv
+pyyaml
+httpx
+apify-client
+google-api-python-client
+anthropic
+apscheduler<4
+langdetect
+beautifulsoup4
+openpyxl
+pytest
