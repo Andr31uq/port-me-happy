@@ -27,7 +27,7 @@ const overview: Scenario = {
     await s.move(funnel, 1, { x: 0.8, y: 0.7 });
     await s.wait(1.6);
     s.mark("kpi");
-    await s.shot({ x: 270, y: 360, w: 1630, h: 600 }, 0);
+    await s.shot(CONTENT, 0);
     await s.move({ x: 300, y: 450, w: 240, h: 40 }, 0.9);
     await s.wait(0.8);
     await s.move(kpi("YOXO"), 0.8);
@@ -167,7 +167,7 @@ const geography: Scenario = {
     await s.wait(0.9);
     s.mark("map");
     await s.shot({ x: 440, y: 225, w: 1460, h: 820 }, 0);
-    await s.highlight({ x: 1567, y: 406, w: 322, h: 178 }, 4.2, 4);
+    await s.highlight({ x: 1567, y: 406, w: 322, h: 202 }, 4.2, 4);
     await s.move(county("Timiș"), 1);
     await s.wait(0.8);
     await s.move(county("Cluj"), 0.8);
@@ -278,11 +278,10 @@ const ask: Scenario = {
     await s.wait(0.3);
     s.mark("answer");
     const answer = s.page.locator('[data-slot="card"]').last();
-    await s.shot({ x: 270, y: 350, w: 1630, h: 690 }, 0);
+    await s.shot(CONTENT, 0);
     await s.move(answer, 0.9, { x: 0.35, y: 0.25 });
     await s.wait(3);
     s.mark("quotes");
-    await s.shot(CONTENT, 0);
     await s.scrollTo(sql, 1.2, 420);
     await s.wait(0.8);
     s.mark("sql");
