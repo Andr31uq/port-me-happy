@@ -56,7 +56,7 @@ export function ApiStatus() {
 
   return (
     <div
-      className="flex items-center gap-2 text-xs text-muted-foreground"
+      className="flex items-center gap-2 text-xs whitespace-nowrap text-muted-foreground"
       role="status"
       title={detail || label}
     >
