@@ -163,8 +163,9 @@ def test_registry_and_sources_yaml():
     assert "softpedia" in base.enabled_sources()  # resumed 2026-12-09, RISKS R-43
     assert set(base.implemented_sources()) >= {"youtube", "softpedia", "reddit", "trustpilot"}
     assert base.source_config("softpedia")["min_interval_seconds"] >= 2
+    # brand24 is a file import, so no live collector exists for it
     with pytest.raises(base.CollectorUnavailable, match="not implemented"):
-        base.get_collector("facebook", cfg["sources"]["facebook"])
+        base.get_collector("brand24", cfg["sources"]["brand24"])
 
 
 def test_collect_cli_reports_a_missing_youtube_key_cleanly(monkeypatch, capsys, tmp_path):

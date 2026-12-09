@@ -36,7 +36,9 @@ class CollectorUnavailable(RuntimeError):
 # source name -> (module, factory function). Imported lazily so a missing optional dependency of one
 # collector does not break the others.
 _FACTORIES: dict[str, tuple[str, str]] = {
+    "facebook": ("collectors.facebook", "build"),
     "google_maps": ("collectors.google_maps", "build"),
+    "instagram": ("collectors.instagram", "build"),
     "reddit": ("collectors.reddit", "build"),
     "softpedia": ("collectors.softpedia", "build"),
     "trustpilot": ("collectors.trustpilot", "build"),
