@@ -24,15 +24,18 @@ views `v_mentions` / `v_opinions`, with bound parameters only, before the vector
 
 What is embedded: only mentions that are analysed AND relevant (`v_mentions`, which hides `raw_json` and
 `author_hash`), never the author; mentions of sources paused in `config/sources.yaml` are left out the
-same way the snapshot leaves them out. A very short comment is prefixed with the title of the video /
-thread it answers (see `document_text`). Mentions that stop being eligible (re-analysed as not relevant,
+same way the snapshot leaves them out. The embedded string is the text, prefixed with the title of the
+video / thread when the comment is very short, followed by the one-sentence analysis summary (see
+`document_text`; both choices were measured on the real snapshot). Mentions that stop being eligible (re-analysed as not relevant,
 source paused) lose their vector at the next `build_index`, and `search` never returns them meanwhile
 (it joins `v_mentions` and drops paused sources).
 
 Hybrid scoring. The vector score is combined with a small lexical score (query words found in the
 mention, diacritics-insensitive, prefix match, IDF-weighted over the candidate set), so that rare exact
 terms such as "eSIM", "Fiberlink" or "5G" are not lost by the embedding: score = cosine + LEXICAL_WEIGHT *
-lexical. The weight was measured on the real snapshot (scripts/search.py; see the report of the RAG task).
+std(cosines of this query) * lexical, i.e. the boost is in units of the query's own score spread, so the
+same weight works for models with very different cosine ranges. The weight was measured on the real
+snapshot (see the report of the RAG task).
 
 Import cost: the API imports `analysis.*` at start-up. numpy, fastembed and the model load lazily, on the
 first `build_index` / `search` call.
@@ -71,19 +74,24 @@ TABLE = "mention_embeddings"
 RECIPE_VERSION = "1"
 # A comment shorter than this gets the parent title (video / thread / page) in front of it.
 SHORT_TEXT_CHARS = 60
-# Append the analysis summary (one Romanian sentence written by the extraction model) to the text.
-INCLUDE_SUMMARY = False
+# Append the analysis summary (one Romanian sentence written by the extraction model) to the text: it
+# restates slang / no-diacritics comments in plain Romanian. Measured on the snapshot: +5 on-topic hits of 75.
+INCLUDE_SUMMARY = True
 MAX_TITLE_CHARS = 200
 MAX_DOC_CHARS = 2_000  # the model truncates anyway (128..512 tokens); keeps the tokenizer cheap
 MAX_K = 100
+# Texts per model call. The batch is padded to its longest text, so a big batch costs memory, not speed.
+DEFAULT_BATCH_SIZE = 16
 MAX_QUERY_CHARS = 500
-LEXICAL_WEIGHT = 0.15
+LEXICAL_WEIGHT = 1.0  # a full lexical match adds this many standard deviations of the query's cosines
+MIN_SPREAD = 0.01  # floor of that standard deviation (one candidate, or identical cosines)
 _MIN_TOKEN_CHARS = 3
 # Question words that say nothing about the content asked for (no diacritics: compared after normalize_text).
 _QUERY_STOPWORDS = frozenset(
     "ce care cum cand unde cine cat cata cati cate de la cu in pe si sau din despre pentru este sunt fost "
     "exista spun spune zic zice oamenii lumea clientii clienti utilizatorii userii parere pareri opinii "
     "plang plangeri reclama reclamatii probleme problema legate legat mai foarte nu da ale lor lui "
+    "merge mers functioneaza face fac mult multe putin cred crezi "
     "the and what about".split()
 )
 _WORD = re.compile(r"[a-z0-9]+")
@@ -240,10 +248,22 @@ def _table_exists(conn: sqlite3.Connection) -> bool:
     return row is not None
 
 
+_paused_cache: dict[tuple[Any, float], list[str]] = {}
+
+
 def _paused() -> list[str]:
+    """Paused sources from sources.yaml, re-read only when the file changes (parsing it cost ~35 ms a query)."""
     from collectors import base as collectors_base
 
-    return list(collectors_base.paused_sources())
+    try:
+        mtime = collectors_base.SOURCES_YAML.stat().st_mtime
+    except OSError:
+        mtime = -1.0
+    key = (collectors_base.paused_sources, mtime)  # the function is part of the key: tests replace it
+    if key not in _paused_cache:
+        _paused_cache.clear()
+        _paused_cache[key] = list(collectors_base.paused_sources())
+    return list(_paused_cache[key])
 
 
 def _marks(values: Sequence[Any]) -> str:
@@ -279,7 +299,7 @@ def _eligible_rows(conn: sqlite3.Connection, paused: Sequence[str]) -> list[sqli
 def build_index(
     *,
     db_path: Path | str | None = None,
-    batch_size: int = 64,
+    batch_size: int = DEFAULT_BATCH_SIZE,
     limit: int | None = None,
     rebuild: bool = False,
     embedder: Embedder | None = None,
@@ -367,7 +387,7 @@ def build_index(
 @dataclass
 class SearchHit:
     mention_id: str
-    score: float  # cosine + LEXICAL_WEIGHT * lexical (cosine alone with hybrid=False)
+    score: float  # cosine + LEXICAL_WEIGHT * std(cosines of the query) * lexical (cosine alone with hybrid=False)
     vector_score: float
     lexical_score: float
     text: str
@@ -416,6 +436,12 @@ def _query_terms(query: str) -> list[str]:
     return terms
 
 
+@lru_cache(maxsize=50_000)
+def _lexical_text(text: str) -> str:
+    """" word word word" of a mention, normalised once per process (it was half the time of a query)."""
+    return " " + " ".join(_WORD.findall(db.normalize_text(text)))
+
+
 def _lexical_scores(terms: Sequence[str], texts: Sequence[str]) -> np.ndarray:
     """Share of the query's IDF weight whose terms start a word of the text (0..1)."""
     import numpy as np
@@ -423,7 +449,7 @@ def _lexical_scores(terms: Sequence[str], texts: Sequence[str]) -> np.ndarray:
     n = len(texts)
     if not terms or not n:
         return np.zeros(n, dtype=np.float32)
-    padded = [" " + " ".join(_WORD.findall(db.normalize_text(t or ""))) for t in texts]
+    padded = [_lexical_text(t or "") for t in texts]
     hits = np.zeros((len(terms), n), dtype=bool)
     for i, term in enumerate(terms):
         needle = " " + term
@@ -524,7 +550,10 @@ def search(
             lex = _lexical_scores(_query_terms(text), [r["text"] for r in rows])
         else:
             lex = np.zeros(len(rows), dtype=np.float32)
-        score = vec + (LEXICAL_WEIGHT * lex if hybrid else 0.0)
+        # Each model has its own cosine range (e5: 0.78..0.88, MiniLM: 0.1..0.8), so the lexical boost is
+        # measured in standard deviations of this query's cosines: scale-free across models.
+        spread = max(float(vec.std()), MIN_SPREAD)
+        score = vec + (LEXICAL_WEIGHT * spread * lex if hybrid else 0.0)
         order = np.argsort(-score, kind="stable")
         picked = []
         for idx in order:

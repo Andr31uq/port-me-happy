@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     # Local sentence-embedding model (fastembed, CPU) for the semantic search of „Întreabă datele"
     # (analysis/rag.py). The Docker image bakes this model in at build time (backend/Dockerfile, ARG
     # EMBED_MODEL): a different value there needs a rebuild of the image and of the index.
-    embed_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    embed_model: str = "google/embeddinggemma-300m"
 
     # --- prices, USD per million tokens (from the Anthropic pricing page) ---
     price_in_per_mtok_haiku: float | None = None

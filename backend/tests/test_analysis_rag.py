@@ -130,7 +130,11 @@ def test_text_change_re_embeds_only_that_mention(db_path, conn, corpus):
     report = rag.build_index(db_path=db_path, embedder=fake)
     assert (report.embedded, report.unchanged) == (1, 2)
     assert vectors(db_path)[corpus["esim"]][2] != before[2]
-    assert fake.embedded[-1] == "esim nu merge deloc"
+    assert fake.embedded[-1] == "esim nu merge deloc\nrezumat"  # text + analysis summary
+    # a new analysis (another summary) re-embeds as well
+    conn.execute("UPDATE analyses SET summary = 'alt rezumat' WHERE mention_id = ?", (corpus["esim"],))
+    conn.commit()
+    assert rag.build_index(db_path=db_path, embedder=fake).embedded == 1
 
 
 def test_short_text_gets_the_parent_title(db_path, conn):
@@ -138,8 +142,9 @@ def test_short_text_gets_the_parent_title(db_path, conn):
     add_mention(conn, "s2", "x" * rag.SHORT_TEXT_CHARS, parent_title="Titlu care nu se adauga")
     fake = FakeEmbedder()
     rag.build_index(db_path=db_path, embedder=fake)
-    assert "Probleme cu fibra Digi\nLa fel!" in fake.embedded
-    assert "x" * rag.SHORT_TEXT_CHARS in fake.embedded
+    assert "Probleme cu fibra Digi\nLa fel!\nrezumat" in fake.embedded
+    assert "x" * rag.SHORT_TEXT_CHARS + "\nrezumat" in fake.embedded
+    assert not any("someone" in t or "abc" in t for t in fake.embedded)  # never raw_json / author_hash
 
 
 def test_model_change_does_not_mix_vectors(db_path, corpus, monkeypatch):
@@ -249,8 +254,9 @@ def test_k_and_min_score(db_path, corpus):
     rag.build_index(db_path=db_path, embedder=fake)
     assert len(rag.search("esim", db_path=db_path, embedder=fake, k=2)) == 2
     assert len(rag.search("esim", db_path=db_path, embedder=fake, k=10)) == 3
-    hits = rag.search("esim", db_path=db_path, embedder=fake, k=10, min_score=0.4)
-    assert [h.mention_id for h in hits] == [corpus["esim"]]
+    same = "am activat esim pe telefon in cinci minute, foarte simplu"  # the esim mention itself (+ summary)
+    hits = rag.search(same, db_path=db_path, embedder=fake, k=10, min_score=0.9)
+    assert [h.mention_id for h in hits] == [corpus["esim"]] and hits[0].vector_score > 0.9
     for bad in (0, rag.MAX_K + 1):
         with pytest.raises(ValueError):
             rag.search("esim", db_path=db_path, embedder=fake, k=bad)
@@ -295,6 +301,17 @@ def test_empty_index_and_missing_table(db_path, tmp_path):
     assert rag.index_status(bare).table_exists is False
 
 
+def test_index_of_another_model_is_not_searched_and_loads_nothing(db_path, corpus, monkeypatch):
+    rag.build_index(db_path=db_path, embedder=FakeEmbedder("fake-a"))
+    monkeypatch.setattr(settings, "embed_model", "some/other-model")
+
+    def boom():
+        raise AssertionError("the model must not be loaded when the index has no vectors for it")
+
+    monkeypatch.setattr(rag, "default_embedder", boom)
+    assert rag.search("esim", db_path=db_path) == []
+
+
 # --- DEMO_MODE --------------------------------------------------------------------------------
 
 
@@ -315,6 +332,7 @@ def test_demo_mode_reads_the_snapshot_read_only(db_path, corpus, tmp_path, monke
     before = snap.read_bytes()
     monkeypatch.setattr(settings, "db_path", data / "voc.db")  # the live DB does not even exist
     monkeypatch.setattr(settings, "demo_mode", True)
+    monkeypatch.setattr(settings, "embed_model", "fake-a")
 
     hits = rag.search("roaming grecia", embedder=fake, k=1)
     assert hits[0].mention_id == corpus["roaming"]

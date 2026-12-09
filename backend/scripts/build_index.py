@@ -24,7 +24,8 @@ def main() -> int:
     parser.add_argument("--status", action="store_true", help="print coverage of the index and exit")
     parser.add_argument("--limit", type=int, metavar="N", help="embed at most N mentions in this run")
     parser.add_argument("--rebuild", action="store_true", help="re-embed every eligible mention")
-    parser.add_argument("--batch-size", type=int, default=64, help="texts per model call (default 64)")
+    parser.add_argument("--batch-size", type=int, default=rag.DEFAULT_BATCH_SIZE,
+                        help=f"texts per model call (default {rag.DEFAULT_BATCH_SIZE}; bigger = more memory)")
     parser.add_argument("--db", type=Path, help="database file (default: DB_PATH; --status: the one the API reads)")
     args = parser.parse_args()
 
