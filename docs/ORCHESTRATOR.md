@@ -141,11 +141,13 @@ Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`), „Lane 2b” (`claude/
 
 **Pasul 2 din sesiunea din cloud (cu chei) nu a pornit:** mediul din cloud în care a rulat sesiunea („Default”) nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua lui nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
 
-**Urmează, în ordinea aceasta (joi):** suita completă de teste pe ramura unită → reconstruirea stack-ului și testul offline pe snapshot-ul de la 23:30 → tabelul cu cifrele pentru prezentare, luate din snapshot → unirea în `main` (Andrei) → prezentarea în HTML și repetițiile (Andrei) → îngheț la 15:00.
+**Suita completă pe ramura unită (mie 23:41): 953 de teste trec.**
+
+**Urmează, în ordinea aceasta (joi):** reconstruirea stack-ului și testul offline pe snapshot-ul de la 23:30 → tabelul cu cifrele pentru prezentare, luate din snapshot → unirea în `main` (Andrei) → prezentarea în HTML și repetițiile (Andrei) → îngheț la 15:00.
 
 **Verificat mie 21:20–21:30:** „Refresh live” cap-coadă prin API (YouTube, 95 s) și testul offline cu `DEMO_MODE=true` pe snapshot-ul nou (toate rutele 200, 6 alerte, cele patru întrebări din `ask_cache`). Cât se înregistrează aplicația pentru clipurile de prezentare, stack-ul nu se reconstruiește și baza principală nu se rescrie.
 
-**Ce nu e făcut:** ținta de 5.000 de mențiuni relevante (suntem la 2.073) · Softpedia de pe acest PC (blocată) · suita completă rulată după ultimele uniri · scenariul de demo și prezentarea (le face Andrei) · frontend-ul nu are teste automate.
+**Ce nu e făcut:** ținta de 5.000 de mențiuni relevante (suntem la 2.073) · Softpedia de pe acest PC (blocată) · scenariul de demo și prezentarea (le face Andrei) · frontend-ul nu are teste automate.
 
 **Softpedia e reluată, dar blocată de pe acest PC:** Andrei a decis reluarea (mie 19:30, R-43); sursa e `enabled: true`, fără `paused`. `robots.txt` permite `/forum/…` și `/topic/…` pentru `*`, dar Cloudflare răspunde 403 la toate paginile de forum de pe PC-ul de acasă (R-44); protecția nu se ocolește. Dacă se colectează de pe laptop, postările intră în snapshot și în eșantionul gold. Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
 
