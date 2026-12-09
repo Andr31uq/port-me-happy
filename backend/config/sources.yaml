@@ -167,11 +167,32 @@ sources:
       source: Apify Store
       automation-lab/trustpilot: {start_usd: 0.005, per_review_usd: 0.000575}
       blackfalcondata/trustpilot-reviews-scraper: {start_usd: 0.005, per_result_usd: 0.00025}
+  # Shop reviews. ONE actor run per county (41 + Bucharest, config/geo_ro.yaml), each with one text search per
+  # operator ("magazin Orange Cluj", ...). `--limit N` is split evenly over the counties, then over the places
+  # of the run (3 operators x places_per_query). Command for a run (does not need `enabled`):
+  #   docker compose run --rm worker python scripts/collect.py --source google_maps --limit 2000 --since 2025-01-01
+  # Cost = 42 x start fee + reviews x per_review = about $0.21 + 2,000 x $0.0005 = $1.21 at most for 2,000 reviews
+  # (less when small counties have fewer reviews than their share). Optional `only_counties: [CJ, B]` for a probe.
   google_maps:
     enabled: false
     tier: 1
+    since_days: 365
+    refresh_limit: 50
     actor: memo23/google-maps-reviews-scraper
     fallback_actor: compass/Google-Maps-Reviews-Scraper
+    max_items_cap: 3000
+    wait_seconds: 900
+    places_per_query: 2        # shops per search; each gets an equal share of the county's reviews
+    query_template: "magazin {operator} {county}"
+    operators: [Orange, Digi, Vodafone]
+    pricing:                   # USD
+      verified_at: "2026-12-09"
+      tier: FREE
+      source: Apify Store
+      # start fee: one event per GB of memory, default 128 MB = 1 event. Extras stay OFF in the input:
+      # author details +$0.0005 each, count-all-reviews +$0.08 per place.
+      memo23/google-maps-reviews-scraper: {start_usd: 0.005, per_review_usd: 0.0005}   # real probe: $0.0090 for 8 reviews
+      compass/Google-Maps-Reviews-Scraper: {start_usd: 0.00005, per_review_usd: 0.0006}
   facebook:
     enabled: false
     tier: 1
@@ -182,6 +203,9 @@ sources:
     tier: 1
     actor: apify/instagram-comment-scraper
     fallback_actor: apify/instagram-scraper
+  # Manual import of a Brand24 export file (no live collection, no cost): not run by collect.py or the worker.
+  #   docker compose run --rm worker python -m collectors.brand24_import --file data/imports/brand24/<export>.xlsx
   brand24:
     enabled: false
     tier: 1
+    import_only: true
