@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { HomeLink } from "@/components/home-link";
 import { LogoIcon } from "@/components/logo";
 import { NavMain } from "@/components/nav-main";
 import {
@@ -11,16 +12,34 @@ import {
   SidebarMenuButton,
 } from "@/components/ui/sidebar";
 
+function Brand() {
+  return (
+    <>
+      <LogoIcon className="size-6 shrink-0" />
+      <span className="font-semibold">Port Me Happy!</span>
+    </>
+  );
+}
+
 export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader className="h-14 justify-center">
-        <SidebarMenuButton asChild size="lg">
-          <Link href="/">
-            <LogoIcon className="size-6 shrink-0" />
-            <span className="font-semibold">Port Me Happy!</span>
-          </Link>
-        </SidebarMenuButton>
+        <Suspense
+          fallback={
+            <SidebarMenuButton asChild size="lg">
+              <Link href="/">
+                <Brand />
+              </Link>
+            </SidebarMenuButton>
+          }
+        >
+          <SidebarMenuButton asChild size="lg">
+            <HomeLink>
+              <Brand />
+            </HomeLink>
+          </SidebarMenuButton>
+        </Suspense>
       </SidebarHeader>
       <SidebarContent>
         <Suspense fallback={null}>
