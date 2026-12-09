@@ -39,6 +39,17 @@ export function formatCalendarDate(value: string): string {
   }).format(date);
 }
 
+/** Month given as `YYYY-MM`, e.g. "nov. 2026". */
+export function formatMonth(value: string): string {
+  const date = new Date(`${value}-01T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("ro-RO", {
+    month: "short",
+    timeZone: "UTC",
+    year: "numeric",
+  }).format(date);
+}
+
 /** Millions with Romanian separators, e.g. "7,548 mil.". */
 export function formatMillions(value: number): string {
   return `${new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 3 }).format(value)} mil.`;

@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { CountyShape } from "@/components/viz/county-shapes";
 import { apiPost } from "@/lib/api";
-import { toTable, type Answer } from "@/lib/ask-data";
+import { toTable, unpivotBrands, type Answer } from "@/lib/ask-data";
 import { formatDateTime } from "@/lib/format";
 import { sourceLabel } from "@/lib/labels";
 
@@ -61,7 +61,8 @@ function AnswerBody({
   viewBox: string;
 }) {
   const table = toTable(answer);
-  const plan = planChart(answer.chart, table);
+  const chartTable = unpivotBrands(table);
+  const plan = planChart(answer.chart, chartTable);
   const asTable = plan.kind === "table";
   return (
     <div className="flex flex-col gap-4">
@@ -71,7 +72,7 @@ function AnswerBody({
       ) : asTable ? (
         <ResultRows table={table} />
       ) : (
-        <AskChart plan={plan} shapes={shapes} table={table} viewBox={viewBox} />
+        <AskChart plan={plan} shapes={shapes} table={chartTable} viewBox={viewBox} />
       )}
       <Quotes quotes={answer.quotes} />
       <div className="flex flex-col gap-1 text-sm">

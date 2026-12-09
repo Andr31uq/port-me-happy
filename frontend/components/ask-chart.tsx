@@ -26,6 +26,10 @@ import {
   columnLabel,
   countyColumn,
   isBrand,
+  isMentionIdColumn,
+  rankedColumn,
+  sampleColumn,
+  timeColumn,
   type Answer,
   type ResultTable,
 } from "@/lib/ask-data";
@@ -52,7 +56,7 @@ type Plan =
 
 /** The chart the model asked for, when the result really has the columns it needs; otherwise the next best. */
 export function planChart(chart: Answer["chart"], table: ResultTable): Plan {
-  const [value] = table.numeric;
+  const value = rankedColumn(table);
   const labels = table.text.length;
   // Comments, links and the like are read in a table, not on an axis.
   const wordy = table.rows.some((row) =>
@@ -73,10 +77,11 @@ export function planChart(chart: Answer["chart"], table: ResultTable): Plan {
     if (county >= 0 && labels === 1) return { kind: "map", county, value };
   }
   if (chart === "line") {
-    const [x, series] = table.text;
+    const x = timeColumn(table);
+    const series = table.text.find((i) => i !== x);
     const names = series === undefined ? [] : [...new Set(table.rows.map((r) => r[series]))];
-    if (names.every(isBrand) || names.length <= HUES.length) {
-      return { kind: "line", x, series: series ?? null, value };
+    if (x >= 0 && (names.every(isBrand) || names.length <= HUES.length)) {
+      return { kind: "line", x, series: series ?? null, value: table.numeric[0] };
     }
   }
   return { kind: "bar", value };
@@ -91,6 +96,7 @@ function rowColor(table: ResultTable, row: unknown[], value: number): string {
 
 function Bars({ table, value }: { table: ResultTable; value: number }) {
   const rows = table.rows.slice(0, MAX_BARS);
+  const sample = sampleColumn(table, value);
   // The axis always contains 0; with values on both sides, negative bars grow to the left of it.
   const low = Math.min(0, ...rows.map((row) => num(row[value]) ?? 0));
   const high = Math.max(0, ...rows.map((row) => num(row[value]) ?? 0));
@@ -111,6 +117,9 @@ function Bars({ table, value }: { table: ResultTable; value: number }) {
             >
               <span className="truncate" title={rowName(table, row)}>
                 {rowName(table, row)}
+                {sample >= 0 ? (
+                  <span className="text-muted-foreground"> · n={cellText("", row[sample])}</span>
+                ) : null}
               </span>
               <span aria-hidden="true" className="relative h-3">
                 <span
@@ -236,6 +245,8 @@ function CountyResult({
   const max = Math.max(...[...values.values()].map((v) => Math.abs(v ?? 0))) || 1;
   const signed = [...values.values()].some((v) => v !== null && v < 0);
   const high = cellText("", max);
+  // A count of negative opinions must not look like good news.
+  const up = /negativ/i.test(table.columns[value]) ? NEG : POS;
   return (
     <figure>
       <figcaption className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -245,7 +256,7 @@ function CountyResult({
           aria-hidden="true"
           className="h-3 w-28 rounded-sm"
           style={{
-            background: `linear-gradient(to right, ${signed ? `${NEG}, ` : ""}${MID}, ${POS})`,
+            background: `linear-gradient(to right, ${signed ? `${NEG}, ` : ""}${MID}, ${up})`,
           }}
         />
         <span>{signed ? `+${high}` : high}</span>
@@ -265,7 +276,7 @@ function CountyResult({
               fill={
                 v === null
                   ? "#0f0f0f"
-                  : `color-mix(in oklab, ${MID}, ${v < 0 ? NEG : POS} ${Math.round((Math.abs(v) / max) * 100)}%)`
+                  : `color-mix(in oklab, ${MID}, ${v < 0 ? NEG : up} ${Math.round((Math.abs(v) / max) * 100)}%)`
               }
               key={shape.code}
               stroke="#3f3f3f"
@@ -286,15 +297,16 @@ function isLink(value: unknown): value is string {
 
 export function ResultRows({ table }: { table: ResultTable }) {
   const { columns, numeric } = table;
+  const shown = columns.map((_, i) => i).filter((i) => !isMentionIdColumn(table, i));
   const rows = table.rows.slice(0, MAX_TABLE_ROWS);
   return (
     <>
       <Table>
         <TableHeader>
           <TableRow>
-            {columns.map((name, i) => (
+            {shown.map((i) => (
               <TableHead className={cn(numeric.includes(i) && "text-right")} key={i}>
-                {columnLabel(name)}
+                {columnLabel(columns[i])}
               </TableHead>
             ))}
           </TableRow>
@@ -302,7 +314,7 @@ export function ResultRows({ table }: { table: ResultTable }) {
         <TableBody>
           {rows.map((row, r) => (
             <TableRow key={r}>
-              {columns.map((name, i) => (
+              {shown.map((i) => (
                 <TableCell
                   className={cn(
                     numeric.includes(i)
@@ -311,7 +323,7 @@ export function ResultRows({ table }: { table: ResultTable }) {
                   )}
                   key={i}
                 >
-                  {isLink(row[i]) ? <SourceLink url={row[i]} /> : cellText(name, row[i])}
+                  {isLink(row[i]) ? <SourceLink url={row[i]} /> : cellText(columns[i], row[i])}
                 </TableCell>
               ))}
             </TableRow>
