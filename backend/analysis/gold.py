@@ -5,7 +5,7 @@ The sample is stratified by source x brand mentioned (brand found by alias in th
 allocated proportionally (largest remainder). Deterministic for a given seed and database.
 
 The team fills one row per mention, describing the mention's MAIN opinion (the GOLD_FIELDS in
-db/models.py). Importing the labels into `gold_labels` belongs to gold_eval (next step).
+db/models.py). Importing the labels into `gold_labels` and the model comparison are in gold_eval.py.
 """
 
 from __future__ import annotations
@@ -28,6 +28,14 @@ from settings import CONFIG_DIR
 LABEL_COLUMNS = (*GOLD_FIELDS, "labeler", "notes")
 INFO_COLUMNS = ("mention_id", "source", "brand_detected", "url", "parent_title", "text")
 MIN_PER_STRATUM = 2
+
+# Label vocabularies (besides BRANDS / CATEGORIES / DRIVERS from the contract). The import (gold_eval.py)
+# validates against these and legend() prints them, so the two can never disagree.
+RELEVANT_VALUES = ("1", "0")
+SENTIMENT_CLASSES = ("neg", "neu", "pos")  # db.models.sentiment_class() on the -1..1 opinion sentiment
+MIGRATION_NONE = "none"
+MIGRATION_SEP = ">"
+MIGRATION_UNKNOWN_SIDE = "unknown"  # one side not named by the author, e.g. "am trecut la digi" -> unknown>digi
 
 
 @lru_cache
@@ -118,12 +126,16 @@ def legend() -> str:
     """Allowed values per label column (written next to the CSV)."""
     return "\n".join([
         "Gold set - one row per mention, describing its MAIN opinion (ARHITECTURE §5).",
-        "is_relevant: 1 | 0   (0 = not about a Romanian telecom operator, or not in Romanian; leave the rest empty)",
+        f"is_relevant: {' | '.join(RELEVANT_VALUES)}   "
+        "(0 = not about a Romanian telecom operator, or not in Romanian; leave the rest empty)",
         f"brand: {' | '.join(BRANDS)}",
         f"category: {' | '.join(CATEGORIES)}",
-        "sentiment: neg | neu | pos   (neg < -0.3 < neu < 0.3 < pos)",
+        f"sentiment: {' | '.join(SENTIMENT_CLASSES)}   (neg < -0.3 < neu < 0.3 < pos)",
         f"driver: {' | '.join(DRIVERS)}",
-        "migration: from>to (e.g. vodafone>digi) only if the author states it explicitly, else none",
+        f"migration: from{MIGRATION_SEP}to (e.g. vodafone{MIGRATION_SEP}digi) only if the author states it "
+        f"explicitly, else {MIGRATION_NONE}; write {MIGRATION_UNKNOWN_SIDE} for a side the author does not name "
+        f"(e.g. {MIGRATION_UNKNOWN_SIDE}{MIGRATION_SEP}digi)",
+        "All six fields are required on a relevant row; a row with all six empty is skipped (not labeled yet).",
         "labeler: your initials · notes: optional",
         "Do not label age; segment/life stage are not part of the gold set.",
     ])  # fmt: skip

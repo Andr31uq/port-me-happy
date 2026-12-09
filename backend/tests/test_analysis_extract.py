@@ -371,3 +371,14 @@ def test_missing_price_fails_before_any_call(conn, monkeypatch):
     with pytest.raises(Exception, match="PRICE_OUT_PER_MTOK_SONNET"):
         run(conn, client)
     assert client.messages.calls == []
+
+
+def test_make_client_ignores_a_base_url_exported_by_the_shell(monkeypatch):
+    from pydantic import SecretStr
+
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://proxy.invalid/v1")
+    monkeypatch.setattr(settings, "anthropic_api_key", SecretStr("test-key"))
+    monkeypatch.setattr(settings, "claude_api_base_url", "https://api.anthropic.com")
+    client = extract.make_client()
+    assert str(client.base_url).rstrip("/") == "https://api.anthropic.com"
+    assert client.max_retries == 4

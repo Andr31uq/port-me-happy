@@ -168,26 +168,34 @@ def pending_stats(conn: sqlite3.Connection, limit: int | None = None) -> tuple[i
     return int(n), int(chars)
 
 
-def estimate(
-    conn: sqlite3.Connection, *, model: str, batch_size: int, concurrency: int, limit: int | None = None
-) -> Estimate:
-    """Cost estimate for analyzing the pending candidates. No API call.
+@dataclass
+class CostEstimate:
+    batches: int
+    system_tokens: int
+    input_tokens: int
+    cache_write_tokens: int
+    cache_read_tokens: int
+    output_tokens: int
+    cost_usd: float
+
+
+def estimate_cost(model: str, n_mentions: int, text_chars: int, batch_size: int) -> CostEstimate:
+    """Pessimistic cost of analyzing `n_mentions` mentions totalling `text_chars` characters. No API call.
 
     tokens(text) = chars / 3.0; + 40 tokens per mention for the JSON envelope; output = 400 tokens per
     mention; the system prefix (prompt + ~1,500 schema tokens) is written to the cache once (warm-up call)
-    and read from it by the other batches; +10% for retries. `concurrency` is kept for the signature only.
+    and read from it by the other batches; +10% for retries. Shared by `estimate` and the gold evaluation.
     """
-    n, chars = pending_stats(conn, limit)
-    batches = math.ceil(n / batch_size) if n else 0
+    batches = math.ceil(n_mentions / batch_size) if n_mentions else 0
     sys_tokens = system_prompt_tokens()
     # run_extraction makes one warm-up call before fanning out, so normally only that call writes the cache;
     # with a single batch per wave (concurrency 1) the 5-minute TTL keeps it warm between calls as well.
     writes = 1 if batches else 0
     reads = batches - writes
-    input_tokens = estimate_tokens(chars) + PER_MENTION_OVERHEAD_TOKENS * n
-    output_tokens = EST_OUTPUT_TOKENS_PER_MENTION * n
+    input_tokens = estimate_tokens(text_chars) + PER_MENTION_OVERHEAD_TOKENS * n_mentions
+    output_tokens = EST_OUTPUT_TOKENS_PER_MENTION * n_mentions
     cost = 0.0
-    if n:
+    if n_mentions:
         cost = settings.cost_usd(
             model,
             input_tokens=input_tokens,
@@ -195,10 +203,24 @@ def estimate(
             cache_read_tokens=reads * sys_tokens,
             cache_write_tokens=writes * sys_tokens,
         ) * (1 + RETRY_CONTINGENCY)
+    return CostEstimate(
+        batches=batches, system_tokens=sys_tokens, input_tokens=input_tokens,
+        cache_write_tokens=writes * sys_tokens, cache_read_tokens=reads * sys_tokens,
+        output_tokens=output_tokens, cost_usd=cost,
+    )  # fmt: skip
+
+
+def estimate(
+    conn: sqlite3.Connection, *, model: str, batch_size: int, concurrency: int, limit: int | None = None
+) -> Estimate:
+    """Cost estimate for analyzing the pending candidates (see `estimate_cost`). No API call.
+    `concurrency` is kept for the signature only."""
+    n, chars = pending_stats(conn, limit)
+    c = estimate_cost(model, n, chars, batch_size)
     return Estimate(
-        model=model, pending=n, batches=batches, text_chars=chars, system_tokens=sys_tokens,
-        input_tokens=input_tokens, cache_write_tokens=writes * sys_tokens, cache_read_tokens=reads * sys_tokens,
-        output_tokens=output_tokens, cost_usd=cost, spent_usd=db.llm_spend_usd(conn, ANALYSIS_PURPOSES),
+        model=model, pending=n, batches=c.batches, text_chars=chars, system_tokens=c.system_tokens,
+        input_tokens=c.input_tokens, cache_write_tokens=c.cache_write_tokens, cache_read_tokens=c.cache_read_tokens,
+        output_tokens=c.output_tokens, cost_usd=c.cost_usd, spent_usd=db.llm_spend_usd(conn, ANALYSIS_PURPOSES),
         budget_usd=settings.analysis_budget_usd,
     )  # fmt: skip
 
@@ -317,6 +339,12 @@ def fetch_pending(conn: sqlite3.Connection, limit: int | None = None) -> list[di
 
 
 class _Runner:
+    """Budget check -> one logged call -> validation -> retry/split. `save` and `on_failed` decide where the
+    results go: the extraction writes `analyses`/`opinions`; the gold evaluation (analysis/gold_eval.py)
+    overrides both to write only `eval_predictions`, with `purpose = "eval"`."""
+
+    purpose = PURPOSE
+
     def __init__(self, conn: sqlite3.Connection, client: Any, model: str, budget_usd: float) -> None:
         self.conn = conn
         self.client = client
@@ -363,7 +391,7 @@ class _Runner:
         self.consecutive_transient = 0
         tokens_in, tokens_out, cache_read, cache_write = _usage_counts(response)
         cost = db.log_llm_usage(
-            self.conn, model=self.model, purpose=PURPOSE, input_tokens=tokens_in, output_tokens=tokens_out,
+            self.conn, model=self.model, purpose=self.purpose, input_tokens=tokens_in, output_tokens=tokens_out,
             cache_read_tokens=cache_read, cache_write_tokens=cache_write,
         )  # fmt: skip
         self.report.cost_usd += cost
@@ -385,6 +413,16 @@ class _Runner:
                 by_ref[item.id] = item
         share_in = (tokens_in + cache_read + cache_write) // max(1, len(batch))
         share_out = tokens_out // max(1, len(batch))
+        return self.save(refs, by_ref, share_in, share_out)
+
+    def save(
+        self,
+        refs: dict[str, dict[str, Any]],
+        by_ref: dict[str, MentionAnalysis],
+        share_in: int,
+        share_out: int,
+    ) -> dict[str, MentionAnalysis]:
+        """Apply the code rules and store the validated analyses; returns them keyed by mention id."""
         saved: dict[str, MentionAnalysis] = {}
         for ref, item in by_ref.items():
             mention = refs[ref]
@@ -423,6 +461,10 @@ class _Runner:
             await self.process(pending[:half])
             await self.process(pending[half:])
             return
+        self.on_failed(pending)
+
+    def on_failed(self, pending: list[dict[str, Any]]) -> None:
+        """A single mention still invalid after retries and splits."""
         db.mark_analysis_failed(self.conn, [m["id"] for m in pending])
         self.conn.commit()
         self.report.failed += len(pending)
@@ -455,8 +497,13 @@ class _Stopped(Exception):
 
 
 def make_client() -> anthropic.AsyncAnthropic:
-    """Async client; the SDK retries 408/409/429/5xx and connection errors with exponential backoff."""
-    return anthropic.AsyncAnthropic(api_key=settings.require("anthropic_api_key"), max_retries=4)
+    """Async client; the SDK retries 408/409/429/5xx and connection errors with exponential backoff.
+
+    The base URL is passed explicitly: without it the SDK reads ANTHROPIC_BASE_URL from the environment,
+    and a managed shell can export that for its own tools (docs/RISKS.md R-46)."""
+    return anthropic.AsyncAnthropic(
+        api_key=settings.require("anthropic_api_key"), base_url=settings.claude_api_base_url, max_retries=4
+    )
 
 
 async def run_extraction(
@@ -476,7 +523,13 @@ async def run_extraction(
     settings.cost_usd(model, 0, 0)  # fail before any paid call if a price for this model is missing
     client = client or make_client()
     runner = _Runner(conn, client, model, settings.analysis_budget_usd if budget_usd is None else budget_usd)
-    mentions = fetch_pending(conn, limit)
+    return await run_batches(runner, fetch_pending(conn, limit), batch_size=batch_size, concurrency=concurrency)
+
+
+async def run_batches(
+    runner: _Runner, mentions: list[dict[str, Any]], *, batch_size: int, concurrency: int
+) -> ExtractionReport:
+    """Split `mentions` into batches and process them with at most `concurrency` calls in flight."""
     runner.report.selected = len(mentions)
     batches = [mentions[i : i + batch_size] for i in range(0, len(mentions), batch_size)]
     if not batches:
