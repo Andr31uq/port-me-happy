@@ -200,7 +200,11 @@ def test_leading_reply_handles_are_removed_from_the_text():
     assert yt.clean_comment_text(zw + "@SomeUser26 la mine merge bine") == "la mine merge bine"
     assert yt.clean_comment_text("@a.b-c @second salut") == "salut"
     assert yt.clean_comment_text("@user5235Eu nordul tarii") == "nordul tarii"  # glued handle: the first word goes too
-    assert yt.clean_comment_text("scrieti la contact@exemplu.ro") == "scrieti la contact@exemplu.ro"
+    # personal data in the middle of a comment is masked, as for Facebook and Instagram (found in the snapshot check)
+    assert yt.clean_comment_text("scrieti la contact@exemplu.ro") == "scrieti la [email]"
+    assert yt.clean_comment_text("cum zice @RealHandle77, Digi e ok") == "cum zice @utilizator, Digi e ok"
+    assert yt.clean_comment_text("sunati la 0722 123 456") == "sunati la [telefon]"
+    assert yt.clean_comment_text("intrebati la @orangeromania") == "intrebati la @orangeromania"
     client = FakeYouTube(
         [{"items": [search_item("v1", "Digi mobil pareri")]}, {"items": []}],
         {"v1": {"items": [thread("c1", "Digi merge bine", "2026-11-01T10:00:00Z",

@@ -55,9 +55,12 @@ def clean_comment_text(text: str) -> str:
     """Comment text without the leading @handle(s) of the people it replies to, and without zero-width marks.
 
     Handles are user names (CLAUDE.md rule 4). When YouTube glues the handle to the first word, that word goes
-    with it: there is no way to tell where the handle ends.
+    with it: there is no way to tell where the handle ends. Handles of people in the middle of the text, phone
+    numbers, e-mails and profile links are masked the same way as for Facebook and Instagram.
     """
-    return _ZERO_WIDTH.sub("", _LEADING_HANDLES.sub("", text or "")).strip()
+    from collectors.meta import mask_personal  # here, not at the top: meta pulls in the Apify client
+
+    return mask_personal(_ZERO_WIDTH.sub("", _LEADING_HANDLES.sub("", text or "")).strip())
 
 
 class QuotaExhausted(Exception):
