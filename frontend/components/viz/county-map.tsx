@@ -227,10 +227,9 @@ export function CountyMap({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <Button
                 aria-pressed={comparing}
-                className={cn(comparing && "border-foreground/60 bg-accent")}
                 onClick={() => onComparing(!comparing)}
                 size="sm"
-                variant="outline"
+                variant={comparing ? "default" : "outline"}
               >
                 <GitCompareArrowsIcon />
                 Compară
@@ -335,7 +334,7 @@ export function CountyMap({
                   key={shape.code}
                   stroke="#ffffff"
                   strokeLinejoin="round"
-                  strokeWidth={3}
+                  strokeWidth={2.2}
                 />
               ))}
             {/* Codes only where the sample is solid, so the eye goes there first, and on the compared counties. */}
@@ -367,7 +366,7 @@ export function CountyMap({
           <Legend metric={metric} scale={scale} />
           {picked.length > 0 ? (
             <p className="text-xs text-muted-foreground">
-              Contur alb gros: județ ales pentru comparație.
+              Contur alb: județ ales pentru comparație.
             </p>
           ) : null}
           <p className="text-xs text-muted-foreground">

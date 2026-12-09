@@ -238,7 +238,7 @@ const MEASURES: Record<Metric, Measure> = {
   },
 };
 
-const BAR_COLUMNS = "grid grid-cols-[4.5rem_minmax(4rem,1fr)_16rem] items-center gap-3";
+const BAR_COLUMNS = "grid grid-cols-[4.5rem_minmax(4rem,1fr)_8rem] items-center gap-3 sm:grid-cols-[4.5rem_minmax(4rem,1fr)_16rem]";
 
 /** Grouped bars: one group per county, one bar per operator, all on the same axis. */
 function CompareBars({ areas, metric }: { areas: Area[]; metric: Metric }) {
