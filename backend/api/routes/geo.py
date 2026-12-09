@@ -58,10 +58,17 @@ class BrandProblems(BaseModel):
     counties: list[CountyStats]  # counties with the most negative mentions, top 5
 
 
+class SourceCount(BaseModel):
+    source: str
+    n: int
+
+
 class GeoCoverage(BaseModel):
     relevant: int  # relevant mentions about the selected brand(s), county filter ignored
     with_county: int  # of them, how many have a known county
     pct: float | None
+    # where the mentions with a known county come from, most first: shop reviews are not the whole conversation
+    by_source: list[SourceCount]
 
 
 class Geo(BaseModel):
@@ -145,20 +152,27 @@ def geo(
     check_choice("brand", brand, config.KPI_BRANDS)
     brands = [brand] if brand else f.kpi_brands()
     if not brands:
-        return Geo(coverage=GeoCoverage(relevant=0, with_county=0, pct=None), counties=[], problems=[])
+        return Geo(coverage=GeoCoverage(relevant=0, with_county=0, pct=None, by_source=[]), counties=[], problems=[])
     marks = ",".join("?" * len(brands))
 
     cond, params = replace(f, county=None).clauses(m="o", a="o")
+    cover_where = " AND ".join([f"o.brand IN ({marks})", *cond])
     cover = conn.execute(
         f"""SELECT COUNT(DISTINCT o.mention_id) AS total,
                    COUNT(DISTINCT CASE WHEN COALESCE(o.county, '') <> '' THEN o.mention_id END) AS known
-            FROM v_opinions o WHERE {" AND ".join([f"o.brand IN ({marks})", *cond])}""",
+            FROM v_opinions o WHERE {cover_where}""",
         [*brands, *params],
     ).fetchone()
+    sources = conn.execute(
+        f"""SELECT o.source, COUNT(DISTINCT o.mention_id) AS n FROM v_opinions o
+            WHERE {cover_where} AND COALESCE(o.county, '') <> '' GROUP BY o.source ORDER BY n DESC, o.source""",
+        [*brands, *params],
+    ).fetchall()
     coverage = GeoCoverage(
         relevant=cover["total"],
         with_county=cover["known"],
         pct=round(100 * cover["known"] / cover["total"], 1) if cover["total"] else None,
+        by_source=[SourceCount(source=r["source"], n=r["n"]) for r in sources],
     )
 
     counties = sorted(_by_county(_figures(conn, f, brands)), key=lambda c: (-c.n, c.county))

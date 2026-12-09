@@ -1061,6 +1061,13 @@
       },
       "GeoCoverage": {
         "properties": {
+          "by_source": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCount"
+            },
+            "title": "By Source",
+            "type": "array"
+          },
           "pct": {
             "anyOf": [
               {
@@ -1084,7 +1091,8 @@
         "required": [
           "relevant",
           "with_county",
-          "pct"
+          "pct",
+          "by_source"
         ],
         "title": "GeoCoverage",
         "type": "object"
@@ -1171,6 +1179,47 @@
           "analyzed"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "Leaving": {
+        "description": "Declared intent to leave the operator (`churn_intent`, `migration_from`), not complaints about it.",
+        "properties": {
+          "considering_n": {
+            "title": "Considering N",
+            "type": "integer"
+          },
+          "decided_n": {
+            "title": "Decided N",
+            "type": "integer"
+          },
+          "done_n": {
+            "title": "Done N",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pct"
+          }
+        },
+        "required": [
+          "n",
+          "pct",
+          "considering_n",
+          "decided_n",
+          "done_n"
+        ],
+        "title": "Leaving",
         "type": "object"
       },
       "LlmUsage": {
@@ -2229,6 +2278,9 @@
             "title": "Label",
             "type": "string"
           },
+          "leaving": {
+            "$ref": "#/components/schemas/Leaving"
+          },
           "n": {
             "title": "N",
             "type": "integer"
@@ -2271,6 +2323,7 @@
           "brand",
           "label",
           "n",
+          "leaving",
           "stay",
           "push",
           "pull",
@@ -2522,6 +2575,24 @@
           "n"
         ],
         "title": "SkipCount",
+        "type": "object"
+      },
+      "SourceCount": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "n"
+        ],
+        "title": "SourceCount",
         "type": "object"
       },
       "SourceVolume": {
@@ -3444,7 +3515,7 @@
     },
     "/api/mentions": {
       "get": {
-        "description": "Relevant, analysed mentions, newest first, each with all of its opinions.\n\nMention-level filters: period, `sources` / `source` (both apply), `county`. Opinion-level filters\n(`brands`, `brand`, `category`, `driver`) must hold on the same opinion of the mention. The returned\n`opinions` are always all the mention's opinions, not only the matching ones. `q` is a\ncase- and diacritic-insensitive substring search in the text and the summary. The `migration_*`\nparameters select the mentions behind one flow of /migrations (called without `brands`, which here\nfilters opinions, not the operators of the move).",
+        "description": "Relevant, analysed mentions, newest first, each with all of its opinions.\n\nMention-level filters: period, `sources` / `source` (both apply), `county`. Opinion-level filters\n(`brands`, `brand`, `category`, `driver`) must hold on the same opinion of the mention. The returned\n`opinions` are always all the mention's opinions, not only the matching ones. `q` is a\ncase- and diacritic-insensitive substring search in the text and the summary. The `migration_*`\nparameters select the mentions behind one flow of /migrations (called without `brands`, which here\nfilters opinions, not the operators of the move). `leaving` selects the mentions behind `leaving.n` of\n/retention: their authors say they left, will leave or think about leaving that operator.",
         "operationId": "mentions_api_mentions_get",
         "parameters": [
           {
@@ -3571,6 +3642,24 @@
               ],
               "description": "declared|considering",
               "title": "Migration Status"
+            }
+          },
+          {
+            "description": "operator whose declared leavers to show",
+            "in": "query",
+            "name": "leaving",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "operator whose declared leavers to show",
+              "title": "Leaving"
             }
           },
           {
@@ -3994,7 +4083,7 @@
     },
     "/api/retention": {
       "get": {
-        "description": "Distribution of the reasons (categories) per driver for one operator, each with a real quote (§8).\n\nAll four lists read opinions about `brand`: STAY = why its customers stay, PUSH = why they leave,\nBARRIER = what keeps them from leaving, PULL = what attracts other operators' customers to it.\n`n` counts distinct mentions per (driver, category); `pct` = n / sum of n in the same driver.\nThe quote is the opinion's `evidence` from the mention with the highest `confidence`; mentions with a\nlink come first, so a reason has no link only when none of its mentions has one.\nGlobal filters apply, except `brands` (the screen shows one operator at a time).",
+        "description": "Distribution of the reasons (categories) per driver for one operator, each with a real quote (§8).\n\nAll four lists read opinions about `brand` (§6, the convention of prompt v2): PUSH = any complaint or bad\nexperience, which is not an intention to leave; STAY = satisfaction of its own customers; PULL = a positive\nreason to choose it; BARRIER = what stops someone from leaving it or from moving to it.\nWho says they leave is in `leaving`, read from `churn_intent` and `migration_from` (§8, % churn).\n`n` counts distinct mentions per (driver, category); `pct` = n / sum of n in the same driver.\nThe quote is the opinion's `evidence` from the mention with the highest `confidence`; mentions with a\nlink come first, so a reason has no link only when none of its mentions has one.\nGlobal filters apply, except `brands` (the screen shows one operator at a time).",
         "operationId": "retention_api_retention_get",
         "parameters": [
           {

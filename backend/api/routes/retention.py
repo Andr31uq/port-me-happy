@@ -1,4 +1,4 @@
-"""GET /api/retention - why customers stay with, leave or join one operator (PRD §6.3)."""
+"""GET /api/retention - who leaves one operator, what people complain about, praise and choose (PRD §6.3)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from .. import config
-from ..deps import Conn, FiltersDep, check_choice, iso_z
+from ..deps import Conn, FiltersDep, check_choice, iso_z, leaving_clause
 
 router = APIRouter()
 
@@ -28,10 +28,21 @@ class Reason(BaseModel):
     created_at_estimated: bool
 
 
+class Leaving(BaseModel):
+    """Declared intent to leave the operator (`churn_intent`, `migration_from`), not complaints about it."""
+
+    n: int  # mentions in which the operator is the one being left; the numerator of % churn
+    pct: float | None  # percent of the operator's mentions, 0..100; null without mentions
+    considering_n: int  # thinks about it
+    decided_n: int  # has decided
+    done_n: int  # has already left
+
+
 class Retention(BaseModel):
     brand: str
     label: str
     n: int  # relevant mentions with at least one opinion about the brand
+    leaving: Leaving
     stay: list[Reason]
     push: list[Reason]
     pull: list[Reason]
@@ -51,8 +62,10 @@ def retention(
 ) -> Retention:
     """Distribution of the reasons (categories) per driver for one operator, each with a real quote (§8).
 
-    All four lists read opinions about `brand`: STAY = why its customers stay, PUSH = why they leave,
-    BARRIER = what keeps them from leaving, PULL = what attracts other operators' customers to it.
+    All four lists read opinions about `brand` (§6, the convention of prompt v2): PUSH = any complaint or bad
+    experience, which is not an intention to leave; STAY = satisfaction of its own customers; PULL = a positive
+    reason to choose it; BARRIER = what stops someone from leaving it or from moving to it.
+    Who says they leave is in `leaving`, read from `churn_intent` and `migration_from` (§8, % churn).
     `n` counts distinct mentions per (driver, category); `pct` = n / sum of n in the same driver.
     The quote is the opinion's `evidence` from the mention with the highest `confidence`; mentions with a
     link come first, so a reason has no link only when none of its mentions has one.
@@ -64,6 +77,17 @@ def retention(
     params = [brand, *params]
 
     total = conn.execute(f"SELECT COUNT(DISTINCT o.mention_id) FROM v_opinions o WHERE {where}", params).fetchone()[0]
+    leaving_sql, leaving_params = leaving_clause("o.mention_id", brand)
+    intents = {
+        r["churn_intent"]: r["n"]
+        for r in conn.execute(
+            f"""SELECT m.churn_intent, COUNT(DISTINCT o.mention_id) AS n
+                FROM v_opinions o JOIN v_mentions m ON m.id = o.mention_id
+                WHERE {where} AND {leaving_sql} GROUP BY m.churn_intent""",
+            [*params, *leaving_params],
+        )
+    }
+    leaving_n = sum(intents.values())
     marks = ",".join("?" * len(REASON_DRIVERS))
     counts = conn.execute(
         f"""SELECT o.driver, o.category, COUNT(DISTINCT o.mention_id) AS n
@@ -121,6 +145,13 @@ def retention(
         brand=brand,
         label=config.brands()[brand]["label"],
         n=total,
+        leaving=Leaving(
+            n=leaving_n,
+            pct=round(100 * leaving_n / total, 1) if total else None,
+            considering_n=intents.get("considering", 0),
+            decided_n=intents.get("decided", 0),
+            done_n=intents.get("done", 0),
+        ),
         stay=lists["STAY"],
         push=lists["PUSH"],
         pull=lists["PULL"],
