@@ -84,8 +84,8 @@ Un radar care colectează **automat** mențiuni reale din 8 surse și extrage di
 - [x] Monorepo + `.gitignore` + `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile` *(fișierele Docker sunt scrise, dar nerulate: RISKS R-28)*
 - [x] Template-ul Efferd `dashboard-3` în `/frontend` (TypeScript), pornește nativ *(pornirea în container se verifică pe PC-ul de acasă: RISKS R-28)*
 - [x] `backend/db/schema.sql` + `models.py` + `db.py`; `config/brands.yaml`, `taxonomy.yaml`, `market.yaml`, `geo_ro.yaml`
-- [ ] `.env` cu cheile Anthropic, Apify și YouTube *(lipsește: RISKS R-31)*; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone *(pornit)*
-- [ ] Agenții sunt porniți cu: „Citește CLAUDE.md și docs/, lucrează doar în lane-ul tău, începe cu Faza 1”
+- [ ] `.env` cu cheile Anthropic, Apify și YouTube *(fișierul există, cheile lipsesc: RISKS R-31)*; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone *(pornit)*
+- [x] Agenții sunt porniți cu: „Citește CLAUDE.md și docs/, lucrează doar în lane-ul tău, începe cu Faza 1” *(mie 15:50, cu brief complet pe agent)*
 
 ### Faza 1 — Primul flux cap-coadă (miercuri 14:45–19:00)
 - [ ] **L1:** interfața Collector + runner; YouTube; Reddit (Apify); Trustpilot (Apify)

@@ -47,7 +47,7 @@
 | R-28 | 🔴 | Laptopul de lucru nu are Docker sau WSL: `docker-compose.yml` și Dockerfile-urile sunt scrise, dar **nerulate**. Necunoscute: `package-lock.json` generat pe Windows și folosit de `npm ci` pe Linux; SQLite WAL pe un volum montat | Poarta de pornire e cea nativă. Docker se verifică pe PC-ul de acasă, pe o clonă curată (task 3.6), cât mai devreme. Dacă nu pornește până joi 12:00, demo-ul rulează nativ |
 | R-29 | 🟡 | Template-ul Efferd are licență restrictivă, iar snapshot-urile conțin text real din surse | Repo privat |
 | R-30 | 🟠 | Plafonul Apify e 10 $: nu ajunge pentru toate sursele plătite | Ordinea Google Maps → Reddit → Trustpilot; volumul vine din YouTube, Softpedia și Brand24; Facebook și Instagram sunt primele tăiate; fiecare rulare are `maxItems` |
-| R-31 | 🔴 | `.env` lipsește: fără chei nu pornește colectarea și analiza | `scripts/check_env.py` arată numele cheilor lipsă; `YOUTUBE_API_KEY` e prima necesară; până atunci se lucrează la ce nu cere chei (API, UI, teste pe fișiere salvate) |
+| R-31 | 🔴 | Cheile lipsesc din `.env` (`YOUTUBE_API_KEY`, `ANTHROPIC_API_KEY`, `APIFY_TOKEN`): fără ele nu pornesc colectarea prin API și analiza | `.env` există local, cu `AUTHOR_HASH_SALT` generat; `scripts/check_env.py` arată numele cheilor lipsă; `YOUTUBE_API_KEY` e prima necesară; până atunci se lucrează la ce nu cere chei (Softpedia, API, UI, teste cu client fals). Aceeași sare trebuie folosită pe orice altă mașină, altfel hash-urile de autor nu se mai potrivesc |
 | R-32 | 🔴 | Faza 0 a durat mai mult decât în calendar; rulările lungi nu pot sta pe laptop peste noapte | Calendarul e orientativ; colectarea mare și analiza completă rulează pe PC-ul de acasă sau în cloud; dacă nu ne încadrăm, orchestratorul propune ce tăiem |
 | R-33 | 🟠 | Actorii Apify pentru Facebook și Instagram cer URL-uri de postări, nu cuvinte-cheie | URL-urile paginilor oficiale stau în `sources.yaml`; sursele acestea se fac doar dacă rămâne buget (R-30) |
 | R-36 | 🔴 | Demo-ul offline încarcă ceva de pe internet (fonturi, hărți, CDN) | Fonturi din pachetul local `geist`, GeoJSON local, fără CDN; test cu rețeaua oprită la snapshot-ul final |
@@ -101,6 +101,10 @@
 - [mie 14:58] Începem local; continuarea pe altă mașină se face din repo și din `docs/ORCHESTRATOR.md` (R-41) · orchestrator
 - [mie 15:22] Poarta Fazei 0 trecută nativ: `api` (`/api/health` 200), `worker` (heartbeat) și `web` (build de producție + `next start`) pornesc; 22 de teste trec · orchestrator
 - [mie 15:22] Fonturile Google din template înlocuite cu pachetul local `geist` (R-36) · orchestrator
+- [mie 15:50] Cheile încă lipsesc → grupul 1A pornește cu tot ce nu cere chei: Softpedia e adusă din Faza 2 în 1A (singura sursă verificabilă live fără cheie); YouTube și analiza se scriu și se testează cu clienți falși, verificarea live vine odată cu cheile · orchestrator
+- [mie 15:50] `.env` creat local din `.env.example`, cu `AUTHOR_HASH_SALT` generat aleator (valoarea nu a fost afișată nicăieri); Andrei completează doar cele trei chei (R-31) · orchestrator
+- [mie 15:50] Convenții comune API–frontend fixate în ARHITECTURE §10 (numele filtrelor, `n` + `null`, 422, timp UTC); `/overview` primește și blocul `totals` (colectate, candidate, analizate, relevante) · orchestrator
+- [mie 15:50] Cât rulează patru agenți în paralel, aceștia nu editează `docs/`: cererile și bugurile vin în raportul lor, iar orchestratorul le trece aici (evită editări concurente pe același fișier, R-19) · orchestrator
 
 ## 6. Cereri între lane-uri
 <!-- Format: [zi oră] [Lane X → Lane Y] cererea · status -->

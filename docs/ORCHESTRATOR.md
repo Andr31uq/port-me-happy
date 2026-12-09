@@ -6,7 +6,7 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 15:40 · **Faza:** 0 încheiată, urmează Faza 1 (grupul 1A) · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 15:50 · **Faza:** 1, grupul 1A în lucru (patru agenți lansați) · **Planul:** aprobat de Andrei (mie 09.12)
 
 | Task | Stare |
 |---|---|
@@ -20,11 +20,22 @@
 | 0.8 Schelete minime (`/api/health`, worker, scripturi) + `.claude/agents/*.md` | gata; `collect.py`, `analyze.py`, `gold_eval.py`, `snapshot.py` sunt schelete care ies cu codul 2 |
 | 0.9 🚩 Poarta: stack-ul pornește nativ, push, raport Faza 0 | gata (mie 15:22): `api`, `worker` și `web` pornesc nativ |
 
-**Ce nu e făcut:** Docker nu a fost rulat nicăieri (R-28) · `.env` lipsește (R-31) · niciun agent de lane nu a fost lansat · nicio mențiune colectată.
+**Grupul 1A (lansat mie 15:50, fără chei API):**
 
-**Stare pe mașina de lucru (laptop):** `scripts/check_env.py` arată toate cheile lipsă. Definițiile din `.claude/agents/` se încarcă la următoarea pornire a sesiunii; până atunci agenții se lansează ca `general-purpose`, cu modelul, efortul și regulile din definiție puse în brief (R-38).
+| Agent | Ce are de făcut în această rundă | Stare |
+|---|---|---|
+| collector | 1.1 (interfață, runner, `collect.py`, pre-filtru, `sources.yaml`) → Softpedia cu probă live de cel mult 50 de postări → YouTube doar cod și teste | în lucru |
+| analyst | 1.5 (prompt v1, `extract.py`, `analyze.py` cu `--estimate`, eșantionare gold), teste cu client fals, fără apeluri live | în lucru |
+| api-builder | 1.9 (filtre comune, `/overview` cu `totals`, `/matrix`, `/market`, `/mentions`, `openapi.json`) | în lucru |
+| ui-builder | 1.10 (navigație, filtre globale în URL, doar tema întunecată, conținutul demonstrativ șters, pagini-schelet, client de API); 1.11 după `gen:types` | în lucru |
 
-**Aștept de la Andrei:** `.env` cu `YOUTUBE_API_KEY` (prima necesară), `ANTHROPIC_API_KEY`, `APIFY_TOKEN`, `AUTHOR_HASH_SALT` · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane) · opțional 10 GB liberi pe C: pentru Docker.
+Rămân pentru runda următoare a colectorului: worker-ul, clientul Apify, Reddit, Trustpilot (1.3).
+
+**Ce nu e făcut:** Docker nu a fost rulat nicăieri (R-28) · cele trei chei lipsesc din `.env` (R-31) · nicio livrare de lane acceptată încă · niciun apel live la YouTube, Apify sau Claude.
+
+**Stare pe mașina de lucru (laptop):** `.env` există, cu `AUTHOR_HASH_SALT` generat; `scripts/check_env.py` arată lipsă doar `YOUTUBE_API_KEY`, `ANTHROPIC_API_KEY`, `APIFY_TOKEN`. Definițiile din `.claude/agents/` se încarcă la următoarea pornire a sesiunii; până atunci agenții se lansează ca `general-purpose`, cu modelul și efortul din definiție și cu trimitere la fișierul de definiție în brief (R-38). Cât rulează mai mulți agenți în paralel, ei nu editează `docs/`: cererile și bugurile vin în raport.
+
+**Aștept de la Andrei:** cele trei chei completate în `.env`-ul existent: `YOUTUBE_API_KEY` (prima necesară), `ANTHROPIC_API_KEY`, `APIFY_TOKEN` · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane) · opțional 10 GB liberi pe C: pentru Docker.
 
 ## 2. Cum continui pe altă mașină (PC acasă / cloud)
 1. `git clone https://github.com/Andr31uq/port-me-happy` (repo **privat**) sau `git pull`.

@@ -339,7 +339,7 @@ Costul fiecărui apel intră în `llm_usage` cu `purpose='chat'`, iar ruta refuz
 ## 10. API (FastAPI, prefix `/api`)
 | Metodă | Rută | Răspuns |
 |---|---|---|
-| GET | `/overview?from&to&brands&sources` | KPI per brand (volum, sentiment, % churn, SoV, zgomot / 1M clienți), trend, subiecte în creștere |
+| GET | `/overview?from&to&brands&sources` | KPI per brand (volum, sentiment, % churn, SoV, zgomot / 1M clienți), trend, subiecte în creștere; `totals` cu `collected`, `candidates`, `analyzed`, `relevant` (starea bazei, cu aceleași filtre de perioadă și sursă) |
 | GET | `/matrix?from&to` | `[{brand, category, avg_sentiment, n}]` |
 | GET | `/retention?brand` | `{stay[], push[], pull[], barrier[]}`, fiecare cu `{category, pct, n, quote, url}` |
 | GET | `/migrations?from&to` | `{nodes[], links[{source, target, value, top_reason}]}` |
@@ -354,6 +354,13 @@ Costul fiecărui apel intră în `llm_usage` cu `purpose='chat'`, iar ruta refuz
 | GET | `/health` | `{status, demo_mode, mentions, analyzed}` (există din Faza 0) |
 
 API-ul nu apelează colectorii și nu rulează analiza: doar citește și scrie în cele trei tabele tehnice din §5.
+
+**Convenții comune pentru API și frontend.**
+- **Filtrele globale** au aceleași nume în URL-ul paginii și în query-ul API: `from` și `to` (zile calendaristice `YYYY-MM-DD`, UTC, ambele incluse; lipsă = fără limită), `brands` și `sources` (liste separate prin virgulă, cu id-urile din `brands.yaml` și din `models.SOURCES`; lipsă = toate), `county` (codul județului din `geo_ro.yaml`, de exemplu `BC`; lipsă = toată țara). Rutele de agregare acceptă toate filtrele, chiar dacă tabelul de mai sus arată doar o parte.
+- **Brandurile din KPI-uri** sunt `orange`, `yoxo`, `digi` și `vodafone`, raportate separat; răspunsul include și `parent`, ca interfața să poată grupa YOXO sub Orange. `telekom` (legacy) apare doar în `/migrations` și în `/mentions`.
+- **Fără date:** orice agregat vine cu `n`; o valoare care nu se poate calcula e `null`, nu 0, iar listele sunt goale. Baza de date goală înseamnă răspuns 200.
+- **Timpul** circulă ca ISO 8601 UTC (cu `Z`); conversia în Europe/Bucharest se face în interfață.
+- Un parametru invalid (brand necunoscut, dată greșită) primește 422.
 
 ## 11. Frontend (TypeScript)
 | Ecran | Rută |
