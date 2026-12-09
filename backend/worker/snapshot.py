@@ -98,6 +98,8 @@ def read_latest(snapshots_dir: Path) -> dict:
 _MENTION_TABLES = ("opinions", "analyses", "gold_labels", "eval_predictions")
 _SOURCE_TABLES = ("collection_runs", "collect_requests")
 _NEEDLE_SAMPLE = 50
+_QUOTE_HEAD_CHARS = 60  # a quote in a cached answer is recognised by the first characters of the mention text
+_QUOTE_MIN_CHARS = 25
 _BUSY_TIMEOUT_S = 5.0  # how long the import waits for another process before it gives up
 
 
@@ -109,8 +111,15 @@ def _drop_sources(conn: sqlite3.Connection, sources: Sequence[str]) -> dict[str,
         r[0]: int(r[1])
         for r in conn.execute(f"SELECT source, COUNT(*) FROM raw_mentions WHERE source IN ({marks}) GROUP BY 1", sources)
     }
-    ids = {r[0] for r in conn.execute(in_sources, sources)}
+    gone = conn.execute(f"SELECT id, url, text FROM raw_mentions WHERE source IN ({marks})", sources).fetchall()
+    ids = {r[0] for r in gone}
     tables = set(_table_counts(conn))
+    if "ask_cache" in tables and gone:  # a cached chat answer that quotes a removed mention goes as well
+        marks_of = [m for row in gone for m in _quote_marks(*row)]
+        for key, question, response in conn.execute("SELECT question_norm, question, response_json FROM ask_cache").fetchall():
+            haystack = f"{question}\n{response}"
+            if any(m in haystack for m in marks_of):
+                conn.execute("DELETE FROM ask_cache WHERE question_norm = ?", (key,))
     for table in _MENTION_TABLES:
         if table in tables:
             conn.execute(f"DELETE FROM {table} WHERE mention_id IN ({in_sources})", sources)
@@ -125,8 +134,22 @@ def _drop_sources(conn: sqlite3.Connection, sources: Sequence[str]) -> dict[str,
     for table in _SOURCE_TABLES:
         if table in tables:
             conn.execute(f"DELETE FROM {table} WHERE source IN ({marks})", sources)
+    # a kept mention can be the duplicate of a removed one: the pointer would name a row that is gone
+    conn.execute(f"UPDATE raw_mentions SET duplicate_of = NULL WHERE duplicate_of IN ({in_sources})", sources)
     conn.execute(f"DELETE FROM raw_mentions WHERE source IN ({marks})", sources)
     return removed
+
+
+def _quote_marks(mention_id: str, url: str | None, text: str | None) -> list[str]:
+    """How a mention can show up inside a cached answer: its id, its URL, the start of its text
+    (plain and as JSON escapes it)."""
+    marks = [mention_id]
+    if url:
+        marks.append(url)
+    head = (text or "")[:_QUOTE_HEAD_CHARS]
+    if len(head) >= _QUOTE_MIN_CHARS:
+        marks += [head, json.dumps(head)[1:-1], json.dumps(head, ensure_ascii=False)[1:-1]]
+    return marks
 
 
 def _needles(conn: sqlite3.Connection, sources: Sequence[str]) -> list[bytes]:
@@ -360,8 +383,10 @@ def import_snapshot(
                     row = old_conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
                 finally:
                     old_conn.close()
-            except sqlite3.OperationalError:
-                raise in_use from None
+            except sqlite3.OperationalError as exc:
+                if "lock" in str(exc).lower() or "busy" in str(exc).lower():
+                    raise in_use from None
+                raise SnapshotError(f"cannot open {db_path} before replacing it: {exc}. Nothing was changed.") from None
             except sqlite3.DatabaseError:  # not a readable database: nothing in it to protect
                 logger.warning("could not checkpoint %s before the move", db_path)
             else:

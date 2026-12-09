@@ -466,3 +466,53 @@ def test_import_stops_when_another_connection_still_reads_the_database(seeded, c
         reader.close()
     assert not list(db_path.parent.glob("*.bak-*")) and not list(db_path.parent.glob(".import-*"))
     assert conn.execute("SELECT COUNT(*) FROM raw_mentions").fetchone()[0] == 4  # nothing moved, nothing lost
+
+
+def test_cached_chat_answers_that_quote_a_paused_source_are_left_out(seeded, conn):
+    db_path, snaps = seeded
+    mid = _seed_paused(conn)
+    quote = f"Digi fibra {PAUSED_TEXT}"
+    rows = [
+        ("by text", json.dumps({"answer": "a", "quotes": [{"text": quote}]})),
+        ("by id", json.dumps({"answer": "b", "rows": [[mid, 1]]})),
+        ("by url", json.dumps({"answer": "c", "quotes": [{"url": "https://forum.example/PAUSED-URL-9"}]})),
+        ("kept", json.dumps({"answer": "Orange mention number 0", "quotes": []})),
+    ]
+    for question, response in rows:
+        conn.execute(
+            "INSERT INTO ask_cache (question_norm, question, response_json, created_at) VALUES (?, ?, ?, '2026-12-09T12:00:00Z')",
+            (question, question, response),
+        )
+    conn.commit()
+    result = _export(db_path, snaps, exclude_sources=["softpedia"])
+    assert PAUSED_TEXT.encode() not in result.path.read_bytes()
+    ro = db.connect(result.path, read_only=True)
+    try:
+        assert [r[0] for r in ro.execute("SELECT question FROM ask_cache")] == ["kept"]
+    finally:
+        ro.close()
+    assert conn.execute("SELECT COUNT(*) FROM ask_cache").fetchone()[0] == 4  # the live database is not touched
+
+
+def test_a_kept_duplicate_of_a_paused_mention_loses_its_pointer(seeded, conn):
+    db_path, snaps = seeded
+    mid = _seed_paused(conn)
+    conn.execute("UPDATE raw_mentions SET duplicate_of = ? WHERE external_id = 's1'", (mid,))
+    conn.commit()
+    result = _export(db_path, snaps, exclude_sources=["softpedia"])  # used to stop: the id was still in the file
+    ro = db.connect(result.path, read_only=True)
+    try:
+        assert ro.execute("SELECT COUNT(*) FROM raw_mentions WHERE duplicate_of IS NOT NULL").fetchone()[0] == 0
+        assert ro.execute("SELECT COUNT(*) FROM raw_mentions").fetchone()[0] == 3
+    finally:
+        ro.close()
+    assert mid.encode() not in result.path.read_bytes()
+
+
+def test_the_final_check_stops_an_export_that_did_not_remove_a_paused_source(seeded, conn, monkeypatch):
+    db_path, snaps = seeded
+    _seed_paused(conn)
+    monkeypatch.setattr(snapshot, "_drop_sources", lambda conn, sources: {})
+    with pytest.raises(snapshot.SnapshotError, match="still readable|paused source"):
+        _export(db_path, snaps, exclude_sources=["softpedia"])
+    assert not snaps.exists() or not list(snaps.glob("voc_*.db"))
