@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+# raw downloads used only by config/geo/build_geo.py
+config/geo/source/
