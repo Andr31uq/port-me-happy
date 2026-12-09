@@ -1,0 +1,17 @@
+{
+  "file": "voc_20261209T175829Z.db",
+  "created_at": "2026-12-09T17:58:29Z",
+  "counts": {
+    "alerts": 0,
+    "analyses": 706,
+    "ask_cache": 4,
+    "collect_requests": 0,
+    "collection_runs": 12,
+    "eval_predictions": 0,
+    "gold_labels": 0,
+    "llm_usage": 61,
+    "opinions": 593,
+    "raw_mentions": 6441
+  },
+  "excluded_sources": []
+}

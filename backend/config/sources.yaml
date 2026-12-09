@@ -25,24 +25,38 @@ sources:
     since_days: 365
     region_code: RO
     relevance_language: ro
-    # Each query costs 100 quota units per page of results. 12 queries = 1,200 units of the 10,000/day.
+    # Each query costs 100 quota units per page of results. 24 queries = 2,400 units of the 10,000/day
+    # if a run goes through all of them (a run stops at its `--limit`, so small runs search only the first).
+    # "yoxo orange" was replaced after the first live run: it returned Orange Morocco videos (Arabic comments).
     queries:
-      - orange romania
-      - orange abonament
-      - yoxo orange
-      - digi mobil
-      - digi rcs rds
-      - digi internet
-      - vodafone romania
-      - vodafone abonament
-      - portare orange digi vodafone
+      - orange romania pareri
+      - digi mobil pareri
+      - vodafone romania pareri
+      - yoxo romania
+      - portare numar orange digi vodafone
       - telekom preluat vodafone digi
       - cel mai bun operator mobil romania
       - semnal retea orange digi vodafone
+      - orange abonament
+      - digi rcs rds
+      - vodafone abonament
+      - digi internet fibra
+      - orange fibra internet
+      - vodafone internet fix
+      - cel mai bun abonament mobil romania
+      - renunt la orange
+      - renunt la vodafone
+      - trec la digi
+      - yoxo abonament pareri
+      - orange prepay cartela
+      - digi mobil semnal acoperire
+      - vodafone 5g romania
+      - orange 5g romania
+      - telekom romania mobile clienti vodafone
     max_search_pages: 1        # pages of 50 results per query (100 units each)
     results_per_page: 25       # videos per query page
     max_comment_pages_per_video: 3   # 100 threads per page, 1 unit each
-    max_videos: 120            # hard cap on videos opened per run
+    max_videos: 400            # hard cap on videos opened per run; worst case of a full run: 24 x 100 + 400 x 3 = 3,600 units
     refresh_limit: 100         # items brought by one "Refresh live"
     daily_quota_units: 10000
     quota_reserve_units: 500   # never spend the last units of the day
@@ -63,10 +77,8 @@ sources:
   # Tier 2 — own scraper over the public forum. robots.txt is read and obeyed; <= 1 request / 2 s.
   # Sections are the operator sub-forums found on https://forum.softpedia.com/ (Networking > Telecom).
   softpedia:
-    enabled: false
-    # Stopped until Andrei decides how robots.txt is read (docs/RISKS.md R-43). `paused` makes
-    # get_collector() refuse the source for every caller (collect.py --source, --all, worker).
-    paused: "docs/RISKS.md R-43: colectarea de pe Softpedia asteapta decizia lui Andrei"
+    enabled: true
+    # Resumed by Andrei on 2026-12-09 (R-43) on conditions: robots.txt fetched and obeyed every run, <= 1 request / 2 s, identifiable UA without a personal address (R-45), Cloudflare never bypassed (R-44: one retry after 10 s, stop after 3 consecutive failures), moderate volume, author only as a hash, short quotes with a link back.
     tier: 2
     since_days: 365
     base_url: https://forum.softpedia.com

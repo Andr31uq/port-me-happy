@@ -22,7 +22,10 @@ from settings import settings
 
 logger = logging.getLogger("collectors.runner")
 
-COMMIT_EVERY = 50
+# Commit after every mention. A collector waits on the network between two mentions; with a larger batch the
+# write transaction stayed open during that wait and other writers (a second collection, the analysis, a
+# maintenance script) failed with "database is locked" (first seen on 2026-12-09 with two processes writing).
+COMMIT_EVERY = 1
 
 
 @dataclass

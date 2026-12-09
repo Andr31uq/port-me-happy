@@ -10,8 +10,10 @@ Romania only: `regionCode=RO`, `relevanceLanguage=ro`. The comment author is pas
 
 from __future__ import annotations
 
+import html
 import json
 import logging
+import re
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from typing import Any
@@ -27,6 +29,35 @@ SEARCH_COST = 100
 COMMENTS_COST = 1
 # Author fields never stored, not even in raw_json (CLAUDE.md rule 4).
 _AUTHOR_FIELDS = ("authorDisplayName", "authorProfileImageUrl", "authorChannelUrl", "authorChannelId")
+
+
+# Letters of scripts that are not used for Romanian (Cyrillic, Hebrew, Arabic, Indic, Thai, CJK, Hangul).
+_FOREIGN_SCRIPT = re.compile(
+    "[\u0400-\u052F\u0590-\u08FF\u0900-\u0DFF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]"
+)
+# A reply starts with the handle of the person it answers ("@name text", sometimes glued: "@name123Text").
+_INVISIBLE = "\u200b-\u200d\ufeff"  # zero-width space / joiners, BOM
+_LEADING_HANDLES = re.compile(rf"^(?:[\s{_INVISIBLE}]*@\S+)+[\s{_INVISIBLE}]*")
+_ZERO_WIDTH = re.compile(f"[{_INVISIBLE}]")
+
+
+def is_foreign_title(title: str) -> bool:
+    """True for a video titled in a non-Latin script: its comments are not Romanian.
+
+    The search is restricted to region RO and language ro, yet "yoxo orange" also returns Orange Morocco
+    (first live run: 240 of 500 comments were Arabic). Skipping the video saves its quota and its share of
+    the limit; the language pre-filter still decides on every comment that is collected.
+    """
+    return len(_FOREIGN_SCRIPT.findall(title or "")) >= 2
+
+
+def clean_comment_text(text: str) -> str:
+    """Comment text without the leading @handle(s) of the people it replies to, and without zero-width marks.
+
+    Handles are user names (CLAUDE.md rule 4). When YouTube glues the handle to the first word, that word goes
+    with it: there is no way to tell where the handle ends.
+    """
+    return _ZERO_WIDTH.sub("", _LEADING_HANDLES.sub("", text or "")).strip()
 
 
 class QuotaExhausted(Exception):
@@ -132,8 +163,12 @@ class YouTubeCollector:
                 video_id = (item.get("id") or {}).get("videoId")
                 if not video_id or video_id in seen:
                     continue
+                title = html.unescape((item.get("snippet") or {}).get("title", ""))  # search titles are HTML-escaped
+                if is_foreign_title(title):
+                    logger.info("video %s skipped: title in a non-Latin script", video_id)
+                    continue
                 seen.add(video_id)
-                yield {"id": video_id, "title": (item.get("snippet") or {}).get("title", "")}
+                yield {"id": video_id, "title": title}
             token = page.get("nextPageToken")
             if not token:
                 return
@@ -188,6 +223,7 @@ class YouTubeCollector:
     ) -> RawMention | None:
         snippet = comment.get("snippet") or {}
         comment_id, text, published = comment.get("id"), snippet.get("textDisplay"), snippet.get("publishedAt")
+        text = clean_comment_text(text) if isinstance(text, str) else text
         if not (comment_id and text and published):
             return None
         created = _parse_time(published)

@@ -160,7 +160,7 @@ def test_window_of_created_at_is_reported(conn):
 def test_registry_and_sources_yaml():
     cfg = base.load_sources_config()
     assert "youtube" in base.enabled_sources()
-    assert "softpedia" not in base.enabled_sources()  # paused, RISKS R-43
+    assert "softpedia" in base.enabled_sources()  # resumed 2026-12-09, RISKS R-43
     assert set(base.implemented_sources()) >= {"youtube", "softpedia", "reddit", "trustpilot"}
     assert base.source_config("softpedia")["min_interval_seconds"] >= 2
     with pytest.raises(base.CollectorUnavailable, match="not implemented"):
@@ -214,5 +214,7 @@ def test_a_source_error_that_quotes_the_api_key_is_stored_and_reported_without_i
     assert "search?key=***" in stored
 
 
-def test_softpedia_is_the_paused_source():
-    assert base.paused_sources() == ["softpedia"]
+def test_softpedia_is_resumed_and_no_source_is_paused():
+    # Andrei resumed Softpedia on 2026-12-09 (R-43); the `paused` mechanism itself is tested with own configs
+    assert base.paused_sources() == []
+    assert base.source_config("softpedia")["enabled"] is True
