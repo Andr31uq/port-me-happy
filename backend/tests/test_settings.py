@@ -85,3 +85,12 @@ def test_log_filter_redacts_message_arguments_and_traceback(monkeypatch):
     assert "AIzaSy-logged-key" not in line
     assert "search failed: request to https://api.example/search?key=*** failed" in line
     assert "RuntimeError" in line  # the traceback is still there, cleaned
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-1"])
+def test_budgets_must_be_finite_and_not_negative(monkeypatch, value):
+    from pydantic import ValidationError
+
+    monkeypatch.setenv("APIFY_BUDGET_USD", value)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

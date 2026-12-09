@@ -67,9 +67,10 @@ class Settings(BaseSettings):
     price_cache_read_per_mtok_sonnet: float | None = None
 
     # --- budgets ---
-    analysis_budget_usd: float = 70.0
-    chat_budget_usd: float = 10.0
-    apify_budget_usd: float = 10.0
+    # finite and non-negative: a NaN cap would switch every budget check off (comparisons with NaN are false)
+    analysis_budget_usd: float = Field(default=70.0, ge=0, allow_inf_nan=False)
+    chat_budget_usd: float = Field(default=10.0, ge=0, allow_inf_nan=False)
+    apify_budget_usd: float = Field(default=10.0, ge=0, allow_inf_nan=False)
 
     # --- storage / modes ---
     db_path: Path = REPO_ROOT / "data" / "voc.db"
