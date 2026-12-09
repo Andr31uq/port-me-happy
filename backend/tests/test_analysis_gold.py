@@ -66,3 +66,10 @@ def test_csv_has_empty_label_columns(conn, tmp_path):
         assert all(r[field] == "" for r in rows)
     assert all(r["mention_id"] and r["text"] for r in rows)
     assert "raw_json" not in rows[0] and "author_hash" not in rows[0]
+
+
+def test_sample_leaves_out_excluded_sources(conn):
+    seed_mentions(conn)
+    sample = gold.sample_gold(conn, n=500, exclude_sources=["softpedia"])
+    assert len(sample) == 38
+    assert "softpedia" not in {r["source"] for r in sample}

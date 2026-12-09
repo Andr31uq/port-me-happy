@@ -212,3 +212,7 @@ def test_a_source_error_that_quotes_the_api_key_is_stored_and_reported_without_i
     stored = conn.execute("SELECT error FROM collection_runs").fetchone()[0]
     assert "AIzaSy" not in summary.error and "AIzaSy" not in stored and "AIzaSy" not in str(summary)
     assert "search?key=***" in stored
+
+
+def test_softpedia_is_the_paused_source():
+    assert base.paused_sources() == ["softpedia"]

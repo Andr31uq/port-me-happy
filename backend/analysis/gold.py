@@ -17,7 +17,7 @@ import sqlite3
 from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import yaml
 
@@ -90,12 +90,19 @@ def _allocate(sizes: dict[str, int], n: int) -> dict[str, int]:
     return {k: alloc[k] + extra[k] for k in sizes}
 
 
-def sample_gold(conn: sqlite3.Connection, n: int = 150, seed: int = 20261210) -> list[dict[str, Any]]:
-    """Stratified sample of candidate mentions (pending or analyzed; not skipped/duplicates)."""
+def sample_gold(
+    conn: sqlite3.Connection, n: int = 150, seed: int = 20261210, exclude_sources: Sequence[str] = ()
+) -> list[dict[str, Any]]:
+    """Stratified sample of candidate mentions (pending or analyzed; not skipped/duplicates).
+
+    `exclude_sources`: sources whose texts must not leave the local database (the CSV is committed)."""
+    excluded = list(exclude_sources)
     rows = conn.execute(
-        """SELECT id, source, url, parent_title, text, brand_hint FROM raw_mentions
+        f"""SELECT id, source, url, parent_title, text, brand_hint FROM raw_mentions
            WHERE is_candidate = 1 AND analysis_status IN ('pending', 'done', 'failed')
-           ORDER BY id"""
+             AND source NOT IN ({",".join("?" * len(excluded)) or "''"})
+           ORDER BY id""",
+        excluded,
     ).fetchall()
     strata: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:

@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 from analysis import extract, gold, gold_eval, prompt
+from collectors import base as collectors_base
 from db import db
 from settings import MissingSettingError, settings
 
@@ -63,9 +64,13 @@ def export_sample(args: argparse.Namespace) -> int:
         return 1
     conn = db.connect(settings.db_path, read_only=True)
     try:
-        rows = gold.sample_gold(conn, args.export_sample, args.seed)
+        # the CSV is committed, so texts from a paused source stay out of it (docs/RISKS.md R-43)
+        paused = collectors_base.paused_sources()
+        rows = gold.sample_gold(conn, args.export_sample, args.seed, exclude_sources=paused)
     finally:
         conn.close()
+    if paused:
+        print(f"left out (paused in sources.yaml): {', '.join(paused)}")
     if not rows:
         print("No candidate mentions in the database yet; nothing to export.")
         return 0

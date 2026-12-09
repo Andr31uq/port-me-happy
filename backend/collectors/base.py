@@ -86,3 +86,10 @@ def source_config(source: str) -> dict[str, Any]:
 def enabled_sources() -> list[str]:
     cfg = load_sources_config()
     return [name for name, block in (cfg.get("sources") or {}).items() if block.get("enabled")]
+
+
+def paused_sources() -> list[str]:
+    """Sources with a `paused` reason in sources.yaml. They are not collected, and what was already collected
+    from them stays in the local database only: it is left out of snapshots and of the gold sample."""
+    cfg = load_sources_config()
+    return [name for name, block in (cfg.get("sources") or {}).items() if block.get("paused")]
