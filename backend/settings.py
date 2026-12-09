@@ -10,7 +10,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -29,11 +29,19 @@ class Settings(BaseSettings):
     )
 
     # --- keys ---
-    anthropic_api_key: SecretStr | None = None
+    # PMH_ANTHROPIC_API_KEY is a second name for the same key, for shells that already carry their own
+    # ANTHROPIC_* variables (a Claude Code session): there the plain name could be read by the wrong program.
+    anthropic_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("anthropic_api_key", "pmh_anthropic_api_key")
+    )
     apify_token: SecretStr | None = None
     youtube_api_key: SecretStr | None = None
     brand24_api_key: SecretStr | None = None
     author_hash_salt: SecretStr | None = None
+
+    # Where Claude calls go. Passed to the SDK explicitly, so an ANTHROPIC_BASE_URL left in the shell by
+    # another tool (a Claude Code session sets one for itself) cannot redirect our calls and our key.
+    claude_api_base_url: str = "https://api.anthropic.com"
 
     # --- models (CLAUDE.md rule 8: read from .env, never hardcoded) ---
     extract_model: str | None = None
