@@ -1,0 +1,201 @@
+"use client";
+
+import { useRef } from "react";
+
+import { MentionsSheet, useMentionsSheet } from "@/components/mentions-sheet";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { CountyMap, type CountyStats } from "@/components/viz/county-map";
+import type { CountyShape } from "@/components/viz/county-shapes";
+import { BRAND_OPTIONS } from "@/lib/filters";
+import { formatInteger, formatPercent, formatSentiment, isSmallSample } from "@/lib/format";
+import { brandColor, brandLabel, categoryLabel, countyLabel } from "@/lib/labels";
+import { useGlobalFilters } from "@/lib/use-filters";
+import { cn } from "@/lib/utils";
+import type { components } from "@/types/api";
+
+type Geo = components["schemas"]["Geo"];
+type BrandProblems = components["schemas"]["BrandProblems"];
+
+function ProblemsCard({
+  brand,
+  onOpen,
+}: {
+  brand: BrandProblems;
+  onOpen: (county: string, trigger: Element) => void;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="size-2.5 shrink-0 rounded-full"
+            style={{ background: brandColor(brand.brand) }}
+          />
+          <h2>{brand.label}: județe cu probleme</h2>
+        </CardTitle>
+        <CardDescription>După numărul de mențiuni negative.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {brand.counties.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nicio mențiune negativă cu județ cunoscut.
+          </p>
+        ) : (
+          <ol className="divide-y">
+            {brand.counties.map((county) => (
+              <li key={county.county}>
+                <button
+                  className="flex w-full cursor-pointer flex-col rounded-md py-2 text-left outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={(event) => onOpen(county.county, event.currentTarget)}
+                  type="button"
+                >
+                  <span className="flex w-full items-baseline justify-between gap-2">
+                    <span className="font-medium">{countyLabel(county.county)}</span>
+                    <span
+                      className={cn(
+                        "text-xs tabular-nums",
+                        isSmallSample(county.n) && "text-muted-foreground"
+                      )}
+                      title={isSmallSample(county.n) ? "Eșantion mic (n sub 10)" : undefined}
+                    >
+                      {formatInteger(county.negative_n)} negative din {formatInteger(county.n)}
+                    </span>
+                  </span>
+                  {county.top_negative_category ? (
+                    <span className="text-xs text-muted-foreground">
+                      {categoryLabel(county.top_negative_category)}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function CountyTable({ counties }: { counties: CountyStats[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Toate județele cu date</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Județ</TableHead>
+              <TableHead className="text-right">Mențiuni</TableHead>
+              <TableHead className="text-right">Sentiment</TableHead>
+              <TableHead className="text-right">% churn</TableHead>
+              <TableHead className="text-right">% negative</TableHead>
+              <TableHead>Problema dominantă</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {counties.map((c) => (
+              <TableRow
+                className={cn(isSmallSample(c.n) && "text-muted-foreground")}
+                key={c.county}
+                title={isSmallSample(c.n) ? "Eșantion mic (n sub 10)" : undefined}
+              >
+                <TableCell>{countyLabel(c.county)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatInteger(c.n)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatSentiment(c.avg_sentiment)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatPercent(c.churn_pct)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatPercent(c.negative_pct)}
+                </TableCell>
+                <TableCell>
+                  {c.top_negative_category ? categoryLabel(c.top_negative_category) : "n/a"}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function GeoView({
+  data,
+  shapes,
+  viewBox,
+  operator,
+}: {
+  data: Geo;
+  shapes: CountyShape[];
+  viewBox: string;
+  /** Operator on screen; null = all of them. */
+  operator: string | null;
+}) {
+  const { filters } = useGlobalFilters();
+  const sheet = useMentionsSheet(filters);
+  const lastTrigger = useRef<HTMLElement | null>(null);
+
+  const open = (county: string, brand: string | null, trigger: Element) => {
+    // SVG elements take focus too; only the type is narrower.
+    lastTrigger.current = trigger as HTMLElement;
+    sheet.open({
+      title: brand ? `${countyLabel(county)} · ${brandLabel(brand)}` : countyLabel(county),
+      query: brand ? { brand } : {},
+      filters: {
+        county,
+        // The same mentions the map counts: about at least one of the four operators.
+        brands: brand
+          ? []
+          : filters.brands.length > 0
+            ? filters.brands
+            : BRAND_OPTIONS.map((b) => b.id),
+      },
+      matches: brand ? (o) => o.brand === brand : undefined,
+    });
+  };
+
+  return (
+    <>
+      <CountyMap
+        data={data}
+        onSelect={(county, trigger) => open(county, operator, trigger)}
+        shapes={shapes}
+        viewBox={viewBox}
+      />
+      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+        {data.problems.map((brand) => (
+          <ProblemsCard
+            brand={brand}
+            key={brand.brand}
+            onOpen={(county, trigger) => open(county, brand.brand, trigger)}
+          />
+        ))}
+      </div>
+      {data.counties.length > 0 ? <CountyTable counties={data.counties} /> : null}
+      <MentionsSheet
+        onClose={sheet.close}
+        onMore={sheet.more}
+        onRetry={sheet.retry}
+        returnFocusTo={lastTrigger}
+        state={sheet.state}
+        target={sheet.target}
+      />
+    </>
+  );
+}
