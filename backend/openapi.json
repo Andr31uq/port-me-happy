@@ -235,6 +235,201 @@
         "title": "Alerts",
         "type": "object"
       },
+      "AskFailure": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/AskProblem"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "AskFailure",
+        "type": "object"
+      },
+      "AskProblem": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "reason"
+        ],
+        "title": "AskProblem",
+        "type": "object"
+      },
+      "AskQuote": {
+        "description": "A real mention quoted as evidence. `mention_id` / `url` let a snapshot export match it to its source.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 8601 UTC",
+            "title": "Created At"
+          },
+          "mention_id": {
+            "title": "Mention Id",
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "mention_id",
+          "text"
+        ],
+        "title": "AskQuote",
+        "type": "object"
+      },
+      "AskRequest": {
+        "properties": {
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest",
+        "type": "object"
+      },
+      "AskResponse": {
+        "description": "What `POST /ask` returns and what is stored (as JSON) in `ask_cache.response_json`.",
+        "properties": {
+          "answer": {
+            "description": "Romanian, with figures taken from `rows`",
+            "title": "Answer",
+            "type": "string"
+          },
+          "cached": {
+            "default": false,
+            "description": "true = served from ask_cache (offline / budget reached)",
+            "title": "Cached",
+            "type": "boolean"
+          },
+          "chart": {
+            "enum": [
+              "bar",
+              "line",
+              "table",
+              "map"
+            ],
+            "title": "Chart",
+            "type": "string"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "created_at": {
+            "description": "ISO 8601 UTC, when the answer was computed",
+            "title": "Created At",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "quotes": {
+            "description": "at most 3",
+            "items": {
+              "$ref": "#/components/schemas/AskQuote"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "rows": {
+            "description": "at most 500 rows of JSON scalars, in `columns` order",
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sql": {
+            "description": "the single validated SELECT that was run",
+            "title": "Sql",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer",
+          "sql",
+          "columns",
+          "rows",
+          "chart",
+          "quotes",
+          "created_at"
+        ],
+        "title": "AskResponse",
+        "type": "object"
+      },
       "BrandKpi": {
         "properties": {
           "avg_sentiment": {
@@ -2510,6 +2705,55 @@
           }
         },
         "summary": "Alerts"
+      }
+    },
+    "/api/ask": {
+      "post": {
+        "description": "Answer one question in Romanian from the analysed data. Blocking (two model calls), so a sync route.\n\n422 with `detail = {code, message, reason}` when the question is empty, too long or cannot become a\nsafe query; 503 when no live answer is possible and the question has no saved answer.",
+        "operationId": "ask_api_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskFailure"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Ask"
       }
     },
     "/api/collect/requests/{request_id}": {
