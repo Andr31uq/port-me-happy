@@ -1,4 +1,4 @@
-"""Prompt v1 and request shape (no network)."""
+"""Prompt v2 and request shape (no network)."""
 
 import json
 
@@ -8,7 +8,9 @@ from db.models import CATEGORIES, MentionAnalysis
 
 
 def test_few_shot_outputs_are_valid_and_evidence_is_exact():
-    assert 10 <= len(prompt.FEW_SHOT) <= 12
+    assert 10 <= len(prompt.FEW_SHOT) <= 20
+    ids = [ex["input"]["id"] for ex in prompt.FEW_SHOT]
+    assert len(ids) == len(set(ids))
     for ex in prompt.FEW_SHOT:
         analysis = MentionAnalysis.model_validate(ex["output"])
         assert analysis.id == ex["input"]["id"]
@@ -17,8 +19,61 @@ def test_few_shot_outputs_are_valid_and_evidence_is_exact():
             assert op.evidence in text, (ex["input"]["id"], op.evidence)
         if analysis.location_mentioned:
             assert analysis.location_mentioned in text
-        if not analysis.is_relevant:
+        if analysis.is_relevant:
+            assert analysis.opinions, ex["input"]["id"]  # v2: every relevant mention has an opinion
+        else:
             assert analysis.opinions == []
+
+
+def test_few_shot_examples_cover_every_driver_and_both_relevance_cases():
+    drivers = {op["driver"] for ex in prompt.FEW_SHOT for op in ex["output"]["opinions"]}
+    assert drivers == {"PUSH", "PULL", "STAY", "BARRIER", "NONE"}
+    relevant = [ex["output"]["is_relevant"] for ex in prompt.FEW_SHOT]
+    assert relevant.count(False) >= 3 and relevant.count(True) >= 10
+    # a question gets one neutral NONE opinion instead of none at all
+    assert any(
+        ex["output"]["is_relevant"]
+        and all(op["driver"] == "NONE" and abs(op["sentiment"]) <= 0.2 for op in ex["output"]["opinions"])
+        for ex in prompt.FEW_SHOT
+    )
+
+
+def test_few_shot_examples_are_not_gold_mentions():
+    """The gold set is the test set: no gold text may appear in the prompt (docs/ARHITECTURE.md §5)."""
+    import csv
+
+    import pytest
+
+    from db.db import normalize_text
+    from settings import BACKEND_DIR, REPO_ROOT
+
+    # native: <repo>/data; docker dev service: ./data is mounted at /app/data (= BACKEND_DIR / "data")
+    candidates = [root / "data" / "gold" / "gold_sample_verified.csv" for root in (REPO_ROOT, BACKEND_DIR)]
+    gold_csv = next((p for p in candidates if p.exists()), None)
+    if gold_csv is None:
+        pytest.skip("gold CSV not available")
+    with open(gold_csv, encoding="utf-8-sig", newline="") as fh:
+        gold_texts = [normalize_text(r["text"]) for r in csv.DictReader(fh)]
+    system = normalize_text(prompt.system_prompt())
+    for text in gold_texts:
+        if len(text) >= 25:
+            assert text not in system, text[:60]
+    for ex in prompt.FEW_SHOT:
+        example = normalize_text(ex["input"]["text"])
+        assert example not in gold_texts, ex["input"]["id"]
+
+
+def test_prompt_v2_rules_are_in_the_system_prompt():
+    text = prompt.system_prompt()
+    assert prompt.PROMPT_VERSION == "v2"
+    assert "If is_relevant is true, `opinions` must have at least one opinion." in text
+    assert "Decide in this order:" in text
+    assert "does not require the author to say they will leave" in text
+    assert "the operator's business outside Romania" in text
+    assert "TV channels, news, shows and radio as media content" in text
+    assert "Category boundaries" in text
+    assert "segment: b2c | b2b | prepay only if the author explicitly says it" in text  # GDPR rules stay
+    assert "location_mentioned: a Romanian locality or county only if the text explicitly names it" in text
 
 
 def test_system_prompt_is_stable_and_complete():
