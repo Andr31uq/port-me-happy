@@ -206,6 +206,15 @@ CREATE TABLE ask_cache (             -- răspunsurile „Întreabă datele”, r
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE mention_embeddings (    -- indexul vectorial pentru căutarea semantică (§9.1, analysis/rag.py)
+  mention_id TEXT PRIMARY KEY REFERENCES raw_mentions(id),  -- doar mențiuni relevante din surse neoprite
+  model TEXT NOT NULL,               -- EMBED_MODEL care a produs vectorul; căutarea citește doar modelul curent
+  dim INTEGER NOT NULL,
+  vector BLOB NOT NULL,              -- float32 little-endian, normalizat L2
+  text_hash TEXT NOT NULL,           -- sha1 al textului vectorizat: un text schimbat se recalculează
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX idx_raw_created ON raw_mentions(created_at);
 CREATE INDEX idx_raw_status ON raw_mentions(analysis_status, is_candidate);
 CREATE INDEX idx_raw_source ON raw_mentions(source);
@@ -354,6 +363,16 @@ Din cei 100 $ disponibili: `ANALYSIS_BUDGET_USD=70` pentru extracție, `CHAT_BUD
 5. Răspunsul se salvează în `ask_cache`, cu întrebarea normalizată drept cheie. Cu internet, răspunsul se recalculează de fiecare dată și suprascrie cache-ul. Cu `DEMO_MODE` sau la o eroare de rețea, se servește răspunsul salvat, marcat în UI ca „răspuns salvat”; pentru o întrebare care nu e în cache, UI-ul spune că e nevoie de internet.
 
 Costul fiecărui apel intră în `llm_usage` cu `purpose='chat'`, iar ruta refuză întrebări noi după ce se atinge `CHAT_BUDGET_USD`.
+
+**Limite de siguranță (mie 09.12, după review):** interogarea trece prin validator, prin autorizatorul SQLite și printr-o conexiune read-only cu limită de timp (5 s). SQLite refuză orice valoare peste 100 KB, tiparele LIKE peste 1.000 de caractere și rezultatele cu peste 100 de coloane; celulele de text se taie la 4.000 de caractere (se termină cu „…”), iar un rezultat peste ~1 milion de caractere se oprește la primele rânduri și răspunsul spune asta. Răspunsurile prea mari nu se salvează în `ask_cache`. Bugetul chat-ului se rezervă înaintea fiecărui apel, sub lacăt.
+
+### 9.1 Căutare semantică (RAG)
+- `analysis/rag.py` ține un index vectorial peste mențiunile **relevante**: textul, titlul firului (când textul e scurt) și rezumatul din analiză. Autorul nu intră niciodată în textul vectorizat.
+- Modelul de embeddings e local (`EMBED_MODEL`, implicit `google/embeddinggemma-300m`, prin `fastembed`, pe CPU, fără cheie). E descărcat în imaginea Docker la build (`/opt/fastembed`); la rulare nu se descarcă nimic (`HF_HUB_OFFLINE=1`), deci merge și offline. Alt model = imagine reconstruită + `build_index.py --rebuild`.
+- Vectorii stau în `mention_embeddings`, în aceeași bază, deci ajung în snapshot. Căutarea e exactă (cosinus calculat în `numpy` peste toți vectorii), cu un adaos lexical fără diacritice; filtre: brand, categorie, sursă, interval de date.
+- Comenzi: `python scripts/build_index.py` (incremental; `--status`, `--rebuild`) și `python scripts/search.py "<întrebare>" -k 5`.
+- Măsurat pe 15 întrebări reale: 54 din 75 de rezultate (primele 5 pe întrebare) sunt la subiect. Slab la întrebările de tip „brand + acțiune” (portare, prelungire cu telefon).
+- Legarea în `ask()`: modelul propune și o frază de căutare, iar rezultatele intră doar ca exemple de citate, nu ca cifre. Orice eroare a căutării înseamnă „fără rezultate”, nu o întrebare eșuată. *(în lucru, mie 21:45)*
 
 ## 10. API (FastAPI, prefix `/api`)
 | Metodă | Rută | Răspuns |

@@ -116,7 +116,8 @@ Contractul public al `analysis/ask.py` e comis (`9db6b59`): `ask(question) -> As
 | Agent | Clonă · ramură | Ce face |
 |---|---|---|
 | collector „Lane 1c” (sesiunea lui Andrei) | `port-me-happy-lane1c` · `claude/lane1-meta` | colectorii Facebook și Instagram prin Apify |
-| analyst | `port-me-happy-lane2d` · `claude/lane2-rag` | index vectorial + căutare semantică peste mențiunile relevante (RAG) |
+| analyst | `port-me-happy-lane2d` · `claude/lane2-rag` | căutarea semantică e livrată și unită (mie 21:45); acum o leagă în `ask()` |
+| Lane 3 (sesiunea lui Andrei) | `port-me-happy-lane3` · `claude/lane3-screens` | snapshot-ul nou, textele „Rămân / Pleacă” după v2, ecranul Alerte pe alertele reale |
 
 Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`), „Lane 2b” (`claude/lane2-anomalies`), promptul v2 (`claude/lane2-prompt-v2`), reparațiile text-to-SQL și comparația între județe de pe `claude/lane3-screens`. Softpedia: agentul s-a oprit la blocajul Cloudflare (R-44).
 
