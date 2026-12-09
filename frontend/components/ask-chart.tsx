@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { SourceLink } from "@/components/mention-item";
+import { ClampedText, SourceLink } from "@/components/mention-item";
 import type { CountyShape } from "@/components/viz/county-shapes";
 import {
   Table,
@@ -26,6 +26,7 @@ import {
   columnLabel,
   countyColumn,
   isBrand,
+  isCutCell,
   isMentionIdColumn,
   rankedColumn,
   sampleColumn,
@@ -33,6 +34,7 @@ import {
   type Answer,
   type ResultTable,
 } from "@/lib/ask-data";
+import { formatCount } from "@/lib/format";
 import { seriesColor } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +46,11 @@ const NEUTRAL = "#a3a3a3";
 const HUES = ["#b08900", "#8e7cf0", "#1a9e8f"] as const;
 const MAX_BARS = 15;
 const MAX_TABLE_ROWS = 50;
+/** Points on one line above which the dots shrink. */
+const MAX_DOTS = 30;
 const MAX_LABEL_CHARS = 60;
+/** Texts longer than this fold in the table, so one comment does not fill the screen. */
+const MAX_CELL_CHARS = 300;
 
 const num = (value: unknown): number | null => (typeof value === "number" ? value : null);
 
@@ -115,7 +121,7 @@ function Bars({ table, value }: { table: ResultTable; value: number }) {
               className="grid grid-cols-[minmax(8rem,16rem)_1fr_4rem] items-center gap-3 text-sm"
               key={index}
             >
-              <span className="truncate" title={rowName(table, row)}>
+              <span className="line-clamp-2 break-words" title={rowName(table, row)}>
                 {rowName(table, row)}
                 {sample >= 0 ? (
                   <span className="text-muted-foreground"> · n={cellText("", row[sample])}</span>
@@ -202,25 +208,35 @@ function Lines({
               labelFormatter={label}
             />
             {names.length > 1 ? <Legend /> : null}
-            {names.map((name, index) => (
-              <Line
-                connectNulls={false}
-                dataKey={`s${index}`}
-                dot={{ r: 4, strokeWidth: 2, stroke: "#0a0a0a" }}
-                isAnimationActive={false}
-                key={name}
-                name={
-                  series === null
-                    ? columnLabel(table.columns[value])
-                    : cellText(table.columns[series], name)
-                }
-                stroke={
-                  isBrand(name) ? seriesColor(name) : names.length === 1 ? NEUTRAL : HUES[index]
-                }
-                strokeWidth={2}
-                type="monotone"
-              />
-            ))}
+            {names.map((name, index) => {
+              const color = isBrand(name)
+                ? seriesColor(name)
+                : names.length === 1
+                  ? NEUTRAL
+                  : HUES[index];
+              return (
+                <Line
+                  connectNulls={false}
+                  dataKey={`s${index}`}
+                  // Over many weeks full dots would hide the lines; small ones still show a lone week.
+                  dot={
+                    data.length > MAX_DOTS
+                      ? { r: 1.5, fill: color, strokeWidth: 0 }
+                      : { r: 4, fill: color, strokeWidth: 2, stroke: "#0a0a0a" }
+                  }
+                  isAnimationActive={false}
+                  key={name}
+                  name={
+                    series === null
+                      ? columnLabel(table.columns[value])
+                      : cellText(table.columns[series], name)
+                  }
+                  stroke={color}
+                  strokeWidth={2}
+                  type="monotone"
+                />
+              );
+            })}
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -295,6 +311,23 @@ function isLink(value: unknown): value is string {
   return typeof value === "string" && /^https?:\/\//.test(value);
 }
 
+/** One value of the table. Long texts fold to a few lines; a text the engine cut says so. */
+function Cell({ column, value }: { column: string; value: unknown }) {
+  if (isLink(value)) return <SourceLink url={value} />;
+  const text = cellText(column, value);
+  if (text.length <= MAX_CELL_CHARS) return text;
+  return (
+    <div className="flex min-w-64 flex-col gap-1">
+      <ClampedText text={text} />
+      {isCutCell(value) ? (
+        <p className="text-xs text-muted-foreground">
+          Text tăiat: aici e doar începutul, primele 4.000 de caractere.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function ResultRows({ table }: { table: ResultTable }) {
   const { columns, numeric } = table;
   const shown = columns.map((_, i) => i).filter((i) => !isMentionIdColumn(table, i));
@@ -317,13 +350,14 @@ export function ResultRows({ table }: { table: ResultTable }) {
               {shown.map((i) => (
                 <TableCell
                   className={cn(
+                    "align-top",
                     numeric.includes(i)
                       ? "text-right tabular-nums"
                       : "max-w-md break-words whitespace-normal"
                   )}
                   key={i}
                 >
-                  {isLink(row[i]) ? <SourceLink url={row[i]} /> : cellText(columns[i], row[i])}
+                  <Cell column={columns[i]} value={row[i]} />
                 </TableCell>
               ))}
             </TableRow>
@@ -332,7 +366,7 @@ export function ResultRows({ table }: { table: ResultTable }) {
       </Table>
       {table.rows.length > MAX_TABLE_ROWS ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          Primele {MAX_TABLE_ROWS} din {table.rows.length} de rânduri.
+          Primele {MAX_TABLE_ROWS} din {formatCount(table.rows.length, "rând", "rânduri")}.
         </p>
       ) : null}
     </>

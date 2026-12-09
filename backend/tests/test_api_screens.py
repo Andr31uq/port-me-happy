@@ -88,8 +88,9 @@ def test_empty_db_is_200(client, path):  # noqa: F811
 def test_empty_db_bodies(client):  # noqa: F811
     r = get(client, "/retention", brand="digi").json()
     assert (r["n"], r["stay"], r["push"], r["pull"], r["barrier"]) == (0, [], [], [], [])
+    assert r["leaving"] == {"n": 0, "pct": None, "considering_n": 0, "decided_n": 0, "done_n": 0}
     assert get(client, "/migrations").json()["flows"] == []
-    assert get(client, "/geo").json()["coverage"] == {"relevant": 0, "with_county": 0, "pct": None}
+    assert get(client, "/geo").json()["coverage"] == {"relevant": 0, "with_county": 0, "pct": None, "by_source": []}
     assert get(client, "/alerts").json()["items"] == []
     q = get(client, "/quality").json()
     assert q["sources"] == [] and q["extract_cost_per_1000_usd"] is None and q["gold"]["recommendation"] is None
@@ -101,6 +102,7 @@ def test_empty_db_bodies(client):  # noqa: F811
         "/retention",
         "/retention?brand=telekom",
         "/retention?brand=nope",
+        "/mentions?leaving=telekom",
         "/geo?brand=telekom",
         "/geo/compare",
         "/geo/compare?counties=",
@@ -154,6 +156,31 @@ def test_retention_filters(screens, client):  # noqa: F811
     assert get(client, "/retention", brand="vodafone", brands="orange").json()["push_n"] == 2
 
 
+def test_retention_leaving_is_declared_intent_not_complaints(screens, conn, client):  # noqa: F811
+    # H complains (PUSH) without leaving; I leaves Digi without naming it, so the complaint names it
+    _add(conn, "h", "youtube", "2026-12-04T11:00:00Z", {"opinions": [("vodafone", "trust", -0.7, "PUSH")]})
+    ninth = _add(
+        conn, "i", "youtube", "2026-12-04T12:00:00Z",
+        {"churn_intent": "considering", "opinions": [("digi", "billing", -0.7, "PUSH"), ("orange", "pricing", 0.2, "PULL")]},
+    )  # fmt: skip
+    vodafone = get(client, "/retention", brand="vodafone").json()
+    assert (vodafone["n"], vodafone["push_n"]) == (3, 3)
+    assert vodafone["leaving"] == {"n": 2, "pct": 66.7, "considering_n": 0, "decided_n": 1, "done_n": 1}
+    assert get(client, "/retention", brand="digi").json()["leaving"]["considering_n"] == 2  # C, I
+    assert get(client, "/retention", brand="orange").json()["leaving"]["n"] == 0  # in I it is the operator praised
+    left = [m["id"] for m in get(client, "/mentions", leaving="digi").json()["items"]]
+    assert left == [ninth, screens["C"]]
+
+
+def test_leaving_is_the_same_everywhere(screens, client):  # noqa: F811
+    kpis = {k["brand"]: k for k in get(client, "/overview").json()["kpis"]}
+    for brand, kpi in kpis.items():
+        leaving = get(client, "/retention", brand=brand).json()["leaving"]
+        assert (leaving["n"], leaving["pct"]) == (kpi["churn_n"], kpi["churn_pct"])
+        assert leaving["n"] == leaving["considering_n"] + leaving["decided_n"] + leaving["done_n"]
+        assert get(client, "/mentions", leaving=brand).json()["total"] == leaving["n"]
+
+
 # --- migrations ----------------------------------------------------------------
 
 
@@ -200,7 +227,9 @@ def test_every_flow_count_matches_its_mentions(screens, client):  # noqa: F811
 def test_geo_per_county(screens, client):  # noqa: F811
     body = get(client, "/geo").json()
     # A, B, C, D, E, G speak about a KPI brand (F only about telekom); A, B, C, G have a county
-    assert body["coverage"] == {"relevant": 6, "with_county": 4, "pct": 66.7}
+    assert body["coverage"] == {
+        "relevant": 6, "with_county": 4, "pct": 66.7, "by_source": [{"source": "youtube", "n": 4}],
+    }  # fmt: skip
     bc, cj = body["counties"]
     assert (bc["county"], bc["n"], bc["churn_n"], bc["churn_pct"]) == ("BC", 3, 2, 66.7)
     assert bc["avg_sentiment"] == pytest.approx(-0.16)  # (-0.8 + 0.6 - 0.6 - 0.9 + 0.9) / 5

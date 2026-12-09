@@ -18,7 +18,10 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
       ? BRAND_OPTIONS.filter((b) => filters.brands.includes(b.id))
       : BRAND_OPTIONS;
   const operator = operators.find((b) => b.id === wanted) ?? operators[0];
-  const result = await apiGet("/api/retention", { filters, query: { brand: operator.id } });
+  const [result, migrations] = await Promise.all([
+    apiGet("/api/retention", { filters, query: { brand: operator.id } }),
+    apiGet("/api/migrations", { filters: { ...filters, brands: [operator.id] } }),
+  ]);
 
   return (
     <ScreenPage path="/retentie">
@@ -27,16 +30,20 @@ export default async function Page({ searchParams }: { searchParams: PageSearchP
         <ErrorNotice message={result.error.message} />
       ) : result.data.n === 0 ? (
         <EmptyState
-          hint="Motivele apar după ce mențiunile colectate sunt analizate. Dacă ai filtre active, încearcă o perioadă mai lungă."
+          hint="Subiectele apar după ce mențiunile colectate sunt analizate. Dacă ai filtre active, încearcă o perioadă mai lungă."
           title={`Nicio mențiune analizată despre ${operator.label} în filtrul ales`}
         />
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
             Din {formatCount(result.data.n, "mențiune", "mențiuni")} cu opinii despre {operator.label}.
-            Procentul e ponderea motivului în lista lui. Click pe un motiv: toate mențiunile.
+            În liste, procentul e ponderea subiectului în lista lui. Click pe un subiect: toate
+            mențiunile.
           </p>
-          <RetentionBoard data={result.data} />
+          <RetentionBoard
+            data={result.data}
+            flows={migrations.ok ? migrations.data.flows : null}
+          />
         </>
       )}
     </ScreenPage>

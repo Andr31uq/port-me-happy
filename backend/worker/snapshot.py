@@ -95,7 +95,7 @@ def read_latest(snapshots_dir: Path) -> dict:
 
 # --- export -----------------------------------------------------------------
 
-_MENTION_TABLES = ("opinions", "analyses", "gold_labels", "eval_predictions")
+_MENTION_TABLES = ("opinions", "analyses", "gold_labels", "eval_predictions", "mention_embeddings")
 _SOURCE_TABLES = ("collection_runs", "collect_requests")
 _NEEDLE_SAMPLE = 50
 _QUOTE_HEAD_CHARS = 60  # a quote in a cached answer is recognised by the first characters of the mention text

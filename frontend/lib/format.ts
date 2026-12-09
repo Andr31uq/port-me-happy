@@ -29,6 +29,32 @@ export function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
+/**
+ * A time window, e.g. "16–22 nov. 2026". Windows that run from midnight to midnight UTC (the daily and weekly
+ * ones) are calendar days, so the end is the last day inside; any other window shows its hours.
+ */
+export function formatWindow(start: string, end: string): string {
+  const from = new Date(start);
+  const to = new Date(end);
+  const midnight = /T00:00:00(\.0+)?Z$/;
+  if (to > from && midnight.test(start) && midnight.test(end)) {
+    return new Intl.DateTimeFormat("ro-RO", { dateStyle: "medium", timeZone: "UTC" }).formatRange(
+      from,
+      new Date(to.getTime() - 1)
+    );
+  }
+  return `${formatDateTime(start)} – ${formatDateTime(end)}`;
+}
+
+/** How long before `now` something happened, e.g. "acum 16 zile", "acum 3 luni". */
+export function formatAgo(iso: string, now: string): string {
+  const hours = Math.max(0, (Date.parse(now) - Date.parse(iso)) / 3_600_000);
+  const relative = new Intl.RelativeTimeFormat("ro-RO");
+  if (hours < 24) return relative.format(-Math.floor(hours), "hour");
+  const days = Math.floor(hours / 24);
+  return days < 60 ? relative.format(-days, "day") : relative.format(-Math.floor(days / 30), "month");
+}
+
 /** Calendar date given as `YYYY-MM-DD` (no time zone shift), e.g. "31 dec. 2025". */
 export function formatCalendarDate(value: string): string {
   const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);

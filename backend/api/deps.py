@@ -132,6 +132,23 @@ def get_filters(
 FiltersDep = Annotated[Filters, Depends(get_filters)]
 
 
+def leaving_clause(column: str, brand: str) -> tuple[str, list[object]]:
+    """SQL condition + parameters: `column` is a mention in which `brand` is the operator being left.
+
+    The numerator of % churn (§8). The signal is the declared intent (`churn_intent`, `migration_from`). A
+    PUSH opinion is any complaint (§6), so it only says which operator is left when a mention with a
+    declared intent does not name it.
+    """
+    sql = f"""{column} IN (
+        SELECT v.id FROM v_mentions v
+        WHERE v.churn_intent IN ('considering', 'decided', 'done')
+          AND EXISTS (SELECT 1 FROM v_opinions x WHERE x.mention_id = v.id AND x.brand = ?)
+          AND (v.migration_from = ?
+               OR (v.migration_from IS NULL AND EXISTS (
+                     SELECT 1 FROM v_opinions x WHERE x.mention_id = v.id AND x.brand = ? AND x.driver = 'PUSH'))))"""
+    return sql, [brand, brand, brand]
+
+
 def iso_z(value: str | None) -> str | None:
     """Normalise a stored timestamp to ISO 8601 UTC with a trailing Z."""
     if not value:

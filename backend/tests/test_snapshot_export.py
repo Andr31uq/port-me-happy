@@ -379,6 +379,11 @@ def _seed_paused(conn) -> str:
         "INSERT INTO eval_predictions (mention_id, model, prompt_version, field, value) VALUES (?, 'm', 'v1', 'brand', 'digi')",
         (mid,),
     )
+    conn.execute(
+        "INSERT INTO mention_embeddings (mention_id, model, dim, vector, text_hash, created_at) "
+        "VALUES (?, 'm', 2, ?, 'h', '2026-12-09T12:00:00Z')",
+        (mid, b"\x00" * 8),
+    )
     conn.execute("INSERT INTO alerts (brand, summary, mention_ids) VALUES ('digi', ?, ?)", (PAUSED_TEXT, json.dumps([mid])))
     conn.execute(
         "INSERT INTO alerts (brand, summary, mention_ids) VALUES ('orange', 'kept', ?)",
@@ -401,7 +406,7 @@ def test_paused_source_is_left_out_of_the_snapshot(seeded, conn):
     try:
         assert ro.execute("SELECT COUNT(*) FROM raw_mentions WHERE source = 'softpedia'").fetchone()[0] == 0
         assert ro.execute("SELECT COUNT(*) FROM raw_mentions").fetchone()[0] == 3
-        for table in ("analyses", "opinions", "gold_labels", "eval_predictions"):
+        for table in ("analyses", "opinions", "gold_labels", "eval_predictions", "mention_embeddings"):
             assert ro.execute(f"SELECT COUNT(*) FROM {table} WHERE mention_id = ?", (mid,)).fetchone()[0] == 0
         assert ro.execute("SELECT COUNT(*) FROM analyses").fetchone()[0] == 1  # the youtube one stays
         assert [r[0] for r in ro.execute("SELECT summary FROM alerts")] == ["kept"]

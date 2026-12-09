@@ -328,6 +328,7 @@ class ExtractionReport:
     with_county: int = 0
     stopped: str | None = None  # None | "budget" | "fatal: ..." | "transient: ..."
     errors: list[str] = field(default_factory=list)
+    indexed: int | None = None  # vectors written by the search-index upkeep after run_pending (None: not run / failed)
 
     @property
     def still_pending(self) -> int:
@@ -550,10 +551,21 @@ async def run_batches(
     return runner.report
 
 
-def run_pending(**kwargs: Any) -> ExtractionReport:
-    """Synchronous entry point for the worker / scripts: opens the DB, runs, closes."""
+def run_pending(*, update_index: bool = True, **kwargs: Any) -> ExtractionReport:
+    """Synchronous entry point for the worker / scripts: opens the DB, runs, closes. When mentions were analysed
+    (and `update_index`), the semantic-search index is updated incrementally (`rag.update_index`, never
+    raises), so the new mentions are searchable by „Întreabă datele"."""
     conn = db.connect()
     try:
-        return asyncio.run(run_extraction(conn, **kwargs))
+        report = asyncio.run(run_extraction(conn, **kwargs))
     finally:
         conn.close()
+    if update_index and report.done:
+        try:
+            from . import rag
+
+            index = rag.update_index()
+            report.indexed = index.embedded if index is not None else None
+        except Exception as exc:  # noqa: BLE001 - the analysis is saved; the index catches up at the next run
+            logger.warning("search index not updated: %s: %s", type(exc).__name__, settings.redact(exc))
+    return report

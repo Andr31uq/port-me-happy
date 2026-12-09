@@ -15,3 +15,6 @@ langdetect
 beautifulsoup4
 openpyxl
 pytest
+# local, offline sentence embeddings for the "Întreabă datele" retrieval (analysis/rag.py): ONNX, no PyTorch
+fastembed
+numpy

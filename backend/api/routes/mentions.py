@@ -12,7 +12,7 @@ from db import db
 from db.models import BRANDS, CATEGORIES, DRIVERS, SOURCES
 
 from .. import config
-from ..deps import Conn, FiltersDep, check_choice, iso_z
+from ..deps import Conn, FiltersDep, check_choice, iso_z, leaving_clause
 
 router = APIRouter()
 
@@ -83,6 +83,7 @@ def mentions(
     migration_from: Annotated[str | None, Query(description="operator left; 'unknown' = not named")] = None,
     migration_to: Annotated[str | None, Query(description="operator chosen; 'unknown' = not named")] = None,
     migration_status: Annotated[str | None, Query(description="declared|considering")] = None,
+    leaving: Annotated[str | None, Query(description="operator whose declared leavers to show")] = None,
     q: Annotated[str | None, Query(description="text search in text and summary, diacritics ignored")] = None,
     page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = 20,
@@ -94,7 +95,8 @@ def mentions(
     `opinions` are always all the mention's opinions, not only the matching ones. `q` is a
     case- and diacritic-insensitive substring search in the text and the summary. The `migration_*`
     parameters select the mentions behind one flow of /migrations (called without `brands`, which here
-    filters opinions, not the operators of the move).
+    filters opinions, not the operators of the move). `leaving` selects the mentions behind `leaving.n` of
+    /retention: their authors say they left, will leave or think about leaving that operator.
     """
     check_choice("brand", brand, set(config.brands()))
     check_choice("category", category, CATEGORIES)
@@ -104,8 +106,14 @@ def mentions(
     check_choice("migration_to", migration_to, {*BRANDS, "unknown"})
     check_choice("migration_status", migration_status, ("declared", "considering"))
 
+    check_choice("leaving", leaving, config.KPI_BRANDS)
+
     cond, params = f.clauses()
     cond.insert(0, "a.is_relevant = 1")
+    if leaving:
+        leaving_sql, leaving_params = leaving_clause("m.id", leaving)
+        cond.append(leaving_sql)
+        params.extend(leaving_params)
     if source:
         cond.append("m.source = ?")
         params.append(source)

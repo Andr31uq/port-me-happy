@@ -111,6 +111,15 @@ CREATE TABLE IF NOT EXISTS ask_cache (            -- "Întreabă datele" answers
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS mention_embeddings (   -- vector index for the semantic search of "Întreabă datele" (analysis/rag.py)
+  mention_id TEXT PRIMARY KEY REFERENCES raw_mentions(id),   -- only relevant mentions of sources that are not paused
+  model TEXT NOT NULL,               -- EMBED_MODEL that produced the vector; search reads only the current model
+  dim INTEGER NOT NULL,
+  vector BLOB NOT NULL,              -- float32 little-endian, L2-normalised (dim * 4 bytes)
+  text_hash TEXT NOT NULL,           -- sha1 of the embedded string (+ recipe version): a changed text is re-embedded
+  created_at TEXT NOT NULL           -- ISO 8601, UTC
+);
+
 CREATE INDEX IF NOT EXISTS idx_raw_created ON raw_mentions(created_at);
 CREATE INDEX IF NOT EXISTS idx_raw_status ON raw_mentions(analysis_status, is_candidate);
 CREATE INDEX IF NOT EXISTS idx_raw_source ON raw_mentions(source);
