@@ -16,6 +16,9 @@
 | R-08 | 🟠 | Geografia lipsește pentru majoritatea comentariilor de pe social media | Sursa sigură e Google Maps (adresa magazinului); din text, doar localități explicite. Afișăm „% mențiuni cu județ cunoscut” | Lane 1 / 2 |
 | R-09 | 🟠 | Datele de piață au date de referință diferite (Orange 30.06.2026; Digi și Vodafone 30.09.2026), iar suma segmentelor nu e egală cu totalul raportat (probabil SIM-uri IoT/M2M și diferențe de metodologie) | Afișăm sursa și data lângă fiecare cifră; folosim totalurile doar pentru normalizare, nu adunăm segmentele cu totalurile | Lane 3 |
 | R-10 | 🟡 | „Telekom” apare în comentarii vechi ca operator activ | Brand `telekom` marcat `legacy`, doar ca origine de migrare; nu apare în KPI-uri | Lane 2 / 3 |
+| R-43 | 🟠 | `robots.txt` de la Softpedia interzice complet crawlerele AI numite (`ClaudeBot`, `GPTBot`, `CCBot` ș.a.), dar permite `*` pe paginile de forum. Colectorul are propriul User-Agent și intră la `*`, deci respectă litera fișierului; intenția site-ului față de un proiect care trimite textele la un LLM e neclară | Colectarea de pe Softpedia e **oprită** până decide Andrei. Cele 51 de postări de probă rămân doar în `data/voc.db` local, pentru dezvoltarea pipeline-ului. Dacă se continuă: volum mic, 1 request / 2 s, fără antrenare de modele, citate scurte cu link spre sursă | Lane 0 / 1 |
+| R-44 | 🟡 | Softpedia răspunde intermitent cu 403 de la Cloudflare („Just a moment...”) | Protecția nu se ocolește: o reîncercare după 10 s, oprire după 3 eșecuri la rând. Volumul de pe Softpedia poate fi mai mic decât cel planificat | Lane 1 |
+| R-45 | 🟠 | User-Agent-ul colectorului Softpedia conținea adresa personală de e-mail a lui Andrei; a plecat în antetul cererilor din cele trei rulări de probă (câteva zeci de cereri) și rămâne în jurnalele serverului | Adresa a fost scoasă din cod și din `sources.yaml` înainte de primul commit. În antete și în configuri nu se pun date personale; o adresă de contact se adaugă doar dacă o cere Andrei | Lane 0 / 1 |
 
 ## 2. Riscuri de analiză (LLM)
 | ID | Sev. | Risc | Mitigare |
@@ -25,9 +28,9 @@
 | R-13 | 🟠 | Migrare inventată din aluzii vagi | Migrare doar dacă e afirmată explicit; `evidence` verificat ca fragment exact |
 | R-14 | 🟠 | Confuzie între brand-ul despre care se vorbește și brand-ul paginii pe care e comentariul | Opiniile sunt per brand menționat; `brand_hint` e doar context |
 | R-15 | 🔴 | Bugetul Claude (100 $) se consumă înainte de demo | `llm_usage` + `ANALYSIS_BUDGET_USD=70`; pre-filtrul taie textele irelevante; prompt caching; batch de 20 |
-| R-16 | 🟠 | Output JSON invalid sau trunchiat la batch-uri mari | Output structurat validat cu schema Pydantic (`client.messages.parse()`); `max_tokens` generos și `stop_reason` verificat; batch-ul se împarte la jumătate la eșec |
+| R-16 | 🟠 | Output JSON invalid sau trunchiat la batch-uri mari | Output structurat (`client.messages.create()` cu schema în `output_config.format`), validat cu `BatchAnalysis`; consumul se loghează înainte de validare; `max_tokens` generos și `stop_reason` verificat; batch-ul se împarte la jumătate la eșec |
 | R-17 | 🟠 | Text-to-SQL generează interogări greșite sau periculoase | Doar SELECT pe view-uri, conexiune RO, `LIMIT`; SQL-ul se afișează pentru transparență; 10 întrebări de test |
-| R-25 | 🔴 | Apelul către Claude e scris după un tipar vechi: pe Sonnet 5.5, `temperature`, `tool_choice` forțat, `budget_tokens` și prefill-ul dau eroare 400 | SDK-ul oficial `anthropic` cu `client.messages.parse()` pe modelul Pydantic `BatchAnalysis`; agentul `analyst` citește documentația curentă înainte de a scrie apelul; primul test live se face pe 5 mențiuni |
+| R-25 | 🔴 | Apelul către Claude e scris după un tipar vechi: pe Sonnet 5.5, `temperature`, `tool_choice` forțat, `budget_tokens` și prefill-ul dau eroare 400 | SDK-ul oficial `anthropic`: `client.messages.create()` cu schema modelului Pydantic `BatchAnalysis` în `output_config.format` (aceeași cerere pe care o construiește `parse()`); corpul cererii e testat pe SDK-ul real cu transport fals; **neverificat live** — primul test live se face pe 5 mențiuni |
 | R-26 | 🟠 | Sonnet la extracție costă de ~20 de ori mai mult decât Haiku și poate depăși bugetul | Costul se măsoară pe primele 300 de mențiuni și se extrapolează; prompt caching; Batch API (−50 %) dacă extrapolarea trece de 50 $; worker-ul se oprește la `ANALYSIS_BUDGET_USD` |
 | R-34 | 🟠 | Alerte slabe: multe surse dau doar date relative („acum 3 luni”), iar istoricul pe zile e rar | `created_at_estimated=1` se exclude din trenduri și anomalii; fereastră configurabilă (zi sau săptămână); σ minim 1; backtest înainte de a afișa o alertă |
 | R-35 | 🟠 | „% churn” poate fi citit ca rată reală de churn | Definiția din ARHITECTURE.md §8 (pondere din mențiunile analizate) e afișată lângă cifră, în tooltip |
@@ -53,7 +56,7 @@
 | R-36 | 🔴 | Demo-ul offline încarcă ceva de pe internet (fonturi, hărți, CDN) | Fonturi din pachetul local `geist`, GeoJSON local, fără CDN; test cu rețeaua oprită la snapshot-ul final |
 | R-37 | 🔴 | `raw_json` (payload complet, poate conține nume) ajunge într-un snapshot comis | `snapshot.py` golește `raw_json` și face `VACUUM`; test care verifică snapshot-ul; review GDPR înainte de commit |
 | R-38 | 🟠 | Definițiile din `.claude/agents/` se încarcă doar la pornirea sesiunii; limitele de utilizare pot opri agenții în paralel | Până la repornire, agenții se lansează ca `general-purpose`, cu modelul, efortul și regulile în brief; maximum 4 simultan |
-| R-39 | 🟠 | Formatul exportului Brand24 și structura forumului Softpedia nu sunt verificate | Importul se scrie pe exportul real primit de la Andrei; Softpedia: întâi robots.txt și o pagină de probă |
+| R-39 | 🟠 | Formatul exportului Brand24 nu e verificat. Structura forumului Softpedia e verificată live (mie 16:10): IPB 3, date ISO, 51 de postări colectate | Importul Brand24 se scrie pe exportul real primit de la Andrei; parserul Softpedia are teste pe pagini reale trunchiate, cu autorii înlocuiți |
 | R-40 | 🟡 | Calea proiectului conține un spațiu (`D:\HACK 2026`); consola Windows e cp1250 | Căi între ghilimele; scripturile importă `_bootstrap` (UTF-8 la ieșire); pytest cu `-X utf8` |
 | R-41 | 🟠 | Contextul se pierde la mutarea pe alt calculator sau în cloud | `docs/ORCHESTRATOR.md` ține starea, regulile și deciziile; push la fiecare pas mare |
 
@@ -68,11 +71,18 @@
 - [ ] Z-score cu σ = 0 (baseline constant) → împărțire la zero; folosim σ minim 1.
 - [x] Consola Windows (cp1250) aruncă `UnicodeEncodeError` la diacritice → scripturile importă `_bootstrap`, care trece ieșirea pe UTF-8; pytest se rulează cu `-X utf8`.
 - [x] O linie goală `CHEIE=` în `.env` era tratată ca valoare setată → `env_ignore_empty=True` în `settings.py`, cu test.
-- [ ] Nume de orașe care sunt și cuvinte sau nume uzuale (Roman, Victoria, Vulcan, Brad, Deva): potrivirea se face pe cuvânt întreg, iar județul se pune doar când localitatea e spusă explicit ca loc.
-- [ ] Orașe cu același nume în județe diferite (de exemplu Ștefănești, în Argeș și în Botoșani) → județul rămâne necunoscut dacă textul nu îl precizează.
-- [ ] 19 orașe au numele județului lor (Arad, Brașov, Sibiu…) → potrivirea nu trebuie să numere localitatea de două ori.
+- [x] Nume de orașe care sunt și cuvinte sau nume uzuale (Roman, Victoria, Vulcan, Brad, Deva): potrivirea se face pe cuvânt întreg, iar județul se pune doar când localitatea e spusă explicit ca loc. *(în `analysis/geo.py`, cu teste; de urmărit pe date reale)*
+- [x] Orașe cu același nume în județe diferite (de exemplu Ștefănești, în Argeș și în Botoșani) → județul rămâne necunoscut dacă textul nu îl precizează. *(în `analysis/geo.py`, cu teste)*
+- [x] 19 orașe au numele județului lor (Arad, Brașov, Sibiu…) → potrivirea nu trebuie să numere localitatea de două ori. *(în `analysis/geo.py`, cu teste)*
 - [ ] Mențiuni cu dată relativă („acum 3 luni”) → `created_at_estimated=1`; se exclud din trenduri și anomalii.
 - [ ] `package-lock.json` e generat pe Windows → de verificat `npm ci` în containerul Linux (R-28).
+- [x] `langdetect` citea româna scurtă, fără diacritice („La fel si la mine, doar in browser.”) și textul atașamentelor de forum ca altă limbă → atașamentele se scot din postare; româna e acceptată și când e doar printre limbile probabile, plus o verificare pe cuvinte românești uzuale (ARHITECTURE §4), cu teste.
+- [ ] 11 postări Softpedia din prima rulare de probă au rămas `not_romanian` cu pre-filtrul vechi (upsert-ul nu reevaluează pre-filtrul) → înainte de prima analiză reală: fie se șterg rândurile Softpedia și se recolectează, fie se adaugă un pas de reevaluare.
+- [x] `messages.parse()` validează în SDK și aruncă eroarea înainte să întoarcă răspunsul, deci costul unui răspuns invalid nu s-ar fi logat → `messages.create()` cu aceeași schemă și validare proprie după logare.
+- [x] Modelele din contract au valori implicite (`emotion="neutral"`, `urgency=1`, `confidence=0.0`) care ar arăta ca o analiză dacă modelul sare un câmp → în schema trimisă, toate câmpurile sunt obligatorii.
+- [ ] Lista de județe e copiată în `frontend/lib/filters.ts` (din GeoJSON) → de ținut în pas cu `geo_ro.yaml` dacă se schimbă un cod.
+- [ ] Overview: selectorul „Județ” apare fără etichetă la prima afișare (în captura headless), deși pe Matrice arată „toată țara” → de verificat în browser.
+- [ ] Matrice: descrierea ecranului promite citate la click pe celulă, dar click-ul nu e implementat încă (PRD §6.2).
 
 ## 5. Blocaje și decizii
 <!-- Format: [zi oră] problema → decizia · cine -->
@@ -105,6 +115,15 @@
 - [mie 15:50] `.env` creat local din `.env.example`, cu `AUTHOR_HASH_SALT` generat aleator (valoarea nu a fost afișată nicăieri); Andrei completează doar cele trei chei (R-31) · orchestrator
 - [mie 15:50] Convenții comune API–frontend fixate în ARHITECTURE §10 (numele filtrelor, `n` + `null`, 422, timp UTC); `/overview` primește și blocul `totals` (colectate, candidate, analizate, relevante) · orchestrator
 - [mie 15:50] Cât rulează patru agenți în paralel, aceștia nu editează `docs/`: cererile și bugurile vin în raportul lor, iar orchestratorul le trece aici (evită editări concurente pe același fișier, R-19) · orchestrator
+- [mie 16:14] Livrările grupului 1A acceptate după verificare (teste rulate de orchestrator: toate cele 189 trec; API pornit pe baza reală; build de frontend): API `3b85b3b`, UI `84014fe` + `251328a`, colector `af0b69b`, analiză `359ae7c` · orchestrator
+- [mie 16:14] Interpretările din ARHITECTURE §8 (volum, share of voice, zgomot, % churn, trend săptămânal, subiecte în creștere) sunt cele implementate în `/overview` și sunt scrise acum în §8 și §10; codul de județ e sensibil la majuscule (`bc` → 422); etichetele de categorii și județe stau în `frontend/lib/`, nu le servește API-ul · orchestrator
+- [mie 16:14] Apelul de extracție folosește `messages.create()` cu `output_config.format`, nu `messages.parse()`: altfel costul răspunsurilor invalide nu se poate loga (regula 6). `ANALYSIS_BUDGET_USD` acoperă `extract` + `eval` · orchestrator
+- [mie 16:14] Pre-filtrul de limbă primește o verificare pe cuvinte românești uzuale peste `langdetect` (ARHITECTURE §4 actualizat) · orchestrator
+- [mie 16:14] Adresa personală de e-mail scoasă din User-Agent-ul Softpedia (R-45) · orchestrator
+- [mie 16:14] Softpedia: colectarea se oprește până decide Andrei cum citim `robots.txt` (R-43); cele 51 de postări rămân local pentru dezvoltare · orchestrator, **așteaptă decizia lui Andrei**
+- [mie 16:14] Fișierul de etichetare gold (`data/gold/gold_sample.csv`) se comite, după aceeași regulă ca snapshot-urile: doar text public, fără autor și fără `raw_json`. Se exportă abia când există mai multe surse · orchestrator
 
 ## 6. Cereri între lane-uri
 <!-- Format: [zi oră] [Lane X → Lane Y] cererea · status -->
+- [mie 16:14] [L2 → L1] Worker-ul pornește analiza prin `analysis.extract.run_pending(batch_size=20, concurrency=5)`; funcția își deschide singură baza și întoarce un `ExtractionReport` · deschisă (runda 2 a colectorului)
+- [mie 16:14] [L0 → L3] Ecranul Matrice: citate la click pe celulă (PRD §6.2); Overview: cardul cu datele de piață (PRD §6.1) · deschisă (runda următoare de UI)

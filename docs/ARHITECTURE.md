@@ -90,7 +90,7 @@ Runner-ul (`scripts/collect.py`) face upsert, scrie în `collection_runs`, calcu
 
 **Pre-filtrul.** O mențiune e candidat (`is_candidate=1`, `analysis_status='pending'`) dacă îndeplinește toate cele trei condiții:
 1. un alias de brand apare în text **sau** colectorul a setat `brand_hint` (de exemplu comentariile de pe pagina oficială Orange, care rar scriu numele operatorului);
-2. limba e româna (`langdetect`);
+2. limba e româna: `langdetect` o dă printre limbile probabile (p ≥ 0,25) sau, pentru româna scurtă și fără diacritice pe care `langdetect` o citește greșit, textul are cel puțin două cuvinte românești uzuale care fac ≥ 20 % din cuvinte (`collectors/prefilter.py`);
 3. textul are cel puțin 15 caractere.
 
 Restul primesc `analysis_status='skipped'` și un `skip_reason`: `too_short`, `not_romanian`, `no_brand` sau `duplicate` (același `text_norm_hash` ca o mențiune mai veche, al cărei id se trece în `duplicate_of`). Așa, `pending` înseamnă mereu „de analizat”.
@@ -273,7 +273,7 @@ WHERE a.is_relevant = 1;
 
 ### 7.1 Apelul
 - Batch de 20 de mențiuni `{id, source, parent_title, brand_hint, place_city, text}`.
-- Output structurat, validat cu schema Pydantic `BatchAnalysis` din `models.py`, prin SDK-ul oficial `anthropic` (`client.messages.parse()`). Pe Sonnet 5.5 **nu** se trimit `temperature`, `tool_choice` forțat, `budget_tokens` sau prefill: API-ul le respinge cu eroarea 400. Efort scăzut (`output_config.effort`) pentru extracție, `max_tokens` dimensionat generos, iar `stop_reason` se verifică la fiecare răspuns (`refusal`, `max_tokens`). Lane 2 citește documentația din skill-ul `claude-api` înainte să scrie apelul (RISKS R-25).
+- Output structurat, validat cu schema Pydantic `BatchAnalysis` din `models.py`, prin SDK-ul oficial `anthropic`: `client.messages.create()` cu schema în `output_config.format` (aceeași cerere pe care o construiește `messages.parse()`), apoi `BatchAnalysis.model_validate_json`. Nu folosim `parse()` direct, fiindcă validează în SDK și aruncă eroarea înainte să întoarcă răspunsul, iar consumul unui răspuns invalid nu s-ar mai putea loga. În schema trimisă, toate câmpurile sunt obligatorii, ca valorile implicite din contract să nu treacă drept analiză. Pe Sonnet 5.5 **nu** se trimit `temperature`, `tool_choice` forțat, `budget_tokens` sau prefill: API-ul le respinge cu eroarea 400. Efort scăzut (`output_config.effort`) pentru extracție, `max_tokens` dimensionat generos, iar `stop_reason` se verifică la fiecare răspuns (`refusal`, `max_tokens`). Lane 2 citește documentația din skill-ul `claude-api` înainte să scrie apelul (RISKS R-25).
 - System prompt-ul conține: taxonomia, driverele, `brands.yaml` (inclusiv contextul Telekom) și 10–12 exemple few-shot românești (fără diacritice, argou, sarcasm, comparații între operatori, localități). E marcat pentru **prompt caching**.
 - Concurență: 5–8 request-uri paralele (asyncio), retry exponențial la 429/529.
 
@@ -317,9 +317,12 @@ Fiecare apel scrie în `llm_usage` prin `db.log_llm_usage()`, cu tokenii din `re
 Din cei 100 $ disponibili: `ANALYSIS_BUDGET_USD=70` pentru extracție, `CHAT_BUDGET_USD=10` pentru „Întreabă datele” și rezumatele de alerte, restul e rezervă pentru demo. Worker-ul se oprește și loghează când ajunge la buget. `scripts/analyze.py --pending --estimate` afișează costul estimat înainte de o rulare mare, fără să apeleze API-ul.
 
 ## 8. Agregări
-- **Share of voice** = mențiuni relevante per brand / total relevant.
-- **Zgomot normalizat** = mențiuni (negative) per brand / clienți (milioane), din `market.yaml`.
-- **Sentiment brand × categorie** = medie(`opinions.sentiment`), cu n.
+- **Volum (brand B)** = mențiunile relevante distincte care au cel puțin o opinie despre B. E numitorul pentru „% churn” și numărătorul pentru share of voice și zgomot.
+- **Share of voice** = volumul brandului / toate mențiunile relevante din filtru. O mențiune poate cita mai multe branduri, deci procentele nu însumează 100%; filtrul `brands` nu schimbă numitorul.
+- **Zgomot normalizat** = volumul brandului / clienți (milioane), din `market.yaml`, pe perioada selectată (nu e anualizat). Se raportează și varianta negativă: mențiunile cu cel puțin o opinie sub −0,3. YOXO nu are o cifră separată de clienți, deci zgomotul lui e `null`.
+- **Sentiment brand × categorie** = medie(`opinions.sentiment`), cu n. Matricea întoarce doar celulele cu n ≥ 1; interfața completează grila cu „n/a”.
+- **Trend** = volum și sentiment mediu pe brand, pe săptămâni care încep lunea (UTC).
+- **Subiecte în creștere** = categoriile cu mai multe mențiuni distincte în ultimele 7 zile decât în cele 7 dinainte, primele 5 după creșterea absolută. Fereastra se termină la `to` sau, în lipsa lui, la cea mai nouă mențiune relevantă; pentru un subiect nou, creșterea procentuală e `null`.
 - **Rămân / Pleacă** = distribuția categoriilor per driver pentru fiecare brand + citatul cu `confidence` maxim.
 - **Migrare** = `analyses` cu `migration_status IN ('declared','considering')` grupate pe (from, to). Motivul dominant = categoria cea mai frecventă printre opiniile PUSH (brand = from) și PULL (brand = to).
 - **% churn (brand B)** = mențiunile relevante cu `churn_intent IN ('considering','decided','done')` în care B e operatorul părăsit, împărțite la mențiunile relevante care au cel puțin o opinie despre B. B e „operatorul părăsit” dacă `migration_from = B` sau, când `migration_from` lipsește, dacă B are o opinie cu driver `PUSH` în acea mențiune. Exemplu: din 200 de mențiuni cu opinii despre Vodafone, 30 spun că pleacă sau se gândesc să plece de la Vodafone → 15%.
@@ -339,13 +342,13 @@ Costul fiecărui apel intră în `llm_usage` cu `purpose='chat'`, iar ruta refuz
 ## 10. API (FastAPI, prefix `/api`)
 | Metodă | Rută | Răspuns |
 |---|---|---|
-| GET | `/overview?from&to&brands&sources` | KPI per brand (volum, sentiment, % churn, SoV, zgomot / 1M clienți), trend, subiecte în creștere; `totals` cu `collected`, `candidates`, `analyzed`, `relevant` (starea bazei, cu aceleași filtre de perioadă și sursă) |
-| GET | `/matrix?from&to` | `[{brand, category, avg_sentiment, n}]` |
+| GET | `/overview?from&to&brands&sources` | `kpis[]` per brand (`n`, `avg_sentiment`, `churn_pct`, `share_of_voice_pct`, `noise_per_million`, `negative_noise_per_million`, `customers_m`, `customers_as_of`), `trend[]` săptămânal, `rising_topics[]` cu `rising_window`, `relevant_total`; `totals` cu `collected`, `candidates`, `analyzed`, `relevant` (starea bazei, cu filtrele de perioadă, sursă și județ) |
+| GET | `/matrix?from&to` | `[{brand, category, avg_sentiment, n}]`, doar celulele cu n ≥ 1 |
 | GET | `/retention?brand` | `{stay[], push[], pull[], barrier[]}`, fiecare cu `{category, pct, n, quote, url}` |
 | GET | `/migrations?from&to` | `{nodes[], links[{source, target, value, top_reason}]}` |
 | GET | `/geo?brand&metric` | `[{county, n, avg_sentiment, churn_pct, top_negative_category}]` |
 | GET | `/alerts?hours=24` | alerte |
-| GET | `/mentions?brand&category&driver&source&county&q&page` | mențiuni paginate cu opiniile lor |
+| GET | `/mentions?brand&category&driver&source&county&q&page&page_size` | `{items[], total, page, page_size, pages}`: mențiuni relevante și analizate, cele mai noi întâi, fiecare cu toate opiniile ei. `brand`, `category` și `driver` trebuie să se potrivească pe aceeași opinie; `q` caută fără diacritice în text și în rezumat; `page_size` implicit 20, maximum 100 |
 | POST | `/ask` `{question}` | `{answer, sql, rows, chart, quotes[]}` |
 | POST | `/collect/{source}` | „Refresh live”: inserează o cerere în `collect_requests` și răspunde imediat cu `{request_id, status}`. Worker-ul o preia și face colectarea și analiza |
 | GET | `/collect/requests/{id}` | starea cererii: `queued|running|done|failed`, `items_new`, `items_analyzed`, `error` |
@@ -360,7 +363,9 @@ API-ul nu apelează colectorii și nu rulează analiza: doar citește și scrie 
 - **Brandurile din KPI-uri** sunt `orange`, `yoxo`, `digi` și `vodafone`, raportate separat; răspunsul include și `parent`, ca interfața să poată grupa YOXO sub Orange. `telekom` (legacy) apare doar în `/migrations` și în `/mentions`.
 - **Fără date:** orice agregat vine cu `n`; o valoare care nu se poate calcula e `null`, nu 0, iar listele sunt goale. Baza de date goală înseamnă răspuns 200.
 - **Timpul** circulă ca ISO 8601 UTC (cu `Z`); conversia în Europe/Bucharest se face în interfață.
-- Un parametru invalid (brand necunoscut, dată greșită) primește 422.
+- Un parametru invalid (brand necunoscut, dată greșită, `from` după `to`, cod de județ scris cu litere mici) primește 422.
+- **Unități:** procentele sunt în 0..100, cu o zecimală; sentimentul e în −1..1, cu trei zecimale.
+- **Etichetele** categoriilor și ale județelor nu vin din API: interfața le ține în `frontend/lib/` (copiate din `taxonomy.yaml` și din GeoJSON-ul județelor).
 
 ## 11. Frontend (TypeScript)
 | Ecran | Rută |

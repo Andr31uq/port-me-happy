@@ -6,7 +6,7 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 15:50 · **Faza:** 1, grupul 1A în lucru (patru agenți lansați) · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 16:17 · **Faza:** 1, grupul 1A acceptat; restul Fazei 1 așteaptă cheile API · **Planul:** aprobat de Andrei (mie 09.12)
 
 | Task | Stare |
 |---|---|
@@ -20,22 +20,27 @@
 | 0.8 Schelete minime (`/api/health`, worker, scripturi) + `.claude/agents/*.md` | gata; `collect.py`, `analyze.py`, `gold_eval.py`, `snapshot.py` sunt schelete care ies cu codul 2 |
 | 0.9 🚩 Poarta: stack-ul pornește nativ, push, raport Faza 0 | gata (mie 15:22): `api`, `worker` și `web` pornesc nativ |
 
-**Grupul 1A (lansat mie 15:50, fără chei API):**
+**Grupul 1A (lansat mie 15:50, fără chei API; acceptat mie 16:17 după verificare — toate cele 189 de teste de backend trec):**
 
-| Agent | Ce are de făcut în această rundă | Stare |
+| Agent | Ce a livrat | Stare |
 |---|---|---|
-| collector | 1.1 (interfață, runner, `collect.py`, pre-filtru, `sources.yaml`) → Softpedia cu probă live de cel mult 50 de postări → YouTube doar cod și teste | în lucru |
-| analyst | 1.5 (prompt v1, `extract.py`, `analyze.py` cu `--estimate`, eșantionare gold), teste cu client fals, fără apeluri live | în lucru |
-| api-builder | 1.9 (filtre comune, `/overview` cu `totals`, `/matrix`, `/market`, `/mentions`, `openapi.json`) | în lucru |
-| ui-builder | 1.10 (navigație, filtre globale în URL, doar tema întunecată, conținutul demonstrativ șters, pagini-schelet, client de API); 1.11 după `gen:types` | în lucru |
+| collector | 1.1: interfață, runner, `collect.py`, pre-filtru, `sources.yaml`; Softpedia cu probă live (51 de postări reale în `data/voc.db`); YouTube doar cod și teste | acceptat, `af0b69b` |
+| analyst | 1.5: prompt v1, `extract.py`, `analyze.py` cu `--estimate`, export de eșantion gold; teste cu client fals, niciun apel live | acceptat, `359ae7c` |
+| api-builder | 1.9: filtre comune, `/overview` cu `totals`, `/matrix`, `/market`, `/mentions`, `openapi.json` | acceptat, `3b85b3b` |
+| ui-builder | 1.10 + 1.11: navigație, filtre globale în URL, doar tema întunecată, conținutul demonstrativ șters, client de API; ecranele Overview și Matrice pe API-ul real | acceptat, `84014fe` + `251328a` |
 
-Rămân pentru runda următoare a colectorului: worker-ul, clientul Apify, Reddit, Trustpilot (1.3).
+Capturi de ecran pe baza reală (51 de mențiuni, 0 analizate): `docs/screenshots/1a-overview.png`, `docs/screenshots/1a-matrice.png`.
 
-**Ce nu e făcut:** Docker nu a fost rulat nicăieri (R-28) · cele trei chei lipsesc din `.env` (R-31) · nicio livrare de lane acceptată încă · niciun apel live la YouTube, Apify sau Claude.
+**Urmează (fără chei):** runda 2 a colectorului — worker-ul care cheamă `analysis.extract.run_pending`, clientul Apify, Reddit, Trustpilot (1.3) · runda de UI — citate la click în Matrice, cardul cu datele de piață, eticheta „Județ” (RISKS §4, §6).
+**Urmează (cu chei):** probă live YouTube → 🚩 prima colectare reală de ≥ 300 de mențiuni (1.4) → prima analiză live pe 5 mențiuni (`analyze.py --pending --limit 5 --concurrency 1`) → măsurarea costului pe primele 300 (1.6) → export + etichetare gold (1.7) → `gold_eval.py --models` (1.8) → `reviewer` + raportul Fazei 1 (1.12).
+
+**Ce nu e făcut:** Docker nu a fost rulat nicăieri (R-28) · cele trei chei lipsesc din `.env` (R-31) · niciun apel live la YouTube, Apify sau Claude (formatul cererii către Claude e testat doar cu transport fals, R-25) · poarta de 300 de mențiuni de la 16:00 e ratată (în DB sunt doar 51 de postări de probă) · Reddit, Trustpilot și worker-ul neîncepute · `gold_eval.py --models` neimplementat · trecerea `reviewer` pe 1A nefăcută încă (planificată la 1.12).
+
+**Softpedia e oprită:** `robots.txt` interzice crawlerele AI numite, dar permite `*`; colectorul intră la `*`. Până decide Andrei (R-43), nu se mai rulează `collect.py --source softpedia` și nici `--all` (sursa e `enabled: true` în `sources.yaml`, deci `--all` ar porni-o). Adresa personală de e-mail a fost scoasă din User-Agent (R-45).
 
 **Stare pe mașina de lucru (laptop):** `.env` există, cu `AUTHOR_HASH_SALT` generat; `scripts/check_env.py` arată lipsă doar `YOUTUBE_API_KEY`, `ANTHROPIC_API_KEY`, `APIFY_TOKEN`. Definițiile din `.claude/agents/` se încarcă la următoarea pornire a sesiunii; până atunci agenții se lansează ca `general-purpose`, cu modelul și efortul din definiție și cu trimitere la fișierul de definiție în brief (R-38). Cât rulează mai mulți agenți în paralel, ei nu editează `docs/`: cererile și bugurile vin în raport.
 
-**Aștept de la Andrei:** cele trei chei completate în `.env`-ul existent: `YOUTUBE_API_KEY` (prima necesară), `ANTHROPIC_API_KEY`, `APIFY_TOKEN` · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane) · opțional 10 GB liberi pe C: pentru Docker.
+**Aștept de la Andrei:** cele trei chei completate în `.env`-ul existent: `YOUTUBE_API_KEY` (prima necesară), `ANTHROPIC_API_KEY`, `APIFY_TOKEN` · decizia pe Softpedia (R-43: continuăm la volum mic sau renunțăm la sursă) și dacă punem o adresă de contact în User-Agent (R-45) · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane) · opțional 10 GB liberi pe C: pentru Docker.
 
 ## 2. Cum continui pe altă mașină (PC acasă / cloud)
 1. `git clone https://github.com/Andr31uq/port-me-happy` (repo **privat**) sau `git pull`.

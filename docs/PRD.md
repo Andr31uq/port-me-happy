@@ -88,11 +88,11 @@ Un radar care colectează **automat** mențiuni reale din 8 surse și extrage di
 - [x] Agenții sunt porniți cu: „Citește CLAUDE.md și docs/, lucrează doar în lane-ul tău, începe cu Faza 1” *(mie 15:50, cu brief complet pe agent)*
 
 ### Faza 1 — Primul flux cap-coadă (miercuri 14:45–19:00)
-- [ ] **L1:** interfața Collector + runner; YouTube; Reddit (Apify); Trustpilot (Apify)
-- [ ] **L1 🚩 16:00:** ~300 de mențiuni reale în DB, anunțate în RISKS.md §6
-- [ ] **L2:** prompt v1 + `extract.py` + `analyze.py` pe primele 300 de mențiuni
+- [ ] **L1:** interfața Collector + runner; YouTube; Reddit (Apify); Trustpilot (Apify) *(mie 16:17: interfața, runner-ul, pre-filtrul, `collect.py` și Softpedia sunt gata și testate; YouTube e doar cod + teste, nerulat live — lipsește cheia; Reddit și Trustpilot neîncepute)*
+- [ ] **L1 🚩 16:00:** ~300 de mențiuni reale în DB, anunțate în RISKS.md §6 *(ratat la 16:00: în DB sunt 51 de postări Softpedia de probă; colectarea reală așteaptă cheile și decizia R-43)*
+- [ ] **L2:** prompt v1 + `extract.py` + `analyze.py` pe primele 300 de mențiuni *(mie 16:17: codul și testele sunt gata, `--estimate` merge pe baza reală; niciun apel live la Claude — lipsește cheia)*
 - [ ] **L2 + echipa:** etichetarea gold set-ului de 150 de mențiuni (~45 min) → `gold_eval.py` Haiku vs Sonnet → decizia `EXTRACT_MODEL`
-- [ ] **L3:** template adaptat (paletă Orange, sidebar cu 8 ecrane, filtre) + `/overview` și `/matrix` + generarea tipurilor TS
+- [x] **L3:** template adaptat (paletă Orange, sidebar cu 8 ecrane, filtre) + `/overview` și `/matrix` + generarea tipurilor TS *(mie 16:17; rămân pentru runda următoare: citatele la click pe celulă din Matrice și cardul cu datele de piață din Overview — RISKS §6)*
 
 ### Faza 2 — Volum + ecranele principale (miercuri 19:00–24:00)
 - [ ] **L1:** Google Maps (magazine din toate județele), Facebook, Instagram, Softpedia; colectare mare; dedup
