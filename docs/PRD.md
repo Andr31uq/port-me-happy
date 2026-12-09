@@ -81,10 +81,10 @@ Un radar care colectează **automat** mențiuni reale din 8 surse și extrage di
 > Deadline **joi 10.12, 17:00** · snapshot final la 13:00 · code freeze la 15:00. Lane-urile sunt descrise în CLAUDE.md.
 
 ### Faza 0 — Fundație (miercuri 13:15–14:45) · Orchestrator
-- [ ] Monorepo + `.gitignore` + `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile`
-- [ ] Template-ul 21st.dev în `/frontend` (TypeScript), pornește în container
-- [ ] `backend/db/schema.sql` + `models.py` + `db.py`; `config/brands.yaml`, `taxonomy.yaml`, `market.yaml`, `geo_ro.yaml`
-- [ ] `.env` cu cheile Anthropic, Apify și YouTube; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone
+- [x] Monorepo + `.gitignore` + `docker-compose.yml` + `backend/Dockerfile` + `frontend/Dockerfile` *(fișierele Docker sunt scrise, dar nerulate: RISKS R-28)*
+- [x] Template-ul Efferd `dashboard-3` în `/frontend` (TypeScript), pornește nativ *(pornirea în container se verifică pe PC-ul de acasă: RISKS R-28)*
+- [x] `backend/db/schema.sql` + `models.py` + `db.py`; `config/brands.yaml`, `taxonomy.yaml`, `market.yaml`, `geo_ro.yaml`
+- [ ] `.env` cu cheile Anthropic, Apify și YouTube *(lipsește: RISKS R-31)*; trial Brand24 pornit pe Orange, YOXO, Digi și Vodafone *(pornit)*
 - [ ] Agenții sunt porniți cu: „Citește CLAUDE.md și docs/, lucrează doar în lane-ul tău, începe cu Faza 1”
 
 ### Faza 1 — Primul flux cap-coadă (miercuri 14:45–19:00)

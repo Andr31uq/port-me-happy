@@ -12,20 +12,20 @@
                                                           │
                           analyses + opinions + alerts (SQLite)
                                                           ▼
-              api: FastAPI (read-only) ──► web: Next.js + TypeScript (template 21st.dev)
+              api: FastAPI (read-only) ──► web: Next.js + TypeScript (template Efferd dashboard-3)
                                                           ▲
                                    /api/ask: text-to-SQL cu Claude Sonnet
 ```
-Totul rulează **local** cu `docker compose up`, în 3 servicii (`web`, `api`, `worker`) care împart volumul `./data`.
+Totul rulează **local**, în 3 procese (`web`, `api`, `worker`) care împart folderul `./data`: fie cu `docker compose up`, fie nativ, fără Docker (comenzile sunt în `README.md`). Laptopul de lucru nu are Docker, așa că pornirea în containere se verifică pe alt calculator (RISKS R-28).
 
 ## 2. Stack
 | Zonă | Alegere |
 |---|---|
 | Backend (`api`, `worker`) | Python 3.12, FastAPI, Pydantic v2, httpx, `apify-client`, `google-api-python-client`, `anthropic`, APScheduler, `langdetect` |
-| Frontend (`web`) | **TypeScript**, Next.js (template 21st.dev `@shaban/dashboard-3`), Tailwind. Grafice: librăria din template + `d3-sankey` pentru migrare + hartă choropleth a județelor (GeoJSON public) |
-| Tipuri comune | `backend/db/models.py` (Pydantic) → tipurile TypeScript se generează din schema OpenAPI a FastAPI (`npm run gen:types` cu `openapi-typescript`) în `frontend/src/types/api.ts`. Nu le scrie de mână |
+| Frontend (`web`) | **TypeScript**, Next.js 16 (App Router), template Efferd `dashboard-3` (arhiva `dashboard-3-v1.zip`), Tailwind v4, shadcn. Grafice: `recharts` (din template) + `d3-sankey` pentru migrare + `d3-geo` pentru harta choropleth a județelor (`frontend/public/geo/ro_counties.geojson`, din geoBoundaries, licență CC BY 4.0: atribuirea apare pe ecranul Geografie). Fonturile vin din pachetul local `geist`, fără cereri către Google Fonts |
+| Tipuri comune | `backend/db/models.py` (Pydantic) → `backend/scripts/export_openapi.py` scrie schema OpenAPI a FastAPI în `backend/openapi.json` (se comite) → `npm run gen:types` (`openapi-typescript`) generează `frontend/types/api.ts`. Nu le scrie de mână. Frontend-ul nu are folder `src/`; aliasul `@/*` indică rădăcina `frontend/` |
 | DB | SQLite `data/voc.db` (WAL). SQL simplu, fără ORM greu |
-| LLM | Configurabil prin `.env`: `EXTRACT_MODEL` (implicit `claude-haiku-5-5`, se trece pe `claude-sonnet-5-5` dacă acuratețea pe gold set e semnificativ mai bună, vezi §7.4) și `CHAT_MODEL=claude-sonnet-5-5` |
+| LLM | Configurabil prin `.env`: `EXTRACT_MODEL=claude-sonnet-5-5` și `CHAT_MODEL=claude-sonnet-5-5` (decizia echipei din 09.12; comparația cu Haiku pe gold set rămâne, vezi §7.4). Codul nu are valori implicite pentru modele |
 | Containere | `docker-compose.yml`: `web` (port 3000), `api` (port 8000), `worker` (scheduler + CLI). `backend/Dockerfile` e comun pentru api și worker; `frontend/Dockerfile` e separat |
 
 ## 3. Surse de date (Lane 1)
@@ -86,9 +86,17 @@ class Collector(Protocol):
     source: str
     def collect(self, since: datetime, limit: int) -> Iterator[RawMention]: ...
 ```
-Runner-ul (`scripts/collect.py`) face upsert, scrie în `collection_runs`, setează `is_candidate` (brand și limba ro prin `langdetect`; textele sub 15 caractere se marchează `skipped`) și calculează `author_hash` și `text_norm_hash`.
+Runner-ul (`scripts/collect.py`) face upsert, scrie în `collection_runs`, calculează `author_hash` și `text_norm_hash` și aplică pre-filtrul. La upsert pe o mențiune existentă se actualizează doar `likes`, `replies`, `rating` și `collected_at`; textul și starea analizei rămân neschimbate.
+
+**Pre-filtrul.** O mențiune e candidat (`is_candidate=1`, `analysis_status='pending'`) dacă îndeplinește toate cele trei condiții:
+1. un alias de brand apare în text **sau** colectorul a setat `brand_hint` (de exemplu comentariile de pe pagina oficială Orange, care rar scriu numele operatorului);
+2. limba e româna (`langdetect`);
+3. textul are cel puțin 15 caractere.
+
+Restul primesc `analysis_status='skipped'` și un `skip_reason`: `too_short`, `not_romanian`, `no_brand` sau `duplicate` (același `text_norm_hash` ca o mențiune mai veche, al cărei id se trece în `duplicate_of`). Așa, `pending` înseamnă mereu „de analizat”.
 
 ## 5. Contractul de date (`backend/db/schema.sql`)
+Sursa de adevăr e fișierul `backend/db/schema.sql`. E idempotent (`CREATE … IF NOT EXISTS`), iar `db.init_db()` îl rulează la fiecare pornire. Mai jos e conținutul lui, fără `IF NOT EXISTS`.
 ```sql
 CREATE TABLE raw_mentions (
   id TEXT PRIMARY KEY,               -- sha1(source:external_id)
@@ -107,7 +115,9 @@ CREATE TABLE raw_mentions (
   created_at_estimated INTEGER DEFAULT 0,   -- 1 = data lipsea; s-a folosit data postării părinte (RISKS §4)
   is_candidate INTEGER DEFAULT 0,
   analysis_status TEXT DEFAULT 'pending',   -- pending|done|failed|skipped
-  raw_json TEXT
+  skip_reason TEXT,                  -- too_short|not_romanian|no_brand|duplicate (doar la skipped)
+  duplicate_of TEXT,                 -- id-ul primei mențiuni cu același text_norm_hash
+  raw_json TEXT                      -- payload-ul complet al sursei; DOAR LOCAL (nu în snapshot-uri, API sau view-uri)
 );
 
 CREATE TABLE analyses (
@@ -145,20 +155,23 @@ CREATE TABLE alerts (
   brand TEXT, category TEXT, county TEXT,
   window_start TEXT, window_end TEXT,
   neg_count INTEGER, baseline_mean REAL, baseline_std REAL, z REAL,
-  summary TEXT, mention_ids TEXT, created_at TEXT
+  summary TEXT, mention_ids TEXT,    -- mention_ids: array JSON
+  created_at TEXT
 );
 
 CREATE TABLE collection_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   source TEXT, started_at TEXT, finished_at TEXT,
   items_new INTEGER, items_total INTEGER,
-  est_cost_usd REAL, status TEXT, error TEXT
+  est_cost_usd REAL, status TEXT,    -- running|done|failed
+  error TEXT
 );
 
 CREATE TABLE llm_usage (             -- buget Claude
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   model TEXT, purpose TEXT,          -- extract|chat|alert_summary|eval
-  input_tokens INTEGER, output_tokens INTEGER, cache_read_tokens INTEGER,
+  input_tokens INTEGER, output_tokens INTEGER,
+  cache_read_tokens INTEGER, cache_write_tokens INTEGER,
   est_cost_usd REAL, created_at TEXT
 );
 
@@ -174,9 +187,31 @@ CREATE TABLE eval_predictions (      -- predicțiile fiecărui model pe gold set
   PRIMARY KEY (mention_id, model, prompt_version, field)
 );
 
+CREATE TABLE collect_requests (      -- coada „Refresh live”: API-ul inserează, worker-ul execută
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  source TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued',   -- queued|running|done|failed
+  requested_at TEXT NOT NULL, started_at TEXT, finished_at TEXT,
+  items_new INTEGER, items_analyzed INTEGER,
+  error TEXT
+);
+
+CREATE TABLE ask_cache (             -- răspunsurile „Întreabă datele”, refolosite offline (§9)
+  question_norm TEXT PRIMARY KEY,    -- db.normalize_text(question)
+  question TEXT NOT NULL,
+  response_json TEXT NOT NULL,       -- {answer, sql, rows, chart, quotes[]}
+  model TEXT,
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX idx_raw_created ON raw_mentions(created_at);
+CREATE INDEX idx_raw_status ON raw_mentions(analysis_status, is_candidate);
+CREATE INDEX idx_raw_source ON raw_mentions(source);
+CREATE INDEX idx_raw_text_hash ON raw_mentions(text_norm_hash);
 CREATE INDEX idx_op_brand_cat ON opinions(brand, category);
+CREATE INDEX idx_op_mention ON opinions(mention_id);
 CREATE INDEX idx_an_county ON analyses(county);
+CREATE INDEX idx_an_migration ON analyses(migration_status);
 
 -- View-urile pentru „Întreabă datele” (§9): doar mențiuni relevante, fără raw_json și author_hash
 CREATE VIEW v_mentions AS
@@ -199,6 +234,13 @@ WHERE a.is_relevant = 1;
 ```
 
 **Gold set și mențiunile cu mai multe opinii.** `gold_labels` are un rând per câmp și descrie **opinia principală** a mențiunii (cea despre care e, în principal, comentariul). Câmpurile: `is_relevant`, `brand`, `category`, `sentiment` în 3 clase (`neg` < −0,3 · `neu` · `pos` > 0,3), `driver` și `migration` (`from>to` sau `none`). `eval_predictions` folosește aceleași câmpuri, pentru fiecare model comparat; regula de potrivire dintre opinia etichetată și opiniile prezise stă în `gold_eval.py`.
+
+**Cine scrie unde.**
+- Worker-ul (colectare și analiză) e singurul care scrie în tabelele de date.
+- API-ul citește printr-o conexiune read-only (`db.connect(read_only=True)`) și scrie doar în trei tabele tehnice: `collect_requests`, `llm_usage` și `ask_cache`.
+- `raw_json` rămâne doar în `data/voc.db` de pe calculatorul local. Nu apare în snapshot-urile comise, în răspunsurile API sau în view-uri.
+
+**Funcțiile comune** stau în `backend/db/db.py` și se folosesc de toate lane-urile, ca să nu existe SQL de scriere duplicat: `connect`, `init_db`, `mention_id`, `author_hash`, `normalize_text`, `text_norm_hash`, `to_utc_iso`, `upsert_raw_mention`, `start_collection_run` / `finish_collection_run`, `save_analysis` (idempotent: rescrie analiza și opiniile mențiunii), `mark_analysis_failed`, `log_llm_usage`, `llm_spend_usd`. Setările se citesc cu `from settings import settings` (`backend/settings.py`), nu direct din `os.environ`.
 
 ## 6. Taxonomie și drivere (`backend/config/taxonomy.yaml`)
 | Cheie | Etichetă UI | Ce include |
@@ -231,7 +273,7 @@ WHERE a.is_relevant = 1;
 
 ### 7.1 Apelul
 - Batch de 20 de mențiuni `{id, source, parent_title, brand_hint, place_city, text}`.
-- Tool use cu JSON schema (un singur tool, `record_analyses`), `temperature=0`.
+- Output structurat, validat cu schema Pydantic `BatchAnalysis` din `models.py`, prin SDK-ul oficial `anthropic` (`client.messages.parse()`). Pe Sonnet 5.5 **nu** se trimit `temperature`, `tool_choice` forțat, `budget_tokens` sau prefill: API-ul le respinge cu eroarea 400. Efort scăzut (`output_config.effort`) pentru extracție, `max_tokens` dimensionat generos, iar `stop_reason` se verifică la fiecare răspuns (`refusal`, `max_tokens`). Lane 2 citește documentația din skill-ul `claude-api` înainte să scrie apelul (RISKS R-25).
 - System prompt-ul conține: taxonomia, driverele, `brands.yaml` (inclusiv contextul Telekom) și 10–12 exemple few-shot românești (fără diacritice, argou, sarcasm, comparații între operatori, localități). E marcat pentru **prompt caching**.
 - Concurență: 5–8 request-uri paralele (asyncio), retry exponențial la 429/529.
 
@@ -262,10 +304,17 @@ WHERE a.is_relevant = 1;
 - Output invalid → retry o dată → `analysis_status='failed'`.
 
 ### 7.4 Alegerea modelului (Faza 1)
-`scripts/gold_eval.py --models claude-haiku-5-5,claude-sonnet-5-5` rulează ambele modele pe gold set și compară acuratețea pe brand, categorie, sentiment, driver și migrare, plus costul per 1.000 de mențiuni. **Regula:** dacă Sonnet e cu ≥ 5 puncte procentuale mai bun pe categorie sau driver, iar costul estimat pentru volumul țintă încape în buget, `EXTRACT_MODEL=claude-sonnet-5-5`. Comparația merge și pe slide la „Utilizare AI”.
+**Decizia echipei (09.12):** extracția pornește direct pe `EXTRACT_MODEL=claude-sonnet-5-5`. `scripts/gold_eval.py --models claude-haiku-5-5,claude-sonnet-5-5` rulează în continuare ambele modele pe gold set și compară acuratețea pe brand, categorie, sentiment, driver și migrare, plus costul per 1.000 de mențiuni. Rezultatul apare pe ecranul „Calitatea datelor” și pe slide-ul „Utilizare AI”. Dacă Sonnet nu încape în buget pentru volumul țintă, orchestratorul propune trecerea pe Haiku (RISKS R-26).
 
 ### 7.5 Buget
-Fiecare apel scrie în `llm_usage` (tokenii din `response.usage`; prețurile per token se trec în `.env` din pagina de prețuri Anthropic). `ANALYSIS_BUDGET_USD=70` (din cei 100 $ disponibili, cu 30 $ rezervă pentru chat și demo). Worker-ul se oprește și loghează când ajunge la buget.
+Fiecare apel scrie în `llm_usage` prin `db.log_llm_usage()`, cu tokenii din `response.usage`. `input_tokens` nu include tokenii din cache; aceștia se trec separat în `cache_read_tokens` și `cache_write_tokens`. Prețurile stau în `.env`, în USD per milion de tokeni, verificate pe pagina de prețuri Anthropic la 09.12.2026:
+
+| Model | Input | Output | Scriere cache (5 min) | Citire cache |
+|---|---|---|---|---|
+| `claude-sonnet-5-5` | 2 | 10 | 2,50 | 0,10 |
+| `claude-haiku-5-5` | 0,10 | 0,50 | 0,125 | 0,01 |
+
+Din cei 100 $ disponibili: `ANALYSIS_BUDGET_USD=70` pentru extracție, `CHAT_BUDGET_USD=10` pentru „Întreabă datele” și rezumatele de alerte, restul e rezervă pentru demo. Worker-ul se oprește și loghează când ajunge la buget. `scripts/analyze.py --pending --estimate` afișează costul estimat înainte de o rulare mare, fără să apeleze API-ul.
 
 ## 8. Agregări
 - **Share of voice** = mențiuni relevante per brand / total relevant.
@@ -273,14 +322,19 @@ Fiecare apel scrie în `llm_usage` (tokenii din `response.usage`; prețurile per
 - **Sentiment brand × categorie** = medie(`opinions.sentiment`), cu n.
 - **Rămân / Pleacă** = distribuția categoriilor per driver pentru fiecare brand + citatul cu `confidence` maxim.
 - **Migrare** = `analyses` cu `migration_status IN ('declared','considering')` grupate pe (from, to). Motivul dominant = categoria cea mai frecventă printre opiniile PUSH (brand = from) și PULL (brand = to).
+- **% churn (brand B)** = mențiunile relevante cu `churn_intent IN ('considering','decided','done')` în care B e operatorul părăsit, împărțite la mențiunile relevante care au cel puțin o opinie despre B. B e „operatorul părăsit” dacă `migration_from = B` sau, când `migration_from` lipsește, dacă B are o opinie cu driver `PUSH` în acea mențiune. Exemplu: din 200 de mențiuni cu opinii despre Vodafone, 30 spun că pleacă sau se gândesc să plece de la Vodafone → 15%.
 - **Geografie** = sentiment și % churn pe județ, plus categoria dominantă negativă pe județ. Județele cu n < 10 se estompează.
-- **Anomalii** = pe (brand, categorie) și pe (brand, județ): numărul de opinii negative (< −0,3) în ferestre de 6h, comparat cu ultimele 7 zile. z = (x − μ)/σ; alertă dacă z ≥ 2,5 și x ≥ 5. Rezumatul se generează cu Sonnet din până la 20 de citate.
+- **Anomalii** = pe (brand, categorie) și pe (brand, județ): numărul de opinii negative (< −0,3) în ferestre de 6h, comparat cu ultimele 7 zile. z = (x − μ)/σ, cu σ minim 1; alertă dacă z ≥ 2,5 și x ≥ 5. Lungimea ferestrei și a perioadei de referință sunt parametri, ca să poată fi lărgite dacă datele sunt rare (RISKS R-34). Rezumatul se generează cu Sonnet din până la 20 de citate.
+- **Date estimate:** mențiunile cu `created_at_estimated=1` nu intră în trenduri și în anomalii, dar rămân în toate celelalte agregări.
 
 ## 9. „Întreabă datele” (text-to-SQL)
 1. Sonnet primește schema view-urilor `v_mentions` (raw + analyses) și `v_opinions` (opinions + created_at + source + county), dicționarele de branduri, categorii și județe și întrebarea.
 2. Generează un singur `SELECT`, care se validează: doar SELECT, doar view-urile permise, `LIMIT 500`.
 3. Se execută pe o conexiune SQLite read-only (`mode=ro`).
 4. Sonnet formulează răspunsul în română + 3 citate + tipul de grafic (`bar|line|table|map`).
+5. Răspunsul se salvează în `ask_cache`, cu întrebarea normalizată drept cheie. Cu internet, răspunsul se recalculează de fiecare dată și suprascrie cache-ul. Cu `DEMO_MODE` sau la o eroare de rețea, se servește răspunsul salvat, marcat în UI ca „răspuns salvat”; pentru o întrebare care nu e în cache, UI-ul spune că e nevoie de internet.
+
+Costul fiecărui apel intră în `llm_usage` cu `purpose='chat'`, iar ruta refuză întrebări noi după ce se atinge `CHAT_BUDGET_USD`.
 
 ## 10. API (FastAPI, prefix `/api`)
 | Metodă | Rută | Răspuns |
@@ -293,9 +347,13 @@ Fiecare apel scrie în `llm_usage` (tokenii din `response.usage`; prețurile per
 | GET | `/alerts?hours=24` | alerte |
 | GET | `/mentions?brand&category&driver&source&county&q&page` | mențiuni paginate cu opiniile lor |
 | POST | `/ask` `{question}` | `{answer, sql, rows, chart, quotes[]}` |
-| POST | `/collect/{source}` | „Refresh live”: colectare + analiză pe o sursă |
+| POST | `/collect/{source}` | „Refresh live”: inserează o cerere în `collect_requests` și răspunde imediat cu `{request_id, status}`. Worker-ul o preia și face colectarea și analiza |
+| GET | `/collect/requests/{id}` | starea cererii: `queued|running|done|failed`, `items_new`, `items_analyzed`, `error` |
 | GET | `/market` | conținutul `market.yaml` |
 | GET | `/quality` | metrici gold set, comparația de modele, `collection_runs`, `llm_usage` |
+| GET | `/health` | `{status, demo_mode, mentions, analyzed}` (există din Faza 0) |
+
+API-ul nu apelează colectorii și nu rulează analiza: doar citește și scrie în cele trei tabele tehnice din §5.
 
 ## 11. Frontend (TypeScript)
 | Ecran | Rută |
@@ -309,36 +367,51 @@ Fiecare apel scrie în `llm_usage` (tokenii din `response.usage`; prețurile per
 | Explorer + Chat | `/explorer`, `/intreaba` |
 | Calitatea datelor | `/calitate` |
 
+Structura (fără folder `src/`): `frontend/app/` (rutele), `frontend/components/`, `frontend/lib/`, `frontend/types/api.ts` (generat), `frontend/public/geo/` (harta județelor). Doar tema întunecată. Conținutul demonstrativ al template-ului (persoane, companii și cifre fictive) se șterge: pe ecrane apar doar date din API.
+
 Filtrele globale (perioadă, branduri, surse, județ) stau în header și se păstrează în URL. Paleta: fundal `#000000` / `#0A0A0A`, suprafețe `#141414`, borduri `#262626`, accent `#FF7900`, text `#FFFFFF` / `#A3A3A3`.
 
 ## 12. Snapshot și demo offline
-`scripts/snapshot.py --export` copiază `voc.db` în `data/snapshots/voc_<timestamp>.db` și generează `latest.json`. Cu `DEMO_MODE=1`, API-ul citește snapshot-ul.
+`scripts/snapshot.py --export`:
+1. copiază `voc.db` în `data/snapshots/voc_<timestamp>.db`;
+2. în copie, golește coloana `raw_json` și rulează `VACUUM`, ca payload-ul brut să nu ajungă în git;
+3. trece copia în `journal_mode=DELETE`, ca să fie un singur fișier care se poate deschide read-only;
+4. scrie `data/snapshots/latest.json` = `{"file": "voc_<timestamp>.db"}`.
 
-## 13. Docker
+Cu `DEMO_MODE=true`, API-ul citește snapshot-ul indicat de `latest.json` (`db.read_path()`), nu face niciun apel în rețea, iar „Întreabă datele” răspunde din `ask_cache` (§9). Frontend-ul nu are dependențe externe la rulare: fonturile și harta sunt locale.
+
+## 13. Pornire: Docker sau nativ
+Fișierul real e `docker-compose.yml` din rădăcină. Pe scurt:
 ```yaml
-# docker-compose.yml (schiță)
 services:
-  api:    {build: ./backend, command: uvicorn api.main:app --host 0.0.0.0 --port 8000, env_file: .env, volumes: ["./data:/app/data"], ports: ["8000:8000"]}
-  worker: {build: ./backend, command: python -m worker.main, env_file: .env, volumes: ["./data:/app/data"]}
-  web:    {build: ./frontend, env_file: .env, ports: ["3000:3000"], depends_on: [api]}
+  api:    {build: ./backend, command: uvicorn api.main:app --host 0.0.0.0 --port 8000, env_file: .env, environment: {DB_PATH: /app/data/voc.db}, volumes: ["./data:/app/data"], ports: ["8000:8000"]}
+  worker: {build: ./backend, command: python -m worker.main, env_file: .env, environment: {DB_PATH: /app/data/voc.db}, volumes: ["./data:/app/data"]}
+  web:    {build: {context: ./frontend, args: {NEXT_PUBLIC_API_URL: "http://localhost:8000/api"}}, ports: ["3000:3000"], depends_on: [api]}
 ```
-În timpul dezvoltării, hot reload: `api` cu `--reload` și volum pe cod, `web` cu `npm run dev`.
+**Nativ, fără Docker** (așa se lucrează pe laptopul de dezvoltare): un mediu virtual Python 3.12 în `.venv/` din rădăcină și `npm install` în `frontend/`, apoi trei terminale:
+```powershell
+cd backend; ..\.venv\Scripts\python -m uvicorn api.main:app --port 8000 --reload
+cd backend; ..\.venv\Scripts\python -m worker.main
+cd frontend; npm run dev
+```
+Scripturile din `backend/scripts/` încep cu `import _bootstrap`, care pune `backend/` pe `sys.path` și trece consola pe UTF-8 (consola Windows e implicit cp1250 și crapă la „ș” și „ț”).
 
 ## 14. Variabile de mediu (`.env.example`)
+Sursa de adevăr e `.env.example` din rădăcină. Se citesc prin `backend/settings.py`; o valoare goală înseamnă „nesetat”.
 ```
 ANTHROPIC_API_KEY=
 APIFY_TOKEN=
 YOUTUBE_API_KEY=
-BRAND24_API_KEY=
-EXTRACT_MODEL=claude-haiku-5-5
-CHAT_MODEL=claude-sonnet-5-5
-PRICE_IN_PER_MTOK_HAIKU=
-PRICE_OUT_PER_MTOK_HAIKU=
-PRICE_IN_PER_MTOK_SONNET=
-PRICE_OUT_PER_MTOK_SONNET=
-ANALYSIS_BUDGET_USD=70
+BRAND24_API_KEY=                      # opțional: Brand24 intră ca export Excel în data/imports/brand24/
 AUTHOR_HASH_SALT=
-DB_PATH=/app/data/voc.db
-DEMO_MODE=0
-NEXT_PUBLIC_API_URL=http://localhost:8000/api
+EXTRACT_MODEL=claude-sonnet-5-5
+CHAT_MODEL=claude-sonnet-5-5
+PRICE_{IN,OUT,CACHE_WRITE,CACHE_READ}_PER_MTOK_{SONNET,HAIKU}=   # 8 variabile, valorile din §7.5
+ANALYSIS_BUDGET_USD=70
+CHAT_BUDGET_USD=10
+APIFY_BUDGET_USD=10
+DEMO_MODE=false
+DB_PATH=                              # implicit <repo>/data/voc.db; docker-compose pune /app/data/voc.db
+NEXT_PUBLIC_API_URL=http://localhost:8000/api   # citit de Next.js la build
 ```
+`scripts/check_env.py` afișează numele setărilor care lipsesc, niciodată valorile.

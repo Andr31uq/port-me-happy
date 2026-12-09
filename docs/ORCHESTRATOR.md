@@ -6,19 +6,23 @@
 ## 1. Stare curentă
 *Se actualizează la fiecare pas mare, înainte de push.*
 
-**Ultima actualizare:** mie 09.12, 15:10 · **Faza:** 0 (în lucru) · **Planul:** aprobat de Andrei (mie 09.12)
+**Ultima actualizare:** mie 09.12, 15:40 · **Faza:** 0 încheiată, urmează Faza 1 (grupul 1A) · **Planul:** aprobat de Andrei (mie 09.12)
 
 | Task | Stare |
 |---|---|
-| 0.1 Repo git, `.gitignore`, `.claude/settings.json`, acest fișier, primul push | în lucru |
-| 0.2 Reconcilierea documentelor (CLAUDE.md, ARHITECTURE, RISKS R-25..R-42) | — |
-| 0.3 Python 3.12 + venv pe D:, cache-uri pe D: | — |
-| 0.4 Schelet monorepo, `requirements.txt`, Dockerfile-uri, `docker-compose.yml`, `.env.example` | — |
-| 0.5 Contract DB (`schema.sql`, `models.py`, `db.py`) + pytest | — |
-| 0.6 Configuri (`brands`, `taxonomy`, `market`, `geo_ro` + GeoJSON județe) | — |
-| 0.7 Template în `/frontend` pe npm, `gen:types`, dependențe viz | — |
-| 0.8 Schelete minime (`/api/health`, worker, scripturi) + `.claude/agents/*.md` | — |
-| 0.9 🚩 Poarta: stack-ul pornește nativ, push, raport Faza 0 | — |
+| 0.1 Repo git, `.gitignore`, `.claude/settings.json`, acest fișier, primul push | gata |
+| 0.2 Reconcilierea documentelor (CLAUDE.md, ARHITECTURE, RISKS R-25..R-42) | gata |
+| 0.3 Python 3.12 + venv pe D:, cache-uri pe D: | gata |
+| 0.4 Schelet monorepo, `requirements.txt`, Dockerfile-uri, `docker-compose.yml`, `.env.example` | gata; fișierele Docker sunt **nerulate** (R-28) |
+| 0.5 Contract DB (`schema.sql`, `models.py`, `db.py`) + pytest | gata (22 de teste trec) |
+| 0.6 Configuri (`brands`, `taxonomy`, `market`, `geo_ro` + GeoJSON județe) | gata; `sources.yaml` îl scrie Lane 1 |
+| 0.7 Template în `/frontend` pe npm, `gen:types`, dependențe viz | gata; conținutul demonstrativ al template-ului și comutatorul de temă sunt încă acolo (task 1.10) |
+| 0.8 Schelete minime (`/api/health`, worker, scripturi) + `.claude/agents/*.md` | gata; `collect.py`, `analyze.py`, `gold_eval.py`, `snapshot.py` sunt schelete care ies cu codul 2 |
+| 0.9 🚩 Poarta: stack-ul pornește nativ, push, raport Faza 0 | gata (mie 15:22): `api`, `worker` și `web` pornesc nativ |
+
+**Ce nu e făcut:** Docker nu a fost rulat nicăieri (R-28) · `.env` lipsește (R-31) · niciun agent de lane nu a fost lansat · nicio mențiune colectată.
+
+**Stare pe mașina de lucru (laptop):** `scripts/check_env.py` arată toate cheile lipsă. Definițiile din `.claude/agents/` se încarcă la următoarea pornire a sesiunii; până atunci agenții se lansează ca `general-purpose`, cu modelul, efortul și regulile din definiție puse în brief (R-38).
 
 **Aștept de la Andrei:** `.env` cu `YOUTUBE_API_KEY` (prima necesară), `ANTHROPIC_API_KEY`, `APIFY_TOKEN`, `AUTHOR_HASH_SALT` · exportul Brand24 (Excel) în `data/imports/brand24/` · etichetarea gold set-ului de către echipă (~45 min, două persoane) · opțional 10 GB liberi pe C: pentru Docker.
 
@@ -65,7 +69,7 @@
 | D-04 | Batch API doar dacă extrapolarea după primele 300 depășește 50 $. |
 | D-05 | API-ul e read-only pe date. Scrie doar în tabele tehnice: `collect_requests`, `llm_usage`, `ask_cache`. `POST /collect/{source}` doar inserează o cerere; worker-ul o execută. |
 | D-06 | `raw_json` păstrează payload-ul complet, dar numai local (vezi §5). |
-| D-07 | Offline: snapshot + `DEMO_MODE=1`; cu internet, „Refresh live” aduce date proaspete. Chat-ul offline răspunde din `ask_cache`. |
+| D-07 | Offline: snapshot + `DEMO_MODE=true`; cu internet, „Refresh live” aduce date proaspete. Chat-ul offline răspunde din `ask_cache`. |
 | D-08 | Poarta Fazei 0 = pornire nativă. Docker se validează pe PC-ul de acasă. |
 | D-09 | Apify (10 $): ordinea Google Maps → Reddit → Trustpilot. Volumul vine din surse gratuite (YouTube, Softpedia, Brand24). Facebook și Instagram sunt primele tăiate. |
 | D-10 | Gold set-ul îl etichetează echipa; orchestratorul pregătește fișierul. |
@@ -77,7 +81,7 @@
 **Estimare (de măsurat):** 10–15k mențiuni pe Sonnet ≈ 20–45 $ din bugetul de 70 $.
 
 ## 7. Echipa de agenți
-Toți primesc `Read, Edit, Write, Glob, Grep, PowerShell, Bash`, fără `Agent`. Definițiile sunt în `.claude/agents/`.
+Toți primesc `Read, Edit, Write, Glob, Grep, PowerShell, Bash`, fără `Agent`. Excepții: `collector` are și `WebFetch` (documentația actorilor Apify, robots.txt); `analyst` are și `Skill` + `WebFetch` (skill-ul `claude-api`, R-25); `ui-builder` și `viz-builder` au și `Skill` (`dataviz`); `config-builder` nu are shell; `reviewer` nu are `Edit` / `Write`. Definițiile sunt în `.claude/agents/`; particularitățile mașinii (căi, `env.ps1`) se dau în brief, nu în definiție.
 
 | Agent | Lane | Model / efort | Scrie în | Limite |
 |---|---|---|---|---|
