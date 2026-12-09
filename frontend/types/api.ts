@@ -21,10 +21,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Market
+         * @description Operator customer counts (with date and source) and segment split from ANCOM, end of 2025.
+         */
+        get: operations["market_api_market_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Matrix
+         * @description Mean of `opinions.sentiment` per (brand, category) for orange, yoxo, digi, vodafone (§8).
+         *
+         *     Only cells with at least one opinion are returned (n >= 1); the interface fills the rest of the
+         *     brand x category grid as "n/a". Relevant mentions only. Sorted by brand, then category.
+         *     The interface should fade cells with n < 10.
+         */
+        get: operations["matrix_api_matrix_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mentions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mentions
+         * @description Relevant, analysed mentions, newest first, each with all of its opinions.
+         *
+         *     Mention-level filters: period, `sources` / `source` (both apply), `county`. Opinion-level filters
+         *     (`brands`, `brand`, `category`, `driver`) must hold on the same opinion of the mention. The returned
+         *     `opinions` are always all the mention's opinions, not only the matching ones. `q` is a
+         *     case- and diacritic-insensitive substring search in the text and the summary.
+         */
+        get: operations["mentions_api_mentions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description KPI per brand (orange, yoxo, digi, vodafone), weekly trend and rising topics.
+         *
+         *     Interpretations of ARHITECTURE §8 (and the `totals` block, which is an addition to the §10 table):
+         *     - `totals` uses period, source and county filters only (brands do not exist before analysis);
+         *       `collected` = all raw_mentions, `candidates` = is_candidate = 1, `analyzed` = rows in analyses,
+         *       `relevant` = analyses.is_relevant = 1. County = analyses.county, else raw_mentions.place_county.
+         *     - Volume `n` = distinct relevant mentions with at least one opinion about the brand.
+         *     - Share of voice = n / all relevant mentions in the filter (`relevant_total`); mentions can cite several
+         *       brands, so the shares do not sum to 100. The `brands` filter does not change the denominator.
+         *     - % churn: denominator = n. Numerator = those mentions with churn_intent considering/decided/done where
+         *       the brand is the operator left (migration_from = brand, or migration_from empty and the brand has a
+         *       PUSH opinion in the mention). The mention must also have an opinion about the brand.
+         *     - Noise per 1M = n / mobile customers (millions); null for yoxo (no separate customer figure) and for
+         *       brands without one. It is over the selected period, not annualised.
+         *     - Trend: weekly (Monday, UTC), excludes mentions with created_at_estimated = 1.
+         *     - Rising topics: categories whose distinct-mention count in the last 7 days grew over the 7 days before
+         *       (the window ends at the `to` filter, else at the newest relevant mention). Top 5 by absolute growth.
+         *     - Percentages are 0..100, rounded to 1 decimal; sentiment is rounded to 3 decimals.
+         */
+        get: operations["overview_api_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BrandKpi */
+        BrandKpi: {
+            /** Avg Sentiment */
+            avg_sentiment: number | null;
+            /** Brand */
+            brand: string;
+            /** Churn N */
+            churn_n: number;
+            /** Churn Pct */
+            churn_pct: number | null;
+            /** Customers As Of */
+            customers_as_of: string | null;
+            /** Customers M */
+            customers_m: number | null;
+            /** Label */
+            label: string;
+            /** N */
+            n: number;
+            /** Negative N */
+            negative_n: number;
+            /** Negative Noise Per Million */
+            negative_noise_per_million: number | null;
+            /** Noise Per Million */
+            noise_per_million: number | null;
+            /** Opinions N */
+            opinions_n: number;
+            /** Parent */
+            parent: string;
+            /** Share Of Voice Pct */
+            share_of_voice_pct: number | null;
+        };
+        /** CustomerCount */
+        CustomerCount: {
+            /** As Of */
+            as_of: string;
+            /** Source */
+            source: string;
+            /** Value */
+            value: number;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Health */
         Health: {
             /** Analyzed */
@@ -35,6 +186,192 @@ export interface components {
             mentions: number;
             /** Status */
             status: string;
+        };
+        /** Market */
+        Market: {
+            /** Mobile Customers Total */
+            mobile_customers_total: {
+                [key: string]: components["schemas"]["CustomerCount"];
+            };
+            /** Segments End 2025 */
+            segments_end_2025: {
+                [key: string]: components["schemas"]["SegmentCounts"];
+            };
+        };
+        /** MatrixCell */
+        MatrixCell: {
+            /** Avg Sentiment */
+            avg_sentiment: number | null;
+            /** Brand */
+            brand: string;
+            /** Category */
+            category: string;
+            /** N */
+            n: number;
+        };
+        /** MentionOut */
+        MentionOut: {
+            /** Churn Intent */
+            churn_intent: string | null;
+            /** Confidence */
+            confidence: number | null;
+            /** County */
+            county: string | null;
+            /** Created At */
+            created_at: string;
+            /** Created At Estimated */
+            created_at_estimated: boolean;
+            /** Emotion */
+            emotion: string | null;
+            /** Id */
+            id: string;
+            /** Life Stage */
+            life_stage: string | null;
+            /** Likes */
+            likes: number | null;
+            /** Location Mentioned */
+            location_mentioned: string | null;
+            migration: components["schemas"]["MigrationOut"];
+            /** Opinions */
+            opinions: components["schemas"]["OpinionOut"][];
+            /** Parent Title */
+            parent_title: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Replies */
+            replies: number | null;
+            /** Sarcasm */
+            sarcasm: boolean;
+            /** Segment */
+            segment: string | null;
+            /** Source */
+            source: string;
+            /** Summary */
+            summary: string | null;
+            /** Text */
+            text: string;
+            /** Urgency */
+            urgency: number | null;
+            /** Url */
+            url: string | null;
+        };
+        /** MentionsPage */
+        MentionsPage: {
+            /** Items */
+            items: components["schemas"]["MentionOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Pages */
+            pages: number;
+            /** Total */
+            total: number;
+        };
+        /** MigrationOut */
+        MigrationOut: {
+            /** From Brand */
+            from_brand: string | null;
+            /** Status */
+            status: string | null;
+            /** To Brand */
+            to_brand: string | null;
+        };
+        /** OpinionOut */
+        OpinionOut: {
+            /** Brand */
+            brand: string;
+            /** Category */
+            category: string;
+            /** Driver */
+            driver: string;
+            /** Evidence */
+            evidence: string | null;
+            /** Sentiment */
+            sentiment: number;
+            /** Service */
+            service: string | null;
+        };
+        /** Overview */
+        Overview: {
+            /** Kpis */
+            kpis: components["schemas"]["BrandKpi"][];
+            /** Relevant Total */
+            relevant_total: number;
+            /** Rising Topics */
+            rising_topics: components["schemas"]["RisingTopic"][];
+            rising_window: components["schemas"]["RisingWindow"] | null;
+            totals: components["schemas"]["Totals"];
+            /** Trend */
+            trend: components["schemas"]["TrendPoint"][];
+        };
+        /** RisingTopic */
+        RisingTopic: {
+            /** Avg Sentiment */
+            avg_sentiment: number | null;
+            /** Category */
+            category: string;
+            /** Change Pct */
+            change_pct: number | null;
+            /** N Current */
+            n_current: number;
+            /** N Previous */
+            n_previous: number;
+        };
+        /** RisingWindow */
+        RisingWindow: {
+            /** Current From */
+            current_from: string;
+            /** Current To */
+            current_to: string;
+            /** Previous From */
+            previous_from: string;
+            /** Previous To */
+            previous_to: string;
+        };
+        /** SegmentCounts */
+        SegmentCounts: {
+            /** B2B */
+            b2b: number;
+            /** B2C */
+            b2c: number;
+            /** Prepay Active */
+            prepay_active: number;
+        };
+        /** Totals */
+        Totals: {
+            /** Analyzed */
+            analyzed: number;
+            /** Candidates */
+            candidates: number;
+            /** Collected */
+            collected: number;
+            /** Relevant */
+            relevant: number;
+        };
+        /** TrendPoint */
+        TrendPoint: {
+            /** Avg Sentiment */
+            avg_sentiment: number | null;
+            /** Brand */
+            brand: string;
+            /** N */
+            n: number;
+            /** Week Start */
+            week_start: string;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -61,6 +398,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    market_api_market_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Market"];
+                };
+            };
+        };
+    };
+    matrix_api_matrix_get: {
+        parameters: {
+            query?: {
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                from?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                to?: string | null;
+                /** @description comma-separated brand ids from brands.yaml */
+                brands?: string | null;
+                /** @description comma-separated source ids */
+                sources?: string | null;
+                /** @description county code from geo_ro.yaml, e.g. BC */
+                county?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixCell"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mentions_api_mentions_get: {
+        parameters: {
+            query?: {
+                /** @description brand id (brands.yaml, incl. telekom) */
+                brand?: string | null;
+                /** @description taxonomy category key */
+                category?: string | null;
+                /** @description PUSH|PULL|STAY|BARRIER|NONE */
+                driver?: string | null;
+                /** @description single source id */
+                source?: string | null;
+                /** @description text search in text and summary, diacritics ignored */
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                from?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                to?: string | null;
+                /** @description comma-separated brand ids from brands.yaml */
+                brands?: string | null;
+                /** @description comma-separated source ids */
+                sources?: string | null;
+                /** @description county code from geo_ro.yaml, e.g. BC */
+                county?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MentionsPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_overview_get: {
+        parameters: {
+            query?: {
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                from?: string | null;
+                /** @description UTC day YYYY-MM-DD, inclusive */
+                to?: string | null;
+                /** @description comma-separated brand ids from brands.yaml */
+                brands?: string | null;
+                /** @description comma-separated source ids */
+                sources?: string | null;
+                /** @description county code from geo_ro.yaml, e.g. BC */
+                county?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
