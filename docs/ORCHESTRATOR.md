@@ -143,7 +143,7 @@ Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`), „Lane 2b” (`claude/
 
 **Suita completă pe ramura unită (mie 23:41): 953 de teste trec.** **Joi 00:10:** testul offline (`DEMO_MODE=true`, fără chei) trece pe snapshot-ul final `voc_20261209T213015Z.db`: toate rutele 200, 22 de alerte, cele patru întrebări din `ask_cache`. Ramura `claude/demo-videos` (proiectul Remotion al clipurilor și prezentarea HTML din `presentation/`) e unită; clipurile `.mp4` nu sunt în git (sunt ignorate, ~57 MB, iar pe ecranele filmate apar citate cu nume de persoane: RISKS §6). Cererile deschise ale sesiunii video: nume de persoane și citate vulgare în textele afișate, „9 mentions” în engleză într-un răspuns salvat.
 
-**Urmează, în ordinea aceasta (joi):** reconstruirea stack-ului și testul offline pe snapshot-ul de la 23:30 → tabelul cu cifrele pentru prezentare, luate din snapshot → unirea în `main` (Andrei) → prezentarea în HTML și repetițiile (Andrei) → îngheț la 15:00.
+**Urmează, în ordinea aceasta (joi):** reconstruirea stack-ului și testul offline pe snapshot-ul de la 23:30 → tabelul cu cifrele pentru prezentare, luate din snapshot → `main` ținut la zi cu ramura de lucru (adus la zi joi 00:30, la cererea lui Andrei, prin fast-forward; orice commit nou pe ramură se urcă și pe `main`) → prezentarea în HTML și repetițiile (Andrei) → îngheț la 15:00.
 
 **Verificat mie 21:20–21:30:** „Refresh live” cap-coadă prin API (YouTube, 95 s) și testul offline cu `DEMO_MODE=true` pe snapshot-ul nou (toate rutele 200, 6 alerte, cele patru întrebări din `ask_cache`). Cât se înregistrează aplicația pentru clipurile de prezentare, stack-ul nu se reconstruiește și baza principală nu se rescrie.
 
@@ -155,7 +155,7 @@ Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`), „Lane 2b” (`claude/
 
 **Stare în cloud:** container Linux fără `.env`; setările vin din variabilele mediului. Baza pornește goală și dispare odată cu sesiunea. Mie 17:45, cu aprobarea lui Andrei, a fost creat mediul personal **`port-me-happy`**, legat de acest repo: rețeaua permite `api.apify.com` (verificat: YouTube, Apify și API-ul Claude răspund), are setate modelele și cele opt prețuri din `.env.example` și un script de pornire care face `.venv`, instalează `backend/requirements.txt` și rulează `npm ci` (scriptul a fost rulat de mână pe o clonă curată; într-o sesiune nouă nu a fost încă văzut rulând). **Lipsesc din el doar secretele**, pe care le adaugă Andrei ca variabile de mediu: `YOUTUBE_API_KEY`, `AUTHOR_HASH_SALT`, `APIFY_TOKEN` și cheia Claude (`PMH_ANTHROPIC_API_KEY` sau `ANTHROPIC_API_KEY`, R-46). Variabilele ajung doar în sesiunile pornite după aceea, deci Pasul 2 se face într-o sesiune nouă, pornită pe mediul `port-me-happy`.
 
-**Aștept de la Andrei:** o a doua persoană care reverifică 30–40 de rânduri din gold set (R-61) · dacă rulăm Softpedia de pe laptop (R-44) · un export Brand24 complet (cel primit are 51 de articole de presă) · unirea ramurii `claude/eloquent-archimedes-icm3yd` în `main`.
+**Aștept de la Andrei:** o a doua persoană care reverifică 30–40 de rânduri din gold set (R-61) · dacă rulăm Softpedia de pe laptop (R-44) · un export Brand24 complet (cel primit are 51 de articole de presă) · dacă cele 11 clipuri `.mp4` ale prezentării intră în git (pe ecranele filmate apar citate cu nume de persoane).
 
 ## 2. Cum continui pe altă mașină (PC acasă / cloud)
 1. `git clone https://github.com/Andr31uq/port-me-happy` (repo **privat**) sau `git pull`.
