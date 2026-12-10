@@ -48,7 +48,7 @@ PLAYWRIGHT_BROWSERS_PATH=0 npm run capture -- 05-geography # one of them
 
 ## The presentation
 
-`presentation/index.html` is the deck: 22 slides, one file, no internet needed. Open it in Chrome and press F for full screen.
+`presentation/index.html` is the deck: 20 slides, one file, no internet needed. Open it in Chrome and press F for full screen.
 
 | Key | What it does |
 |---|---|
@@ -57,13 +57,13 @@ PLAYWRIGHT_BROWSERS_PATH=0 npm run capture -- 05-geography # one of them
 | click on a video | enlarge it; Esc puts it back |
 | E | edit the texts; Ctrl+S downloads the changed page |
 
-The clips are not in git, so after rendering copy them next to the deck:
+The clips shown in the deck are in `presentation/videos/`. After rendering new ones, copy them there:
 
 ```bash
 cp video/out/*.mp4 presentation/videos/
 ```
 
-The figures on the slides come from the snapshot `voc_20261209T213015Z`. When the snapshot changes, record and render again, then update the figures.
+The figures on the slides come from the snapshot `voc_20261209T213015Z`; the portability chart on slide 4 uses the yearly ANCOM reports. When the snapshot changes, record and render again, then update the figures.
 
 When choosing what to film: real data only, no names of people on screen, nothing from Softpedia, and never press „Refresh live” (the recorder blocks it).
 
