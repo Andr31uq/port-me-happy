@@ -48,7 +48,7 @@ PLAYWRIGHT_BROWSERS_PATH=0 npm run capture -- 05-geography # one of them
 
 ## The presentation
 
-`presentation/index.html` is the deck: 20 slides, one file, no internet needed. Open it in Chrome and press F for full screen.
+`presentation/index.html` is the deck: 18 slides, one file, no internet needed. Open it in Chrome and press F for full screen.
 
 | Key | What it does |
 |---|---|

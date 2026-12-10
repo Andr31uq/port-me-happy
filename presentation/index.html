@@ -376,16 +376,6 @@
         .ancom text { fill: #fff; }
         .grow { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); }
         .slide.visible .grow { transform: none; transition: transform .9s var(--ease) var(--d, .4s); }
-        .reason { position: absolute; left: 72px; width: 1352px; height: 230px; display: grid; grid-template-columns: 236px 1fr 1fr; align-items: center; background: rgba(16, 16, 16, .92); border: 2px solid var(--line); border-radius: 24px; padding: 0 34px 0 0; column-gap: 46px; }
-        .reason .who { display: grid; place-items: center; height: 150px; padding-left: 22px; border-right: 2px solid #3a3a3a; }
-        .reason .who img { mix-blend-mode: lighten; }
-        .reason h3 { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 800; margin-bottom: 10px; }
-        .reason h3 svg { width: 36px; height: 36px; flex: none; }
-        .reason .stay h3 { color: var(--good); }
-        .reason .go-out h3 { color: var(--bad); }
-        .reason ul { list-style: none; }
-        .reason li { display: flex; justify-content: space-between; font-size: 33px; font-weight: 600; line-height: 1.38; white-space: nowrap; }
-        .reason li b { color: var(--orange); }
         .emo { display: grid; grid-template-columns: 1fr auto; row-gap: 5px; font-size: 29px; font-weight: 600; margin-bottom: 11px; white-space: nowrap; }
         .emo b { color: var(--orange); }
         .emo i { grid-column: 1 / -1; display: block; height: 12px; border-radius: 6px; background: #222; overflow: hidden; }
@@ -573,29 +563,51 @@
                 <div class="flow reveal" style="left: 1472px; width: 368px; --d: 1.5s"><span class="big">9</span><p>ecrane, de la<br>hartă la chat</p></div>
             </section>
 
-            <!-- === 8. CONCLUSIONS: STAY OR LEAVE (figures: snapshot of 9 December 2026) === -->
-            <section class="slide" style="--light: 85%">
-                <h2 class="abs reveal" style="left: 80px; top: 36px; font-size: 66px"><em>Concluzii:</em> Ce îi determină pe clienți<br>să rămână sau să plece?</h2>
-                <div class="reason reveal" style="top: 216px; --d: 0.35s">
-                    <div class="who"><img src="assets/logos/digi.png" alt="Digi" width="170"></div>
-                    <div class="stay"><h3><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 18.5l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>De ce rămân</span></h3><ul><li><span>Customer care bun</span><b>37 %</b></li><li><span>Internet rapid</span><b>19 %</b></li><li><span>Preț bun</span><b>16 %</b></li></ul></div>
-                    <div class="go-out"><h3><svg viewBox="0 0 36 36"><path d="M21 5H6v26h15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18h17M25 11l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>De ce pleacă</span></h3><ul><li><span>Internet slab</span><b>35 %</b></li><li><span>Customer care slab</span><b>30 %</b></li><li><span>Semnal mobil slab</span><b>22 %</b></li></ul></div>
-                </div>
-                <div class="reason reveal" style="top: 462px; --d: 0.60s">
-                    <div class="who"><img src="assets/logos/orange.png" alt="Orange" width="124"></div>
-                    <div class="stay"><h3><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 18.5l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>De ce rămân</span></h3><ul><li><span>Customer care bun</span><b>66 %</b></li><li><span>Rețea mobilă bună</span><b>8 %</b></li><li><span>Internet rapid</span><b>8 %</b></li></ul></div>
-                    <div class="go-out"><h3><svg viewBox="0 0 36 36"><path d="M21 5H6v26h15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18h17M25 11l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>De ce pleacă</span></h3><ul><li><span>Customer care slab</span><b>47 %</b></li><li><span>Probleme la facturare</span><b>24 %</b></li><li><span>Lipsă de încredere</span><b>24 %</b></li></ul></div>
-                </div>
-                <div class="reason reveal" style="top: 708px; --d: 0.85s">
-                    <div class="who"><img src="assets/logos/vodafone.png" alt="Vodafone" width="178"></div>
-                    <div class="stay"><h3><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 18.5l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>De ce rămân</span></h3><ul><li><span>Customer care bun</span><b>87 %</b></li><li><span>Încredere</span><b>5 %</b></li><li><span>Oferte bune</span><b>3 %</b></li></ul></div>
-                    <div class="go-out"><h3><svg viewBox="0 0 36 36"><path d="M21 5H6v26h15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18h17M25 11l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>De ce pleacă</span></h3><ul><li><span>Customer care slab</span><b>42 %</b></li><li><span>Probleme la facturare</span><b>29 %</b></li><li><span>Preț mare</span><b>18 %</b></li></ul></div>
-                </div>
-                <p class="footnote reveal" style="left: 82px; top: 956px; font-size: 27px; line-height: 1.3; --d: 1.2s">Rămân: din laudele clienților. Pleacă: motivele celor care spun că pleacă (37 Digi, 58 Orange, 45 Vodafone);<br>pot da mai multe. Sursa: 2.073 de mențiuni publice. Eșantion mic.</p>
-                <div class="mascot pop" style="left: 1440px; top: 330px; width: 462px; --d: .7s"><img src="assets/mascots/duo.webp" alt="Două mascote cu lupa și tableta"></div>
+            <!-- === 8. NOT JUST COMMENTS === -->
+            <section class="slide" style="--light: 68%">
+                <div class="dots" style="bottom: 20px; opacity: .45"></div>
+                <h2 class="abs reveal" style="left: 80px; top: 56px; font-size: 72px">Nu doar analiză de comentarii.<br>Un sistem <em>inteligent, live,</em><br>pentru <em>direcții de business.</em></h2>
+                <i class="dash abs reveal" style="left: 84px; top: 330px; --d: .25s"></i>
+                <p class="abs reveal" style="left: 82px; top: 392px; width: 660px; font-size: 42px; line-height: 1.28; --d: .4s">Transformăm conversațiile din Social Media în insight-uri valoroase, oferind mai mult decât o analiză punctuală: identificăm <b class="o">direcții de dezvoltare</b> și evaluăm <b class="o">poziționarea</b> față de concurență.</p>
+                <div class="pill abs reveal" style="left: 80px; top: 868px; font-size: 42px; white-space: normal; line-height: 1.15; padding: 20px 40px 24px; --d: .6s"><span>Află cum ești perceput<br>în raport cu concurența!</span></div>
+
+                <div class="ring" style="left: 760px; top: 880px; width: 1120px; height: 150px; opacity: .9"></div>
+                <div class="ring" style="left: 880px; top: 902px; width: 880px; height: 106px; opacity: .5"></div>
+                <div class="holo reveal" style="left: 1076px; top: 250px; width: 210px; height: 150px; rotate: 5deg; --d: 1s"><svg viewBox="0 0 210 150"><path d="M26 30h64v34H50l-12 14V64H26z" fill="#ff7900"/><g stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M112 38h70M112 60h44"/></g><path d="M30 122l40-18 34 8 44-34 34 6" stroke="#ff7900" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="holo reveal" style="left: 1222px; top: 472px; width: 276px; height: 214px; animation-delay: -1.5s; --d: 1.15s"><svg viewBox="0 0 276 214"><text x="138" y="46" text-anchor="middle" fill="#fff" font-size="36" font-weight="800">Concurență</text><rect x="58" y="134" width="42" height="56" rx="5" fill="#fff"/><rect x="117" y="110" width="42" height="80" rx="5" fill="#fff"/><rect x="176" y="92" width="42" height="98" rx="5" fill="#ff7900"/><path d="M178 84l-4-22 12 9 11-14 11 14 12-9-4 22z" fill="#ffb066"/></svg></div>
+                <div class="holo reveal" style="left: 1330px; top: 44px; width: 250px; height: 170px; rotate: -5deg; animation-delay: -3s; --d: 1.3s"><svg viewBox="0 0 250 170"><g fill="none" stroke="#ff7900" stroke-width="7"><circle cx="190" cy="52" r="32"/><circle cx="190" cy="52" r="13"/></g><g stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M34 52h88M34 88h70M34 124h92"/></g><path d="M166 122l14 13 24-28" fill="none" stroke="#ff7900" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="mascot pop" style="left: 806px; top: 420px; width: 440px; --d: .5s"><img src="assets/mascots/brains-short.webp" alt="Mascotă cu creier strălucitor și tabletă"></div>
+                <div class="mascot alt pop" style="left: 1384px; top: 212px; width: 496px; --d: .75s"><img src="assets/mascots/brains-tall.webp" alt="Mascotă cu creier strălucitor, care explică"></div>
+                <svg class="rays" style="left: 762px; top: 396px; scale: -1 1"><use href="#i-rays"/></svg>
             </section>
 
-            <!-- === 9. THE BALLOON, THEN THE REAL TOOL === -->
+            <!-- === 9. CONCLUSIONS: STAY OR LEAVE (figures: snapshot of 9 December 2026) === -->
+            <section class="slide" style="--light: 85%">
+                <h2 class="abs reveal" style="left: 80px; top: 48px; font-size: 64px"><em>Concluzii:</em> Ce îi determină pe clienți<br>să rămână sau să plece?</h2>
+                <i class="dash abs reveal" style="left: 82px; top: 204px; --d: .2s"></i>
+                <table class="why reveal" style="top: 248px; --d: .4s">
+                    <thead><tr><th></th><th style="color: var(--good)">Ce îi mulțumește</th><th style="color: var(--bad)">Ce reclamă</th><th class="c">Spun că pleacă</th></tr></thead>
+                    <tbody>
+                        <tr><td class="logo"><img src="assets/logos/orange.png" alt="Orange" width="136"></td>
+                            <td><ul><li>Customer care <b>66 %</b></li><li>Rețea mobilă <b>8 %</b></li><li>Internet <b>8 %</b></li></ul></td>
+                            <td><ul><li>Customer care <b>38 %</b></li><li>Încredere <b>13 %</b></li><li>Internet <b>11 %</b></li></ul></td>
+                            <td class="go">8,1 %</td></tr>
+                        <tr><td class="logo"><img src="assets/logos/digi.png" alt="Digi" width="166"></td>
+                            <td><ul><li>Customer care <b>37 %</b></li><li>Internet <b>19 %</b></li><li>Preț <b>16 %</b></li></ul></td>
+                            <td><ul><li>Internet <b>28 %</b></li><li>Customer care <b>25 %</b></li><li>Rețea mobilă <b>12 %</b></li></ul></td>
+                            <td class="go">3,9 %</td></tr>
+                        <tr><td class="logo"><img src="assets/logos/vodafone.png" alt="Vodafone" width="190"></td>
+                            <td><ul><li>Customer care <b>87 %</b></li><li>Încredere <b>5 %</b></li><li>Oferte <b>3 %</b></li></ul></td>
+                            <td><ul><li>Customer care <b>37 %</b></li><li>Facturare <b>14 %</b></li><li>Încredere <b>13 %</b></li></ul></td>
+                            <td class="go">10,2 %</td></tr>
+                    </tbody>
+                </table>
+                <p class="abs reveal" style="left: 82px; top: 936px; font-size: 42px; font-weight: 700; --d: .9s"><em>Customer care</em> face diferența. La Digi, plângerea nr. 1 e <em>internetul.</em></p>
+                <p class="footnote reveal" style="left: 82px; top: 1000px; --d: 1s">Procent din opiniile de fiecare fel; „spun că pleacă”: din mențiunile operatorului.</p>
+                <div class="mascot pop" style="left: 1450px; top: 356px; width: 440px; --d: .7s"><img src="assets/mascots/duo.webp" alt="Două mascote cu lupa și tableta"></div>
+            </section>
+
+            <!-- === 10. THE BALLOON, THEN THE REAL TOOL === -->
             <section class="slide" id="boom" style="--light: 50%">
                 <h2>Și acum, <em>unealta reală</em></h2>
                 <div class="clip whole" data-clip="showreel"></div>
@@ -605,11 +617,10 @@
                 <div class="flash"></div>
             </section>
 
-            <!-- === 10. CONCLUSIONS: MIGRATION (figures: snapshot of 9 December 2026) === -->
+            <!-- === 11. CONCLUSIONS: MIGRATION (figures: snapshot of 9 December 2026) === -->
             <section class="slide" style="--light: 84%">
                 <h2 class="abs reveal" style="left: 80px; top: 58px; font-size: 64px; white-space: nowrap"><em>Concluzii:</em> Migrarea clienților între operatori</h2>
                 <i class="dash abs reveal" style="left: 82px; top: 152px; --d: .2s"></i>
-                <a class="pill abs reveal" href="#11" style="right: 56px; top: 56px; --d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></a>
                 <svg class="sankey" viewBox="0 0 1110 760" role="img" aria-label="Mutări între operatori: 14 Orange spre Digi, 12 Vodafone spre Digi, 7 Digi spre Orange">
                     <text class="reveal" x="0" y="26" font-size="32" font-weight="600" style="--d: .3s">Pleacă de la</text>
                     <text class="reveal" x="1110" y="26" font-size="32" font-weight="600" text-anchor="end" style="--d: .3s">Ajung la</text>
@@ -646,53 +657,7 @@
                 <p class="footnote reveal" style="left: 82px; top: 1014px; --d: 1.1s">54 de mutări spuse explicit, cu ambii operatori numiți. Eșantion mic.</p>
             </section>
 
-            <!-- === 11. DEMO: MIGRATION === -->
-            <section class="slide demo flip" style="--light: 12%">
-                <h2 class="reveal"><em>Migrare:</em> de la cine, la cine</h2>
-                <i class="dash reveal" style="--d: .2s"></i>
-                <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
-                <div class="clip from-right" data-clip="04-migration" style="--d: .25s"></div>
-                <div class="say reveal" style="--d: .6s"><span class="big">0</span><p>mutări ghicite. Doar ce spun clienții.</p></div>
-                <div class="mascot alt pop" style="left: 84px; top: 540px; width: 342px; --d: .8s"><img src="assets/mascots/happy-tall.webp" alt=""></div>
-            </section>
-
-            <!-- === 12. ACCURACY (figures: gold set, prompt v2) === -->
-            <section class="slide" style="--light: 74%">
-                <h2 class="abs reveal" style="left: 80px; top: 58px">Validarea <em>acurateții</em> soluției</h2>
-                <i class="dash abs reveal" style="left: 82px; top: 172px; --d: .2s"></i>
-                <p class="abs reveal" style="left: 82px; top: 236px; font-size: 42px; --d: .35s">Am pus AI-ul la test pe 150 de comentarii<br>etichetate de echipă. Cât de des are dreptate:</p>
-                <div class="bars" style="top: 386px">
-                    <div class="bar reveal" style="--d: .5s; --v: 96.1%"><span>Operator</span><i></i><b>96 %</b></div>
-                    <div class="bar reveal" style="--d: .6s; --v: 94%"><span>Relevanță</span><i></i><b>94 %</b></div>
-                    <div class="bar reveal" style="--d: .7s; --v: 92.2%"><span>Motiv</span><i></i><b>92 %</b></div>
-                    <div class="bar reveal" style="--d: .8s; --v: 92.2%"><span>Migrare</span><i></i><b>92 %</b></div>
-                    <div class="bar reveal" style="--d: .9s; --v: 87.4%"><span>Sentiment</span><i></i><b>87 %</b></div>
-                    <div class="bar reveal" style="--d: 1s; --v: 80.6%"><span>Subiect</span><i></i><b>81 %</b></div>
-                </div>
-                <div class="pill abs reveal" style="left: 80px; top: 862px; font-size: 42px; --d: 1.2s"><svg viewBox="0 0 46 46" style="height: 46px"><circle cx="23" cy="23" r="20" fill="none" stroke="#ff7900" stroke-width="3"/><path d="M14 24l7 7 12-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Acuratețe medie: <em>90 %</em></span></div>
-                <div class="mascot air from-right" style="left: 976px; top: 246px; width: 900px; --d: .5s"><img src="assets/mascots/mirror.webp" alt="Mascotă care se compară cu reflexia ei în oglindă" style="animation: none"></div>
-                <p class="footnote reveal" style="left: 82px; top: 1000px; --d: 1.4s">* Media celor șase cifre. Regulile AI-ului au fost reglate pe același set, deci pot fi optimiste.</p>
-            </section>
-
-            <!-- === 13. NOT JUST COMMENTS === -->
-            <section class="slide" style="--light: 68%">
-                <div class="dots" style="bottom: 20px; opacity: .45"></div>
-                <h2 class="abs reveal" style="left: 80px; top: 56px; font-size: 72px">Nu doar analiză de comentarii.<br>Un sistem <em>inteligent, live,</em><br>pentru <em>direcții de business.</em></h2>
-                <i class="dash abs reveal" style="left: 84px; top: 330px; --d: .25s"></i>
-                <p class="abs reveal" style="left: 82px; top: 392px; width: 660px; font-size: 42px; line-height: 1.28; --d: .4s">Transformăm conversațiile din Social Media în insight-uri valoroase, oferind mai mult decât o analiză punctuală: identificăm <b class="o">direcții de dezvoltare</b> și evaluăm <b class="o">poziționarea</b> față de concurență.</p>
-                <div class="pill abs reveal" style="left: 80px; top: 868px; font-size: 42px; white-space: normal; line-height: 1.15; padding: 20px 40px 24px; --d: .6s"><span>Află cum ești perceput<br>în raport cu concurența!</span></div>
-
-                <div class="ring" style="left: 760px; top: 880px; width: 1120px; height: 150px; opacity: .9"></div>
-                <div class="ring" style="left: 880px; top: 902px; width: 880px; height: 106px; opacity: .5"></div>
-                <div class="holo reveal" style="left: 1076px; top: 250px; width: 210px; height: 150px; rotate: 5deg; --d: 1s"><svg viewBox="0 0 210 150"><path d="M26 30h64v34H50l-12 14V64H26z" fill="#ff7900"/><g stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M112 38h70M112 60h44"/></g><path d="M30 122l40-18 34 8 44-34 34 6" stroke="#ff7900" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-                <div class="holo reveal" style="left: 1222px; top: 472px; width: 276px; height: 214px; animation-delay: -1.5s; --d: 1.15s"><svg viewBox="0 0 276 214"><text x="138" y="46" text-anchor="middle" fill="#fff" font-size="36" font-weight="800">Concurență</text><rect x="58" y="134" width="42" height="56" rx="5" fill="#fff"/><rect x="117" y="110" width="42" height="80" rx="5" fill="#fff"/><rect x="176" y="92" width="42" height="98" rx="5" fill="#ff7900"/><path d="M178 84l-4-22 12 9 11-14 11 14 12-9-4 22z" fill="#ffb066"/></svg></div>
-                <div class="holo reveal" style="left: 1330px; top: 44px; width: 250px; height: 170px; rotate: -5deg; animation-delay: -3s; --d: 1.3s"><svg viewBox="0 0 250 170"><g fill="none" stroke="#ff7900" stroke-width="7"><circle cx="190" cy="52" r="32"/><circle cx="190" cy="52" r="13"/></g><g stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M34 52h88M34 88h70M34 124h92"/></g><path d="M166 122l14 13 24-28" fill="none" stroke="#ff7900" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-                <div class="mascot pop" style="left: 806px; top: 420px; width: 440px; --d: .5s"><img src="assets/mascots/brains-short.webp" alt="Mascotă cu creier strălucitor și tabletă"></div>
-                <div class="mascot alt pop" style="left: 1384px; top: 212px; width: 496px; --d: .75s"><img src="assets/mascots/brains-tall.webp" alt="Mascotă cu creier strălucitor, care explică"></div>
-                <svg class="rays" style="left: 762px; top: 396px; scale: -1 1"><use href="#i-rays"/></svg>
-            </section>
-
-            <!-- === 14. DEMO: GEOGRAPHY === -->
+            <!-- === 12. DEMO: GEOGRAPHY === -->
             <section class="slide demo flip" style="--light: 12%">
                 <h2 class="reveal"><em>Geografie:</em> unde se plâng clienții</h2>
                 <i class="dash reveal" style="--d: .2s"></i>
@@ -702,7 +667,7 @@
                 <div class="mascot lean pop" style="left: 34px; top: 540px; width: 404px; --d: .8s"><img src="assets/mascots/listen.webp" alt=""></div>
             </section>
 
-            <!-- === 15. DEMO: ALERTS === -->
+            <!-- === 13. DEMO: ALERTS === -->
             <section class="slide demo" style="--light: 88%">
                 <h2 class="reveal"><em>Alerte:</em> când plângerile sar peste normal</h2>
                 <i class="dash reveal" style="--d: .2s"></i>
@@ -712,7 +677,7 @@
                 <div class="mascot pop" style="left: 1496px; top: 620px; width: 386px; --d: .8s"><img src="assets/mascots/talk.webp" alt=""></div>
             </section>
 
-            <!-- === 16. DEMO: EXPLORER === -->
+            <!-- === 14. DEMO: EXPLORER === -->
             <section class="slide demo flip" style="--light: 12%">
                 <h2 class="reveal"><em>Explorer:</em> fiecare cifră are o dovadă</h2>
                 <i class="dash reveal" style="--d: .2s"></i>
@@ -722,11 +687,12 @@
                 <div class="mascot pop" style="left: 34px; top: 612px; width: 420px; --d: .8s"><img src="assets/mascots/collect.webp" alt=""></div>
             </section>
 
-            <!-- === 17. DEMO: ASK THE DATA, EMOTIONS (figures: snapshot of 9 December 2026) === -->
+            <!-- === 15. DEMO: ASK THE DATA, EMOTIONS (figures: snapshot of 9 December 2026) === -->
             <section class="slide demo" style="--light: 88%">
                 <h2 class="reveal"><em>Întreabă datele:</em> pe românește</h2>
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
+                <p class="abs voice reveal" style="left: 296px; top: 134px; --d: .9s"><svg viewBox="0 0 34 44"><rect x="10" y="2" width="14" height="24" rx="7" fill="#ff7900"/><path d="M4 20a13 13 0 0 0 26 0M17 33v9M9 42h16" fill="none" stroke="#ff7900" stroke-width="3.4" stroke-linecap="round"/></svg><span>În curând, cu <em>chat vocal!</em></span></p>
                 <div class="clip from-left" data-clip="08-ask" style="--d: .25s"></div>
                 <div class="say reveal" style="top: 212px; --d: .6s">
                     <span class="big" style="font-size: 66px; margin-bottom: 4px">Emoțiile</span><p style="font-size: 29px; margin-bottom: 14px">din 2.073 de mențiuni</p>
@@ -740,18 +706,17 @@
                 <div class="mascot pop" style="left: 1548px; top: 748px; width: 262px; --d: .8s"><img src="assets/mascots/brains-short.webp" alt=""></div>
             </section>
 
-            <!-- === 18. DEMO: SEMANTIC SEARCH (RAG) === -->
+            <!-- === 16. DEMO: SEMANTIC SEARCH (RAG) === -->
             <section class="slide demo flip" style="--light: 12%">
                 <h2 class="reveal"><em>RAG:</em> caută după sens, nu după cuvânt</h2>
                 <i class="dash reveal" style="--d: .2s"></i>
                 <span class="pill reveal" style="--d: .3s"><svg><use href="#i-demo"/></svg><span>Prezentare <em>Demo</em></span></span>
-                <p class="abs voice reveal" style="left: 296px; top: 134px; --d: .9s"><svg viewBox="0 0 34 44"><rect x="10" y="2" width="14" height="24" rx="7" fill="#ff7900"/><path d="M4 20a13 13 0 0 0 26 0M17 33v9M9 42h16" fill="none" stroke="#ff7900" stroke-width="3.4" stroke-linecap="round"/></svg><span>În curând, cu <em>chat vocal!</em></span></p>
                 <div class="clip from-right" data-clip="10-rag" style="--d: .25s"></div>
                 <div class="say reveal" style="--d: .6s"><span class="big" style="font-size: 84px">3 dovezi</span><p>acolo unde căutarea clasică nu găsește nimic.</p></div>
                 <div class="mascot alt pop" style="left: 42px; top: 600px; width: 486px; --d: .8s"><img src="assets/mascots/inspect.webp" alt=""></div>
             </section>
 
-            <!-- === 19. COST AND PRIVACY (figures: llm_usage, snapshot of 9 December 2026) === -->
+            <!-- === 17. COST AND PRIVACY (figures: llm_usage, snapshot of 9 December 2026) === -->
             <section class="slide" style="--light: 50%">
                 <div class="dots" style="bottom: 60px; opacity: .4"></div>
                 <h2 class="abs reveal" style="left: 80px; top: 58px">Costă puțin. <em>Respectă clientul.</em></h2>
@@ -762,7 +727,7 @@
                 <div class="mascot pop" style="left: 1480px; top: 616px; width: 340px; --d: 1.1s"><img src="assets/mascots/happy-short.webp" alt=""></div>
             </section>
 
-            <!-- === 20. CLOSING === -->
+            <!-- === 18. CLOSING === -->
             <section class="slide scene closing">
                 <img class="plate" src="assets/plates/closing.webp" alt="">
                 <h2 class="reveal" style="top: 2px; font-size: 94px">De la Port me Maybe…</h2>
@@ -1132,9 +1097,9 @@
         class Editor {
             constructor() {
                 this.isActive = false;
-                this.key = 'port-me-happy-deck-3';
+                this.key = 'port-me-happy-deck-4';
                 this.toggle = document.getElementById('editToggle');
-                this.texts = [...document.querySelectorAll('.slide h1, .slide h2, .slide p, .slide li, .slide th, .slide .big, .slide .go, .slide .badge, .slide .pill > span, .slide h3 span, .slide figcaption, .slide .emo span, .slide .emo b')];
+                this.texts = [...document.querySelectorAll('.slide h1, .slide h2, .slide p, .slide li, .slide th, .slide .big, .slide .go, .slide .badge, .slide .pill > span, .slide figcaption, .slide .emo span, .slide .emo b')];
                 this.restore();
                 this.setupControls();
             }
