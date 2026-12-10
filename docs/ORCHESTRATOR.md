@@ -141,7 +141,7 @@ Livrate și unite: „Lane 1b” (`claude/lane1-gmaps`), „Lane 2b” (`claude/
 
 **Pasul 2 din sesiunea din cloud (cu chei) nu a pornit:** mediul din cloud în care a rulat sesiunea („Default”) nu are nicio variabilă de mediu, deci nicio cheie (`check_env.py` le arată lipsă pe toate patru), iar rețeaua lui nu permite `api.apify.com` (R-47). Nefăcute: proba live YouTube și colectarea de ≥ 300 de mențiuni (1.4), prima analiză live pe 5 mențiuni și costul pe primele 300 (1.6), probele Apify ≤ 50 de rezultate, primul snapshot comis.
 
-**Suita completă pe ramura unită (mie 23:41): 953 de teste trec.**
+**Suita completă pe ramura unită (mie 23:41): 953 de teste trec.** **Joi 00:10:** testul offline (`DEMO_MODE=true`, fără chei) trece pe snapshot-ul final `voc_20261209T213015Z.db`: toate rutele 200, 22 de alerte, cele patru întrebări din `ask_cache`. Ramura `claude/demo-videos` (proiectul Remotion al clipurilor și prezentarea HTML din `presentation/`) e unită; clipurile `.mp4` nu sunt în git (sunt ignorate, ~57 MB, iar pe ecranele filmate apar citate cu nume de persoane: RISKS §6). Cererile deschise ale sesiunii video: nume de persoane și citate vulgare în textele afișate, „9 mentions” în engleză într-un răspuns salvat.
 
 **Urmează, în ordinea aceasta (joi):** reconstruirea stack-ului și testul offline pe snapshot-ul de la 23:30 → tabelul cu cifrele pentru prezentare, luate din snapshot → unirea în `main` (Andrei) → prezentarea în HTML și repetițiile (Andrei) → îngheț la 15:00.
 
