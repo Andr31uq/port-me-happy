@@ -1,0 +1,9 @@
+node_modules
+out
+recordings
+.bundle
+# the Remotion skill, installed with: npx skills add remotion-dev/skills
+.claude
+skills-lock.json
+.DS_Store
+.env
