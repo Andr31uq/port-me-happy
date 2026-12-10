@@ -1,2 +1,2 @@
-# copied from video/out (large): cp ../video/out/*.mp4 videos/
-videos/
+# The clips in videos/ are committed (about 57 MB), so the presentation plays straight from a clone.
+# To refresh them after a new render: cp ../video/out/*.mp4 videos/
